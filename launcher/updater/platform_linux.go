@@ -5,6 +5,8 @@ import (
 	"syscall"
 )
 
+func managedInstall() bool { return false }
+
 func lock(path string) (*os.File, error) {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0600)
 	if err != nil {

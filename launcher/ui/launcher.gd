@@ -40,6 +40,9 @@ var current_notes := ""
 var poll_time := 0.0
 var boot := true
 var quick_left := 0.0
+var install_play := false
+var shortcuts := ""
+var shortcut_buttons: Array[Button] = []
 
 
 func _ready() -> void:
@@ -56,7 +59,12 @@ func _ready() -> void:
 	if FileAccess.file_exists(dev):
 		dev_path = FileAccess.get_file_as_string(dev).strip_edges()
 	_make_controls()
-	_start("check")
+	var args := OS.get_cmdline_user_args()
+	install_play = args.has("--install-play")
+	if install_play:
+		auto.button_pressed = args.has("--auto=1")
+		_save("auto",auto.button_pressed)
+	_start("check","auto" if auto.button_pressed and not install_play and not args.has("--updated") else "-")
 
 
 func _bin() -> String:
@@ -157,11 +165,26 @@ func _switch(parent: Node, title: String, key: String, y: int, default_on: bool)
 	)
 	_label(b,title,Rect2(0,0,348,42),16,TEXT)
 	b.toggled.connect(func(value):
+		if key in ["menu","desktop"]:
+			_sync_shortcuts(key+("-on" if value else "-off"),b,value)
+			return
 		_save(key,value)
 		if key == "motion":
 			forest.motion = value
 	)
 	return b
+
+
+func _sync_shortcuts(command := "query", changed: Button = null, requested := false) -> void:
+	if shortcuts.is_empty():
+		return
+	var flags := OS.execute(shortcuts,[command])
+	for i in shortcut_buttons.size():
+		var b := shortcut_buttons[i]
+		b.disabled = flags < 0 or flags > 3
+		b.set_pressed_no_signal(not b.disabled and (flags & (1 << i)) != 0)
+		if b == changed and (b.disabled or b.button_pressed != requested):
+			_error("Could not change that shortcut. Check for another shortcut with the same name.")
 
 
 func _make_controls() -> void:
@@ -197,6 +220,11 @@ func _make_controls() -> void:
 	scroll.add_child(notes)
 	auto = _switch(page,"Automatic updates","auto",621,true)
 	auto.tooltip_text = "Install new releases when the launcher opens"
+	if OS.has_feature("windows") and FileAccess.file_exists(_bin().path_join("Shortcuts.exe")):
+		shortcuts = _bin().path_join("Shortcuts.exe")
+		auto.tooltip_text = "Keep the launcher and game updated when you open Little Last Light"
+		shortcut_buttons.append(_switch(options,"Start menu shortcut","menu",510,false))
+		shortcut_buttons.append(_switch(options,"Desktop shortcut","desktop",557,false))
 	_switch(options,"Quick play","quick",105,false)
 	_label(options,"Start the game automatically after a short countdown.",Rect2(678,147,425,28),14,DIM)
 	_switch(options,"Animated fireflies","motion",192,true)
@@ -204,7 +232,7 @@ func _make_controls() -> void:
 	rollback = _button(options,"No earlier version",Rect2(678,327,413,46),_rollback)
 	_label(options,"Switching versions pauses automatic updates.\nYour game saves stay in their original folder.",Rect2(678,385,420,58),14,DIM)
 	_button(options,"Open install folder",Rect2(678,465,413,44),func(): OS.shell_open(OS.get_user_data_dir()))
-	if not dev_path.is_empty():
+	if not dev_path.is_empty() and shortcuts.is_empty():
 		_button(options,"Launch development build",Rect2(678,523,413,44),_development)
 	_button(options,"Back to release notes",Rect2(678,620,413,44),_toggle_options)
 	play = _button(self,"Checking…",Rect2(160,557,320,61),_primary,true)
@@ -239,6 +267,8 @@ func _toggle_options() -> void:
 	boot = false
 	quick_left = 0
 	options.visible = not options.visible
+	if options.visible:
+		_sync_shortcuts()
 	page.visible = not options.visible
 	heading.text = "Settings" if options.visible else "What's new"
 	gear.tooltip_text = "Back to release notes" if options.visible else "Launcher settings"
@@ -285,6 +315,8 @@ func _start(operation: String, expected := "-") -> void:
 	if job < 0:
 		_error("The updater is missing. Keep the launcher and keeper together.")
 	state.Phase = "Checking for updates" if action=="check" else "Preparing installation"
+	state.SetupSize = 0
+	state.Received = 0
 	_render()
 
 
@@ -325,18 +357,26 @@ func _process(delta: float) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(job_path))
 	if state.get("Phase")!="done":
 		_error("The updater stopped. Check free disk space and try again.")
+	elif state.get("Restart",false):
+		get_tree().quit()
+		return
 	elif state.Error:
 		_error(state.Error)
 	elif action=="rollback":
 		auto.button_pressed = false
 		latest = {}
 		_toggle_options()
-	elif action=="check" and _available() and auto.button_pressed:
+	elif action=="check" and _available() and (auto.button_pressed or (install_play and installed.is_empty())):
 		_start("install",latest.Tag)
+		return
+	elif install_play and not installed.is_empty():
+		install_play = false
+		_launch()
 		return
 	elif boot and not installed.is_empty() and _pref("quick",false) and not _available():
 		quick_left = 3.0
 	boot = false
+	install_play = false
 	_render()
 
 
@@ -359,18 +399,19 @@ func _render() -> void:
 	var v: String = installed.get("Tag","")
 	_show_notes(latest if not latest.is_empty() else installed)
 	tag.visible = not current_notes.is_empty()
-	progress.visible = busy and action=="install"
+	var setup_size := float(state.get("SetupSize",0))
+	progress.visible = busy and (action=="install" or setup_size>0)
 	refresh.disabled = busy
 	rollback.disabled = busy or previous.is_empty()
 	rollback.text = "No earlier version" if previous.is_empty() else "Switch to "+str(previous.Tag)
-	play.disabled = busy and (not can_play or action=="rollback")
+	play.disabled = busy and (not can_play or action=="rollback" or setup_size>0)
 	alternate.hide()
 	status.show()
 	if busy:
 		play.text = "Play "+v if can_play else ("Installing…" if progress.visible else "Checking…")
 		status.text = state.Phase
 		if progress.visible and not latest.is_empty():
-			progress.value = 100.0*float(state.get("Received",0))/float(latest.Size)
+			progress.value = 100.0*float(state.get("Received",0))/(setup_size if setup_size>0 else float(latest.Size))
 			status.text += "   ·   %d%%" % int(progress.value)
 	elif _available():
 		play.text = ("Update to " if can_play else "Install ")+str(latest.Tag)

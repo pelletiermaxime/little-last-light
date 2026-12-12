@@ -14,6 +14,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Listen for a Charger's aim locking and the Rainkeeper marking a strike. Nearby combat sounds soften briefly so warnings stand out.
 - Each boss has its own arrival theme. A chime rings when a boss falls, the wind takes over when the lantern goes out, and a melody welcomes the dawn.
 - In Settings → Sound mix, adjust effects, music, ambience and interface sounds separately, even while paused.
+- Windows Setup installs Little Last Light for your account, keeps the launcher and game updated, and lets you manage Start menu and desktop shortcuts. Uninstalling from Installed apps keeps your saves. The portable ZIP is still available.
 
 ### Changed
 
@@ -25,6 +26,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 ### Fixed
 
 - The leaderboard website now opens on the newest release with scores and hides editor playtests from the version list.
+- The Windows launcher and game now show the lantern icon in File Explorer and on the taskbar.
 
 ## [0.1.5] - 2026-12-12
 

@@ -18,6 +18,7 @@ import (
 )
 
 const repo = "pelletiermaxime/little-last-light"
+const setupAsset = "little-last-light-setup-windows-x86_64.exe"
 
 var version = regexp.MustCompile("^v(0|[1-9][0-9]{0,7})[.](0|[1-9][0-9]{0,7})[.](0|[1-9][0-9]{0,7})$")
 
@@ -25,6 +26,7 @@ type Release struct {
 	Tag, Date, Notes string
 	Size             int64
 	Hash             string
+	setup            *Release // Only from the live API, never loaded from installed.json.
 }
 
 func newer(a, b string) bool {
@@ -136,29 +138,42 @@ func parseRelease(raw []byte) (*Release, error) {
 	if json.Unmarshal(raw, &src) != nil || !version.MatchString(src.Tag) || src.Draft || src.Prerelease || src.Published.IsZero() {
 		return nil, errors.New("GitHub returned invalid release information.")
 	}
+	var game, setup *Release
 	for _, a := range src.Assets {
-		if a.Name != archive || a.State != "uploaded" {
+		if (a.Name != archive && a.Name != setupAsset) || a.State != "uploaded" {
 			continue
 		}
 		hash, ok := strings.CutPrefix(a.Digest, "sha256:")
 		decoded, err := hex.DecodeString(hash)
 		if !ok || err != nil || len(decoded) != sha256.Size || a.Size <= 0 || a.Size > maxArchive {
-			break
+			continue
+		}
+		if a.Name == setupAsset {
+			setup = &Release{Tag: src.Tag, Size: a.Size, Hash: hash}
+			continue
 		}
 		notes := strings.ReplaceAll(src.Body, "\r", "")
 		if _, changes, found := strings.Cut(notes, "## Changes\n"); found {
 			notes = changes
 		}
 		notes, _, _ = strings.Cut(notes, "\n## Downloads")
-		return &Release{src.Tag, src.Published.UTC().Format("2 January 2006"), strings.TrimSpace(notes), a.Size, hash}, nil
+		game = &Release{Tag: src.Tag, Date: src.Published.UTC().Format("2 January 2006"), Notes: strings.TrimSpace(notes), Size: a.Size, Hash: hash}
+	}
+	if game != nil {
+		game.setup = setup
+		return game, nil
 	}
 	return nil, errors.New("No verified download for this platform yet. Try again shortly.")
 }
 
 func download(r *Release, dst *os.File, progress func(int64)) error {
+	return downloadAsset(archive, r, dst, progress)
+}
+
+func downloadAsset(name string, r *Release, dst *os.File, progress func(int64)) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	body, err := get(ctx, "https://github.com/"+repo+"/releases/download/"+r.Tag+"/"+archive)
+	body, err := get(ctx, "https://github.com/"+repo+"/releases/download/"+r.Tag+"/"+name)
 	if err != nil {
 		return err
 	}
