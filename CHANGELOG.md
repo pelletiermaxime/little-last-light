@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-12
+
 ### Changed
 
 - Each turret has a new look and firing animation. The brass lamp kicks back, the Pulse crystal floats inside spinning rings, Watchlight opens its shutters as it charges, Ember Pot flares as it launches a coal, and the winged Sentinel fades as its time runs out. Permanent turrets gain gold trim as you upgrade them.
