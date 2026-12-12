@@ -3,7 +3,15 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 godot_bin="${GODOT_BIN:-godot}"
-python3 scripts/prepare-release.py
+kind=${RELEASE_KIND:-build-only}
+# Keep local testing from changing the editor's save directory or online settings.
+original="$(mktemp)"
+cp project.godot "$original"
+trap 'cp "$original" project.godot; rm -f -- "$original"' EXIT
+python3 scripts/prepare-release.py --kind "$kind"
+if [[ "$kind" == build-only ]]; then
+  export LEADERBOARD_API_URL=""
+fi
 python3 scripts/configure-leaderboard.py
 
 # Keep desktop binaries outside the directory uploaded to Pages.

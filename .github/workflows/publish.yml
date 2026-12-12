@@ -6,13 +6,24 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish from main only. Choose the version increment."
+        type: choice
+        required: true
+        default: build-only
+        options: [build-only, patch, minor, major]
+      title:
+        description: "Optional release name after the version"
+        type: string
+        required: false
 
 permissions:
   contents: read
 
-# Finish an active publication before starting another one.
+# A new push must not displace a queued manual release.
 concurrency:
-  group: game-${{ github.ref }}
+  group: game-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -84,6 +95,7 @@ jobs:
       - name: Import and export all platforms
         id: version
         env:
+          RELEASE_KIND: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release || 'build-only' }}
           LEADERBOARD_API_URL: ${{ vars.LEADERBOARD_API_URL }}
           LEADERBOARD_SITE_URL: ${{ vars.LEADERBOARD_SITE_URL }}
         run: bash scripts/build-release.sh
@@ -132,7 +144,7 @@ jobs:
         working-directory: leaderboard
 
   release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release == 'patch' || inputs.release == 'minor' || inputs.release == 'major')
     needs: [build, leaderboard]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -155,22 +167,27 @@ jobs:
           GH_REPO: ${{ github.repository }}
           COMMIT: ${{ github.sha }}
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          RELEASE_TITLE: ${{ inputs.title }}
         run: |
           set -euo pipefail
           tag="$RELEASE_TAG"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" downloads/* --clobber
-            # Preserve editorial corrections to already published notes.
+            # Retrying the same release must preserve published notes and binaries.
+            test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$COMMIT"
+            test "$(gh release view --json tagName --jq .tagName)" = "$tag"
           else
+            test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$COMMIT" || {
+              echo "::error::main changed during this build. Run the release again from the new head."
+              exit 1
+            }
             gh release create "$tag" downloads/* \
               --target "$COMMIT" \
-              --title "$tag" \
+              --title "$tag${RELEASE_TITLE:+ — $RELEASE_TITLE}" \
               --notes-file metadata/notes.md \
               --latest
           fi
 
   record-release:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [build, release]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -217,8 +234,8 @@ jobs:
           exit 1
 
   itch:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ITCH_TARGET != ''
-    needs: [build, leaderboard]
+    if: vars.ITCH_TARGET != ''
+    needs: [build, release]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -261,8 +278,7 @@ jobs:
             --userversion "$RELEASE_VERSION"
 
   pages:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, leaderboard]
+    needs: [build, release]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

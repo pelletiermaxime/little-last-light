@@ -1,21 +1,28 @@
 <script setup lang="ts">
 import { api } from '../../convex/_generated/api'
-import { minorVersion, versionLabel } from '../../convex/versions'
+import { minorVersion, validBoardVersion, versionLabel } from '../../convex/versions'
 const config = useRuntimeConfig()
 const route = useRoute()
 const router = useRouter()
 const configured = Boolean(config.public.convex.url)
-const version = computed(() => typeof route.query.version === 'string' ? minorVersion(route.query.version) : '')
+function isRelease(value: string) {
+  return value !== 'dev' && validBoardVersion(value)
+}
+const version = computed(() => {
+  const requested = route.query.version
+  return typeof requested === 'string' && isRelease(requested) ? minorVersion(requested) : ''
+})
 const { data: versions, status: versionsStatus, error: versionsError, refresh: refreshVersions } = await useConvexQuery(api.scores.versions, {}, {
   enabled: configured,
 })
-watch(versions, available => {
-  if (!version.value && available?.[0]) router.replace({ query: { version: available[0] } })
+const releases = computed(() => (versions.value ?? []).filter(isRelease))
+watch([version, releases], ([selected, available]) => {
+  if (!selected && available[0]) router.replace({ query: { version: available[0] } })
 }, { immediate: true })
 const { data: scores, status, error, refresh } = await useConvexQuery(api.scores.list, () => version.value ? { version: version.value } : undefined, {
   enabled: configured,
 })
-const options = computed(() => [...new Set([version.value, ...(versions.value ?? [])].filter(Boolean))])
+const options = computed(() => [...new Set([version.value, ...releases.value].filter(Boolean))])
 const energyFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 function energy(value: number | undefined) {
   return value === undefined ? 'Not recorded' : energyFormat.format(Math.floor(value))

@@ -19,7 +19,10 @@ const UPGRADE_BASE_COSTS: Dictionary = {"damage": 120.0, "fire_rate": 100.0, "he
 		fps_limit = maxi(value, 0)
 		Engine.max_fps = fps_limit
 
-@export var save_path: String = "user://progress-v1.json"
+# Lifetime identity and pre-0.2 saves stay at the original location. Tests and
+# standalone playtests can supply an exact save path to isolate the whole profile.
+var profile_path := "user://progress-v1.json"
+@export var save_path: String = ""
 @onready var lantern: Node2D = $Lantern
 
 var encounters := ENCOUNTER_DIRECTOR.new()
@@ -99,6 +102,10 @@ func leaderboard_eligible() -> bool:
 
 
 func _ready() -> void:
+	if save_path.is_empty():
+		save_path = PROGRESS_STORE.slot_path(profile_path, game_version == "dev")
+	else:
+		profile_path = save_path
 	encounters.game = self
 	add_child(encounters)
 	Engine.max_fps = fps_limit
@@ -444,7 +451,9 @@ func _restart_after_reset() -> void:
 	# Recreate all run state, including future milestone additions, while keeping
 	# the selected save path and audio/display autoload preferences.
 	var fresh := (load(scene_file_path) as PackedScene).instantiate()
-	fresh.save_path = save_path
+	fresh.profile_path = profile_path
+	if save_path == profile_path:
+		fresh.save_path = save_path
 	var tree := get_tree()
 	var parent := get_parent()
 	parent.remove_child(self)

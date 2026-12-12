@@ -26,7 +26,7 @@ M6 basic enemies move at a fixed **85 pixels/second**, versus the lantern's **22
 
 **Run goal:** survive until the Snuffer arrives at **15:00**, then defeat it to win. Ordinary enemies and surviving earlier bosses remain in the fight.
 
-Progress saves locally to `user://progress-v1.json` after purchases, upgrades, sales, moves, defeat, every five seconds during combat, and on a normal desktop close. Reopening restores energy, turret positions, paid purchase prices, and global upgrade levels. Existing saves migrate automatically.
+Progress saves locally after purchases, upgrades, sales, moves, defeat, every five seconds during combat, and on a normal desktop close. Each minor series has its own file, such as `user://progress-v1-0.2.json`. All patches in a series share energy, turret positions, purchase prices, upgrades, assistance history, personal records and pending publication offers. A new series starts fresh and leaves the previous file intact. A compatible legacy `user://progress-v1.json` can seed a missing slot and remains available to old builds. Achievements and identity stay separate from the versioned files.
 
 **End Run** on the pause screen banks and saves all earned energy and opens the results screen. Continue returns to preparation. Desktop preparation also has **Quit Game**, which saves before closing. The desktop game starts maximized.
 
@@ -40,7 +40,7 @@ Progress saves locally to `user://progress-v1.json` after purchases, upgrades, s
 
 The in-game Records view and results screen show the current minor version's published leaderboard: all `0.0.x` patches share a board, while `0.1.x` starts a separate board. Each board shows one best published run per device across its patches, including existing scores. Editor runs use `dev` as a separate leaderboard: you can publish records, view rankings, and retry failed requests just like a release. The All versions link opens the website to browse minor versions.
 
-The results screen offers to publish a new survival record with a username; pending offers remain available through **Records** in preparation. New records include earned energy, defense investment, and a turret-layout diagram with upgrade levels. Publication is optional; failed attempts can be retried. Published leaderboards group patches by minor version; local progress remains scoped to the exact build version. The Nuxt website and Convex backend live in [`leaderboard/`](leaderboard/README.md), including setup, deployment, and verification instructions. Online publishing requires configuring this game's own backend and website URLs; unconfigured builds keep records locally.
+The results screen offers to publish a new survival record with a username. Pending offers remain available through **Records** in preparation. New records include earned energy, defense investment, and a turret-layout diagram with upgrade levels. Publication is optional. Retrying after a patch still submits the original run's exact version. The Nuxt website and Convex backend live in [`leaderboard/`](leaderboard/README.md), including setup, deployment, and verification instructions. Unconfigured builds keep records locally.
 
 ## Learn and explore
 
@@ -71,7 +71,7 @@ The results screen offers to publish a new survival record with a username; pend
 - [Audio and display settings](docs/settings.md)
 - [Editing menu scenes and the shared Theme](docs/menu-scenes.md)
 - [Design concept](docs/concept.html) — open this HTML file in a browser.
-- [Play in your browser](https://pelletiermaxime.github.io/little-last-light-web/) — automatically published from successful `main` builds.
+- [Play in your browser](https://pelletiermaxime.github.io/little-last-light-web/) — updated when a release is published.
 
 ## Desktop launcher
 
@@ -110,7 +110,11 @@ local testing only and disables online publishing.
 
 ### Automated builds and publishing
 
-`.github/workflows/publish.yml` builds all three platforms on pushes to `main` and `feat/**` branches, and on pull requests to `main`. A push to `main` also deploys the browser game to [GitHub Pages](https://pelletiermaxime.github.io/little-last-light-web/) and publishes Windows and Linux x86_64 archives, plus SHA-256 checksums, in [Releases](https://github.com/pelletiermaxime/little-last-light/releases). Feature branches only upload build artifacts, so the pipeline can be tested before merging. The source repository and releases are public. A separate public repository serves the Web export.
+`.github/workflows/publish.yml` builds and tests Windows, Linux and Web on pushes to `main` and `feat/**` branches and on pull requests to `main`. Download previews from the run's artifacts. Preview games keep the current version, use a separate desktop data directory and disable online submissions. The launcher always downloads published releases, so run the game archive directly to try a preview.
+
+To publish, open **Actions → Build and publish game → Run workflow**, select `main` and choose **patch**, **minor** or **major**. Optionally enter a release name such as **The Living Light**. The default **build-only** leaves all public downloads, browser sites, versions and tags alone. Other branches always build previews. If `main` advances during a release build, restart the workflow on the updated commit.
+
+After both test jobs pass, a manual release publishes desktop downloads, launcher archives, source and checksums to [GitHub Releases](https://github.com/pelletiermaxime/little-last-light/releases). The launcher discovers the update there. The version writeback, [GitHub Pages](https://pelletiermaxime.github.io/little-last-light-web/) and configured itch.io uploads follow desktop publication. The separate leaderboard site has [its own deployment](leaderboard/README.md).
 
 Godot and the three required release templates are cached by engine version, runner OS, and architecture. A cache hit skips the download and installation steps. The first run, a Godot version change, or an evicted cache requires a fresh download; the game itself is rebuilt every run.
 
@@ -120,26 +124,26 @@ The public `pelletiermaxime/little-last-light-web` repository serves Pages from 
 
 ### itch.io browser uploads
 
-The `itch` job reuses the same `web-build` artifact as Pages and uploads it with [Butler](https://itch.io/docs/butler/) to the `html5` channel, using CI's assigned release version. It runs after the build and leaderboard checks succeed on pushes or manual workflow runs on `main`, independently of Pages and desktop publication. Feature branches and pull requests never upload to itch.io. Until `ITCH_TARGET` is configured, this job is skipped.
+The `itch` job reuses the same `web-build` artifact as Pages and uploads it with [Butler](https://itch.io/docs/butler/) to the `html5` channel, using CI's assigned release version. Until `ITCH_TARGET` is configured, this job is skipped.
 
 One-time setup in this source repository's **Settings → Secrets and variables → Actions**:
 
 1. Install [Butler](https://itch.io/docs/butler/installing.html), run `butler login`, and store its credential as the **secret** `BUTLER_API_KEY`. The [authentication documentation](https://itch.io/docs/butler/login.html) lists the credential file locations and the `wharf` key in itch.io's API-key settings. Enter the key directly in GitHub's secret form.
 2. Set the **variable** `ITCH_TARGET` to `username/game-slug`, without a URL scheme or channel suffix. For example, `https://username.itch.io/little-last-light` becomes `username/little-last-light`. The itch.io project must already exist and the key must have access to it.
-3. Run **Actions → Build and publish game → Run workflow** on `main` after this workflow change is merged, or let the next push publish it.
+3. Choose a release increment when running the workflow on `main`.
 4. After the first upload, open itch.io's **Edit game** page, set the project kind to **HTML**, and mark the `html5` upload as **playable in the browser**, then save. See [Butler's HTML-game instructions](https://itch.io/docs/butler/pushing.html#html--playable-in-browser-games). Later uploads update the same channel automatically.
 
 An itch.io failure is visible as a failed job and does not block Pages or desktop publication. Retry the failed job to upload that run's existing artifact again. Remove `ITCH_TARGET` to disable future itch.io uploads.
 
 ### Automatic versions and changelog
 
-`scripts/prepare-release.py` starts at `0.0.1` and increments the patch version from existing `vMAJOR.MINOR.PATCH` Git tags. Do not bump patch versions before merging. The script stamps the selected version into the build and each export's `version.txt`. After desktop publication succeeds, CI commits the assigned version back to `project.godot` on `main`. That field can still be raised manually to request a new major/minor minimum, such as `0.1.0`; writeback never lowers a newer value. Local builds stamp only the working copy.
+`scripts/prepare-release.py` calculates the selected increment from existing `vMAJOR.MINOR.PATCH` Git tags. From `0.1.5`, patch selects `0.1.6`, minor selects `0.2.0` and major selects `1.0.0`. The script stamps the selected version into the build and each export's `version.txt`. After desktop publication succeeds, CI commits the assigned version back to `project.godot` on `main`.
 
-Releases use the version as both name and tag, point to the exact source commit, and use [CHANGELOG.md](CHANGELOG.md) for their release notes, with a comparison link and download instructions. The script selects a matching `## [X.Y.Z]` section if present, otherwise `## [Unreleased]`. Empty Unreleased entries, or entries identical to the previous release's Unreleased section, produce a short no-player-facing-changes note instead of repeating old notes. A missing changelog or missing required section fails the build. Rebuilding an already tagged commit reuses its version and refreshes its assets without overwriting editorial corrections to published notes. Build-only branches do not create tags or consume versions. The old `build-*` release remains available but does not affect version numbering.
+Releases use [CHANGELOG.md](CHANGELOG.md) for their notes, with a comparison link and download instructions. The script selects a matching `## [X.Y.Z]` section if present, otherwise `## [Unreleased]`. Empty or previously published entries produce a short no-player-facing-changes note. An optional `docs/releases/X.Y.Z.md` adds a milestone recap to that release and the launcher's notes only. Retrying the same published source commit reuses its version and preserves the published assets and notes.
 
 Update Unreleased alongside player-facing changes, using `### Added`, `### Changed`, and `### Fixed` as needed. Development-only previews and test tools belong in PR descriptions, not player release notes. After publication, `--record-published` archives the exact release notes under the assigned version and GitHub's actual UTC publication date. It removes only matching published entries from Unreleased, preserving newer additions and edits. The workflow retries a rejected push against fresh `main`, never force-pushes, and fails visibly if writeback cannot finish. Retry the failed recording job to recover; already recorded releases are left unchanged. The bot uses `GITHUB_TOKEN` and a `[skip ci]` metadata commit, avoiding a release loop. Tags continue to identify the source used to build the release, not the subsequent metadata commit.
 
-Pull requests only build and upload artifacts; they do not publish. You can also use **Actions → Build and publish game → Run workflow** on `main` to publish manually. Other branches only build. Pages and release publication run independently after a successful build, so a Pages deployment error does not prevent desktop downloads from publishing. The Pages job publishes the public repository commit; final site deployment runs in the public repository's Pages workflow.
+The Pages job publishes the public repository commit. Final site deployment runs in the public repository's Pages workflow.
 
 The Web preset has threads disabled, allowing it to run on Pages without custom cross-origin isolation headers. Desktop downloads are unsigned. Extract the Windows zip and run `little-last-light.exe`; extract the Linux tarball and run `./little-last-light.x86_64` (the archive preserves executable permissions).
 

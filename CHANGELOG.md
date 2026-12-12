@@ -8,6 +8,15 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Patch updates now keep your energy, turrets, upgrades, personal bests and pending scores. Switching back to an earlier patch in the same series uses that progress too.
+- Each new minor version starts with a free turret and a fresh leaderboard. Your previous defense stays in its own save, and achievements carry over.
+
+### Fixed
+
+- The leaderboard website now opens on the newest release with scores and hides editor playtests from the version list.
+
 ## [0.1.5] - 2026-12-12
 
 ### Added

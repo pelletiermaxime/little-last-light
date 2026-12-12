@@ -27,12 +27,12 @@ var sync_message := "Saved on this device."
 
 func setup(owner_game: Node2D, editor_build: bool = OS.has_feature("editor")) -> void:
 	game = owner_game
-	path = game.save_path + (".achievements-editor.json" if editor_build else ".achievements-export.json")
+	path = game.profile_path + (".achievements-editor.json" if editor_build else ".achievements-export.json")
 	data = {"token": game.leaderboard_profile.token, "unlocked": [], "started": false}
 	var read_path := path
 	# The unqualified file was used only during pre-release editor testing.
 	# Adopt it for editor play, never as production achievement history.
-	var legacy_path: String = game.save_path + ".achievements.json"
+	var legacy_path: String = game.profile_path + ".achievements.json"
 	if editor_build and not FileAccess.file_exists(path) and FileAccess.file_exists(legacy_path):
 		read_path = legacy_path
 	if FileAccess.file_exists(read_path):
@@ -41,9 +41,9 @@ func setup(owner_game: Node2D, editor_build: bool = OS.has_feature("editor")) ->
 			readable = false
 			return # Preserve an unreadable identity instead of registering a new player.
 		data = saved
-	elif FileAccess.file_exists(game.save_path):
+	elif FileAccess.file_exists(game.profile_path):
 		# Adopt the score identity even when this release resets gameplay progress.
-		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(game.save_path))
+		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(game.profile_path))
 		if old is Dictionary and old.get("leaderboard") is Dictionary:
 			var token: Variant = old.leaderboard.get("token")
 			if _valid_token(token):

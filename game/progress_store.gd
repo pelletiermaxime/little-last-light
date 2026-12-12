@@ -1,6 +1,34 @@
 extends RefCounted
 
 
+static func build_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.1"))
+
+
+static func minor_version(version: String) -> String:
+	var parts := version.split(".")
+	if parts.size() != 3:
+		return ""
+	for part in parts:
+		if not part.is_valid_int() or part.to_int() < 0 or str(part.to_int()) != part:
+			return ""
+	return parts[0] + "." + parts[1]
+
+
+static func same_board(first: String, second: String) -> bool:
+	if first == second:
+		return not first.is_empty()
+	var board := minor_version(first)
+	return not board.is_empty() and board == minor_version(second)
+
+
+static func slot_path(profile: String, editor: bool) -> String:
+	var board := minor_version(build_version())
+	if board.is_empty():
+		board = "local"
+	return profile.get_basename() + ("-editor-" if editor else "-") + board + ".json"
+
+
 static func save_progress(game: Node2D) -> bool:
 	if not game.save_is_readable:
 		# An intentionally emptied file is a fresh profile, not corrupt data to protect.
@@ -26,7 +54,7 @@ static func save_progress(game: Node2D) -> bool:
 	data.assists = game.assists
 	data.damage_taken_factor = game.damage_taken_factor
 	data.assisted_progress = game.assisted_progress
-	data.game_version = str(ProjectSettings.get_setting("application/config/version", "0.0.1"))
+	data.game_version = build_version()
 	if not write_atomic(game.save_path, data):
 		game.save_message = "Could not save progress. Keep this window open and retry."
 		return false
@@ -49,18 +77,23 @@ static func reset_progress(game: Node2D) -> bool:
 
 
 static func load_progress(game: Node2D) -> void:
-	if not FileAccess.file_exists(game.save_path):
+	var path: String = game.save_path
+	# Import a matching legacy save once, leaving the original intact for rollback.
+	# An existing slot (including a reset or unreadable one) always takes priority.
+	if not FileAccess.file_exists(path):
+		path = game.profile_path
+	if not FileAccess.file_exists(path):
 		return
-	var contents := FileAccess.get_file_as_string(game.save_path)
+	var contents := FileAccess.get_file_as_string(path)
 	if contents.strip_edges().is_empty():
 		# Same starting state as a missing save; the next save creates valid JSON.
 		return
 	var parser := JSON.new()
 	var error := parser.parse(contents)
-	# Progress is scoped to a build version during development. Unstamped saves
-	# also start fresh; leaderboard version selection remains independent.
-	if error == OK and parser.data is Dictionary and parser.data.get("game_version", "") != str(ProjectSettings.get_setting("application/config/version", "0.0.1")):
-		return
+	if error == OK and parser.data is Dictionary:
+		var saved_version: Variant = parser.data.get("game_version", "")
+		if saved_version is String and not same_board(saved_version, build_version()):
+			return
 	if error != OK or not is_valid(parser.data, game):
 		game.save_is_readable = false
 		game.save_message = "Save could not be read; original file preserved. This session will not save."
@@ -85,9 +118,22 @@ static func load_progress(game: Node2D) -> void:
 	game.legacy_best_time = float(data.get("legacy_best_time", data.best_time if not data.has("version_bests") else 0.0))
 	game.version_bests = data.get("version_bests", {})
 	game.version_clears = data.get("version_clears", {})
-	game.best_time = float(game.version_bests.get(game.game_version, 0.0))
+	# Restore the best survival and fastest clear across patches. Pending uploads
+	# keep the exact version and layout of the run that earned them.
+	game.best_time = 0.0
+	for version in game.version_bests:
+		if same_board(version, game.game_version):
+			game.best_time = maxf(game.best_time, game.version_bests[version])
+	var fastest := 0.0
+	for version in game.version_clears:
+		if same_board(version, game.game_version):
+			var elapsed := float(game.version_clears[version])
+			if fastest == 0.0 or elapsed < fastest:
+				fastest = elapsed
+	if fastest > 0.0:
+		game.version_clears[game.game_version] = fastest
 	game.leaderboard_profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
-	if game.assisted_progress:
+	if game.assisted_progress or (not game.leaderboard_profile.pending.is_empty() and not same_board(game.leaderboard_profile.pending.version, game.game_version)):
 		game.leaderboard_profile.pending = {}
 	for turret in game.get_tree().get_nodes_in_group("turrets"):
 		turret.remove_from_group("turrets")
@@ -107,6 +153,8 @@ static func load_progress(game: Node2D) -> void:
 
 static func is_valid(data: Variant, game: Node2D) -> bool:
 	if not data is Dictionary or data.get("version") != 1:
+		return false
+	if not data.get("game_version", "") is String:
 		return false
 	if not data.get("assisted_progress", false) is bool or not data.get("assists", {}) is Dictionary:
 		return false

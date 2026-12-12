@@ -24,6 +24,16 @@ class ReleaseVersionTests(unittest.TestCase):
         tags = {"v0.0.9": "a", "v0.0.10": "b"}
         self.assertEqual(release.choose_version("0.0.1", tags, "new"), (0, 0, 11))
 
+    def test_manual_release_kinds_and_safe_preview(self):
+        tags = {"v0.1.5": "published"}
+        for kind, expected in [("build-only", (0, 1, 5)), ("patch", (0, 1, 6)),
+                               ("minor", (0, 2, 0)), ("major", (1, 0, 0))]:
+            with self.subTest(kind=kind):
+                self.assertEqual(release.choose_version("0.1.5", tags, "new", kind), expected)
+                self.assertEqual(release.choose_version("0.1.5", tags, "published", kind), (0, 1, 5))
+        with self.assertRaises(ValueError):
+            release.choose_version("0.1.5", tags, "new", "unknown")
+
     def test_retry_reuses_version_even_after_newer_release(self):
         tags = {"v0.0.1": "original", "v0.0.2": "newer"}
         self.assertEqual(release.choose_version("0.0.1", tags, "original"), (0, 0, 1))
@@ -123,7 +133,7 @@ class ReleaseChangelogTests(unittest.TestCase):
             root = Path(directory)
             (root / "scripts").mkdir()
             shutil.copyfile(spec.origin, root / "scripts/prepare-release.py")
-            (root / "project.godot").write_text('[application]\nconfig/version="0.0.1"\n')
+            (root / "project.godot").write_text('[application]\nconfig/name="Little Last Light"\nconfig/version="0.0.1"\n')
             def git(*args):
                 return subprocess.check_output(["git", *args], cwd=root, text=True, stderr=subprocess.STDOUT).strip()
 
@@ -139,11 +149,25 @@ class ReleaseChangelogTests(unittest.TestCase):
             commit = git("rev-parse", "HEAD")
             env = {**os.environ, "GITHUB_OUTPUT": str(root / "outputs"), "GITHUB_REPOSITORY": "example/game"}
 
-            def build():
-                subprocess.run([sys.executable, "scripts/prepare-release.py"], cwd=root, env=env, check=True, capture_output=True, text=True)
+            def build(*args):
+                subprocess.run([sys.executable, "scripts/prepare-release.py", *args], cwd=root, env=env, check=True, capture_output=True, text=True)
                 return (root / "export/release/notes.md").read_text()
 
-            notes = build()
+            build()
+            self.assertIn('config/name="Little Last Light Preview"', (root / "project.godot").read_text())
+            self.assertEqual((root / "export/release/version.txt").read_text(), "0.0.1\n")
+            git("checkout", "--", "project.godot")
+            (root / "docs/releases").mkdir(parents=True)
+            (root / "docs/releases/0.1.0.md").write_text("### A milestone\n\n- A look back.")
+            milestone = build("--kind", "minor")
+            self.assertIn("Little Last Light v0.1.0", milestone)
+            self.assertIn("A look back.", milestone)
+            self.assertNotIn("A look back.", (root / "export/release/publication.json").read_text())
+            self.assertIn('config/name="Little Last Light"', (root / "project.godot").read_text())
+            git("checkout", "--", "project.godot")
+            (root / "outputs").write_text("")
+            notes = build("--kind", "patch")
+            self.assertNotIn("A look back.", notes)
             self.assertIn("# Little Last Light v0.0.2", notes)
             self.assertIn("### Changed\n\n- Stronger slow turrets.", notes)
             self.assertNotIn("Internal commit title", notes)
@@ -154,7 +178,7 @@ class ReleaseChangelogTests(unittest.TestCase):
             self.assertIn('config/version="0.0.2"', (root / "project.godot").read_text())
             self.assertEqual((root / "outputs").read_text(), "version=0.0.2\ntag=v0.0.2\n")
             git("tag", "v0.0.2")
-            self.assertEqual(build(), notes)
+            self.assertEqual(build("--kind", "patch"), notes)
             manifest = json.loads((root / "export/release/publication.json").read_text())
             self.assertEqual(manifest["commit"], commit)
             self.assertEqual(manifest["version"], "0.0.2")
@@ -184,7 +208,7 @@ class ReleaseChangelogTests(unittest.TestCase):
             git("checkout", "v0.0.2", "--", "project.godot", "CHANGELOG.md")
             git("commit", "-m", "Restore fixture")
             git("commit", "--allow-empty", "-m", "Maintenance only")
-            self.assertIn("No player-facing changes recorded", build())
+            self.assertIn("No player-facing changes recorded", build("--kind", "patch"))
 
 
 if __name__ == "__main__":

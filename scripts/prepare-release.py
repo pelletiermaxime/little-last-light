@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select an automatic patch version, stamp the build, and write release notes."""
+"""Stamp a test build or an explicitly requested release and prepare its notes."""
 
 import argparse
 from collections import Counter
@@ -21,16 +21,24 @@ def version_tuple(value):
     return tuple(map(int, match.groups()))
 
 
-def choose_version(base, tags, commit):
+def choose_version(base, tags, commit, kind="patch"):
     """Tags map version strings to commits; retries keep their existing version."""
+    minimum = version_tuple(base)
+    if kind == "build-only":
+        return minimum
+    if kind not in ("patch", "minor", "major"):
+        raise ValueError(f"Invalid release kind: {kind!r}")
     versions = sorted((version_tuple(tag), sha) for tag, sha in tags.items())
     existing = [version for version, sha in versions if sha == commit]
     if existing:
         return existing[-1]
-    minimum = version_tuple(base)
     if not versions:
         return minimum
     major, minor, patch = versions[-1][0]
+    if kind == "major":
+        return max(minimum, (major + 1, 0, 0))
+    if kind == "minor":
+        return max(minimum, (major, minor + 1, 0))
     return max(minimum, (major, minor, patch + 1))
 
 
@@ -145,6 +153,7 @@ def record_published(manifest_path, published_at):
 def main():
     os.chdir(Path(__file__).resolve().parents[1])
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kind", choices=["build-only", "patch", "minor", "major"], default="build-only")
     parser.add_argument("--record-published", metavar="MANIFEST")
     parser.add_argument("--published-at", help="Actual GitHub release publication timestamp")
     args = parser.parse_args()
@@ -164,7 +173,7 @@ def main():
     base_match = re.search(r'^config/version="([^"]+)"$', source, re.MULTILINE)
     if not base_match:
         raise ValueError("project.godot must define config/version")
-    selected = choose_version(base_match[1], tags, commit)
+    selected = choose_version(base_match[1], tags, commit, args.kind)
     version = ".".join(map(str, selected))
     tag = f"v{version}"
     previous = sorted(t for t in tags if version_tuple(t) < selected)
@@ -174,10 +183,15 @@ def main():
         previous_source = git("show", f"{previous}:CHANGELOG.md")
     changelog_source = Path("CHANGELOG.md").read_text()
     changes = release_changes(changelog_source, version, previous_source)
+    # A milestone can recap earlier patches without duplicating their changelog entries.
+    overview_path = Path("docs/releases") / f"{version}.md"
+    overview = ""
+    if args.kind != "build-only" and overview_path.is_file():
+        overview = overview_path.read_text().strip() + "\n\n"
     notes = (
         f"# Little Last Light {tag}\n\n"
         f"Built from commit `{commit}`.\n\n"
-        "## Changes\n\n" + changes + "\n\n"
+        "## Changes\n\n" + changes + "\n\n" + overview +
         "## Downloads\n\n"
         "**Automatic updates** — Extract the entire launcher archive for your platform. "
         "On Windows run `Little Last Light.exe` and keep `keeper.exe` beside it. "
@@ -200,7 +214,11 @@ def main():
         "commit": commit, "version": version, "changes": changes,
         "consumed_unreleased": "" if version in sections else sections["Unreleased"],
     }, indent=2) + "\n")
-    project.write_text(source[:base_match.start(1)] + version + source[base_match.end(1):])
+    source = source[:base_match.start(1)] + version + source[base_match.end(1):]
+    if args.kind == "build-only":
+        # Godot derives the desktop save directory from the application name.
+        source = source.replace('config/name="Little Last Light"', 'config/name="Little Last Light Preview"')
+    project.write_text(source)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
             stream.write(f"version={version}\ntag={tag}\n")

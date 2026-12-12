@@ -3,24 +3,34 @@ import { mockConvex } from './convex-fixture'
 
 const keeper = { rank: 1, username: 'EmberKeeper', durationMs: 65125, achievedAt: 1 }
 
-test('old patch links select a shared minor board and dev stays separate', async ({ page }) => {
+test('old patch links select a shared minor board and only releases are listed', async ({ page }) => {
   await mockConvex(page, { '0.0': [keeper], '0.1': [{ ...keeper, username: 'NextMinor' }], dev: [{ ...keeper, username: 'Developer' }] })
   await page.goto('/?version=0.0.27')
   await expect(page.getByLabel('Game version')).toHaveValue('0.0')
-  await expect(page.getByRole('option')).toHaveText(['v0.0.x', 'dev', 'v0.1.x'])
+  await expect(page.getByRole('option')).toHaveText(['v0.0.x', 'v0.1.x'])
   await expect(page.getByRole('cell', { name: 'EmberKeeper' })).toBeVisible()
   await page.getByLabel('Game version').selectOption('0.1')
   await expect(page.getByRole('cell', { name: 'NextMinor' })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'EmberKeeper' })).toHaveCount(0)
-  await page.getByLabel('Game version').selectOption('dev')
-  await expect(page.getByRole('cell', { name: 'Developer' })).toBeVisible()
+})
+
+test('the default board and old dev links open the latest release', async ({ page }) => {
+  const server = await mockConvex(page, { dev: [{ ...keeper, username: 'Developer' }], '0.1': [keeper], '0.0': [keeper] })
+  for (const path of ['/', '/?version=dev']) {
+    await page.goto(path)
+    await expect(page.getByLabel('Game version')).toHaveValue('0.1')
+    await expect(page.getByRole('option')).toHaveText(['v0.1.x', 'v0.0.x'])
+    await expect(page.getByRole('cell', { name: 'EmberKeeper' })).toBeVisible()
+    await expect.poll(() => server.subscriptions().filter(query => query.udfPath.endsWith(':list')).map(query => query.args[0]?.version)).toEqual(['0.1'])
+  }
 })
 
 test('receives new records and discovers releases without refresh', async ({ page }) => {
-  const server = await mockConvex(page)
+  const server = await mockConvex(page, { dev: [keeper] })
   await page.goto('/')
   await expect(page.getByText('No lights recorded yet.', { exact: false })).toBeVisible()
-  server.publish({ '0.1': [keeper] })
+  await expect(page.getByLabel('Game version')).toBeDisabled()
+  server.publish({ dev: [keeper], '0.1': [keeper] })
   await expect(page.getByLabel('Game version')).toHaveValue('0.1')
   await expect(page.getByRole('cell', { name: '01:05.125' })).toBeVisible()
   server.publish({ '0.1': [{ ...keeper, durationMs: 85001 }], '0.2': [{ ...keeper, username: 'NewRelease' }] })
