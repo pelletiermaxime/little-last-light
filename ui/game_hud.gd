@@ -32,12 +32,14 @@ var last_boss_name := "THE DRENCHER"
 var boss_victory_remaining := 0.0
 var refresh_elapsed := 0.0
 var displayed_brightness := -1
+var damage_shade := TextureRect.new()
 
 
 func _ready() -> void:
 	layer = 4
 	main = get_parent()
 	lantern = main.get_node("Lantern")
+	_setup_damage_shade()
 	scroll = Control.new()
 	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(scroll)
@@ -106,6 +108,31 @@ func _ready() -> void:
 	refresh()
 
 
+func _setup_damage_shade() -> void:
+	# A single cached falloff at the edges, below the HUD. No camera displacement.
+	var shade := GradientTexture2D.new()
+	shade.gradient = Gradient.new()
+	shade.gradient.offsets = PackedFloat32Array([0.46, 0.72, 1.0])
+	shade.gradient.colors = PackedColorArray([Color(1, 0.12, 0.06, 0), Color(1, 0.12, 0.06, 0.19), Color(1, 0.12, 0.06, 0.62)])
+	shade.fill = GradientTexture2D.FILL_RADIAL
+	shade.fill_from = Vector2(0.5, 0.5)
+	shade.fill_to = Vector2.ONE
+	damage_shade.texture = shade
+	damage_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	damage_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	damage_shade.hide()
+	add_child(damage_shade)
+	damage_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_node("/root/DisplaySettings").changed.connect(_update_damage_shade)
+
+
+func _update_damage_shade() -> void:
+	var amount: float = lantern.hit_flash
+	damage_shade.visible = amount > 0.0
+	if damage_shade.visible:
+		damage_shade.modulate.a = amount
+
+
 func _card() -> PanelContainer:
 	var card := PanelContainer.new()
 	var style := STYLE.panel()
@@ -161,6 +188,7 @@ func _layout() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_damage_shade()
 	boss_victory_remaining = maxf(0.0, boss_victory_remaining - delta)
 	if boss_victory_remaining > 0.0:
 		boss_text.modulate.a = minf(1.0, boss_victory_remaining / BOSS_VICTORY_FADE)
@@ -187,6 +215,8 @@ func refresh() -> void:
 	if is_instance_valid(leaderboard):
 		leaderboard.refresh()
 	var running: bool = lantern.running
+	if not running:
+		damage_shade.hide()
 	displayed_brightness = lantern.brightness
 	scroll.visible = running
 	health_bar.visible = running

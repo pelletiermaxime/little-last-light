@@ -14,6 +14,7 @@ var continue_button: Button
 var page_button: Button
 var showing_records := false
 var dawn_tween: Tween
+var defeat_tween: Tween
 var normal_overlay_color: Color
 
 
@@ -90,10 +91,18 @@ func show_results() -> void:
 	main.get_node("BuildController")._update_interface()
 	show_page(false)
 	overlay.show()
+	# Banking, focus and Continue work immediately while the flame dies behind the card.
+	if main.lantern.health <= 0 and not get_node("/root/DisplaySettings").reduce_effects:
+		overlay.modulate.a = 0.0
+		defeat_tween = create_tween()
+		defeat_tween.tween_property(overlay, "modulate:a", 1.0, main.lantern.get_node("Light").OUT_TIME).set_trans(Tween.TRANS_CUBIC)
 	continue_button.grab_focus()
 
 
 func hide_results() -> void:
+	if is_instance_valid(defeat_tween):
+		defeat_tween.kill()
+	overlay.modulate.a = 1.0
 	if is_instance_valid(dawn_tween):
 		dawn_tween.kill()
 	overlay.color = normal_overlay_color

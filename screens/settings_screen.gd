@@ -38,6 +38,9 @@ func _ready() -> void:
 	)
 	visual_button.pressed.connect(func(): _show_visual(true))
 	visual_page.get_node("BackButton").pressed.connect(func(): _show_visual(false))
+	visual_page.get_node("Quality").pressed.connect(DisplaySettings.cycle_quality)
+	DisplaySettings.changed.connect(_refresh_quality)
+	_refresh_quality()
 	for control in VISUAL_CONTROLS:
 		visual_page.get_node(control).toggled.connect(func(value: bool): DisplaySettings.set_visual_option(VISUAL_CONTROLS[control], value))
 	for pair in [["CheapUpgrades", "cheap_upgrades"], ["ShortNight", "short_night"], ["SlowEnemies", "slow_enemies"]]:
@@ -76,6 +79,10 @@ func _refresh_assistance() -> void:
 
 func is_open() -> bool:
 	return menu.visible
+
+func _refresh_quality() -> void:
+	visual_page.get_node("Quality").text = "Graphics quality: " + DisplaySettings.QUALITY_NAMES[DisplaySettings.quality]
+
 
 func _show_visual(opened: bool) -> void:
 	visual_open = opened

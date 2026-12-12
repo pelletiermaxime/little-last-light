@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="180" viewBox="-16 -18 32 36">
+  <defs>
+    <linearGradient id="brass" x2="1" y2=".15">
+      <stop stop-color="#884732"/>
+      <stop offset=".28" stop-color="#ffc478"/>
+      <stop offset=".46" stop-color="#ffeaa3"/>
+      <stop offset=".69" stop-color="#bc6734"/>
+      <stop offset="1" stop-color="#693638"/>
+    </linearGradient>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#ac3e18"/>
+      <stop offset=".6" stop-color="#ff8e25"/>
+      <stop offset="1" stop-color="#ffcf51"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#20172b" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M-5 -10 C-7 -19 7 -19 5 -10" fill="none" stroke-width="4"/>
+    <path d="M-5 -10 C-7 -19 7 -19 5 -10" fill="none" stroke="#f4ba6d" stroke-width="1.6"/>
+    <path fill="url(#brass)" d="M-12 -7 L-9 11 Q0 15 9 11 L12 -7Z"/>
+    <path fill="url(#glass)" d="M-9 -7 L-6.8 10 Q0 12 6.8 10 L9 -7Z" stroke="#773a22" stroke-width="1"/>
+    <path fill="url(#brass)" d="M-13 -6 L-9 -9 L-4 -11 L-4 -13 L4 -13 L4 -11 L9 -9 L13 -6 L11 -4 Q0 -6 -11 -4 Z"/>
+    <path fill="url(#brass)" d="M-9 10 Q0 12 9 10 L11 14 Q0 18 -11 14Z"/>
+  </g>
+  <path d="M-10 -6 Q-1 -8 10 -6 M-8 12 Q0 14 8 12" stroke="#fff2b4" stroke-width="1.2" fill="none"/>
+  <path fill="#fff5bd" d="M-8 -3 L-6 -3 L-6 4 Z M9 -2 L7 6 L7 -2Z"/>
+  <circle r="1.4" cy="-9.5" fill="#572435"/>
+</svg>

@@ -10,16 +10,22 @@ var results: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	# Keep the disposable run offline, including editor achievement sync.
+	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
+	ProjectSettings.set_setting("leaderboard/api_url", "")
 	call_deferred("_benchmark")
 
 
 func _benchmark() -> void:
 	seed(472)
-	for scenario in [
+	var scenarios := [
 		{"name": "mixed_100", "enemies": 100, "bosses": false},
 		{"name": "mixed_500", "enemies": 500, "bosses": false},
 		{"name": "mixed_1000_bosses", "enemies": 1000, "bosses": true},
-	]:
+	]
+	if "--living-light" in OS.get_cmdline_user_args():
+		scenarios.append({"name": "high_brightness_500", "enemies": 500, "bosses": false})
+	for scenario in scenarios:
 		scene = preload("res://main.tscn").instantiate()
 		scene.save_path = "user://render-benchmark-%d.json" % OS.get_process_id()
 		add_child(scene)
@@ -30,6 +36,8 @@ func _benchmark() -> void:
 		scene.lantern.max_health = 1000000000.0
 		scene.lantern.health = scene.lantern.max_health
 		scene.lantern.elapsed = 610.0
+		if scenario.name == "high_brightness_500":
+			scene.lantern.set_brightness(2)
 		# The baseline exporter can run this harness against the pre-refactor game.
 		var encounters: Node = scene.get("encounters") if scene.get("encounters") != null else scene
 		for index in range(24):
@@ -87,7 +95,7 @@ func _benchmark() -> void:
 		results.append(result)
 		print("RENDER_BENCHMARK " + JSON.stringify(result))
 		var path: String = scene.save_path
-		if scenario.name == "mixed_1000_bosses":
+		if scenario == scenarios.back():
 			# Leave the final frame available for visual inspection in the Web shell.
 			scene.process_mode = Node.PROCESS_MODE_DISABLED
 		else:

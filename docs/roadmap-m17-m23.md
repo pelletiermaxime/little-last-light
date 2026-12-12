@@ -1,0 +1,174 @@
+# Little Last Light · M17–M23
+
+Protect one vulnerable flame through a hostile night. Keep the field legible at
+a glance, even on a phone. Let warmth mean safety, cold light suggest danger
+and the passing night tell the story. Keep the existing movement, hitboxes,
+economy, enemy schedules, records and saves throughout this presentation work.
+
+Each milestone is a playable checkpoint for feedback. The ideas below are
+design targets, not a list of released features. Play the build before settling
+its art, mix and defaults. Record player-facing changes in the changelog as
+they land. No release number is implied by a milestone.
+
+## M17 · The Living Light
+
+Make a walk across an empty clearing feel alive. Frame a quiet, dark floor with
+painted forest silhouettes, roots, moss and worn stones. Let mist and illuminated
+dust drift through it. The whole arena stays walkable, including the corners.
+Use a small brass frame, glass, a moving flame, soft light on the ground and
+sparks that trail behind movement. Keep the precise boost boundary and the
+one, two and three brightness marks distinct from decorative light.
+
+| Setting | Flame and light | Sound |
+| --- | --- | --- |
+| Low | Small amber heart, short glow, rare sparks | Quiet crackle |
+| Medium | Golden flame, gentle flicker, drifting embers | Fuller fire |
+| High | White-hot core, broad light, frequent sparks | Sustained, urgent fire |
+
+At critical health the flame sputters. On death the light collapses and goes
+out. Keep endings immediate for gameplay and saving. Include wind, fire,
+graphics presets, reduced motion and a repeatable performance comparison.
+Test moving, stopping, changing brightness, taking hits, pausing, dying and
+restarting. Try the same route in a crowd, on a narrow display and on Web.
+
+### Playtest the first build
+
+Start a run and press Space twice while moving. Cross the starter turret and
+check that the lantern stays on top. Stop, watch the sparks rise and listen
+for changes in the fire over steady wind. Drop below 25% HP and let the
+flame die, then immediately restart. Try pausing and switching **Settings →
+Visual accessibility → Graphics quality** during the run. Desktop defaults
+to High and Web to Medium. Low keeps the scenery, a steady glow and the
+brightness marks. Reduce visual effects also skips the defeat animation.
+
+Run the [Living Light checks](../tests/check_living_light.gd) and append
+a high-brightness scenario to the original three workloads with these commands.
+
+```sh
+godot --headless --script tests/check_living_light.gd
+godot --fixed-fps 60 res://tests/benchmark_rendering.tscn -- --living-light
+```
+
+The benchmark uses the current graphics preferences. For a comparison, keep
+the same window size, quality and VSync setting on each run. The fixed step
+controls simulation time. The measurements use elapsed wall time.
+
+## M18 · Combat feel
+
+Give each turret a distinct silhouette and rhythm. Let upgrades affect housing
+and moving parts. Show a surge when a lantern connects to a turret.
+
+| Turret | Form and action |
+| --- | --- |
+| Basic | Brass rotary lamp, golden streak, recoil and impact sparks |
+| Pulse | Floating crystal, rotating rings and an expanding mint distortion |
+| Watchlight | Mechanical telescope, shutters, charging lens and brief beam afterimage |
+| Ember Pot | Cracked brazier, arcing coal and scattering embers on impact |
+| Sentinel | Spectral guardian, flickering bolts and a gradual dissolve at expiry |
+
+Add hit flashes, directional sparks, smoke on death, splashes, restrained shake
+for large impacts, a brief boss defeat accent and a golden victory ripple.
+Keep any slowdown cosmetic so run timing stays fair. Cap bursts during mass
+Flare kills. Reduce Effects suppresses optional motion and flashes.
+
+Show full placement guides. Try quieter ranges in combat, health bars only
+after damage, and boosts and pickup timers when relevant. Prioritize player,
+enemy attacks and projectiles above decoration. Replace Stillness's per-enemy
+redrawn circles with a cached frost treatment and a single activation wave.
+Keep slowed and frozen states distinguishable. Test arrivals, kills, thaw,
+pause and overlapping hazards. Compare identical crowded frames and draw calls.
+
+## M19 · Sounds of the Night
+
+Give Basic a warm snap, Pulse a resonant crystal note, Watchlight a mechanical
+charge and crack, and Ember Pot a ceramic clunk, whoosh and explosion. Vary
+samples or pitch slightly. Add soft hits and shadow pops, a pickup chime,
+Kindling's rush of fire, Flare's ignition and a glassy, muffled Stillness.
+
+Pan nearby events. Signal charger tracking and the final 0.4-second lock, and
+lead the Rainkeeper's existing splash with its 0.85-second warning. Give each
+boss an arrival motif, a collapse and reward cue. Let death end in wind and
+victory resolve musically. Keep equivalent visual cues for muted play.
+
+Separate master, music, effects, ambience and interface levels. Bound total
+voices, prioritize warnings and evaluate limiting on desktop and Web. Check
+mute, persistence, pause, fast repeated shots and warning audibility in a swarm.
+
+## M20 · A Changing Night
+
+Synchronize music layers with the existing 20-second Gathering, Pressure and
+Recovery sections. Move from sparse piano and distant strings into bass and
+percussion, then leave room for melody. Crossfade extra layers for brightness,
+low health, bosses, Desperation and dawn. Follow encounter time on short nights.
+
+| Normal time | Environment and sound |
+| --- | --- |
+| Start | Deep blue evening, leaves, wind and distant owls |
+| 2:30 | Denser mist and hints of movement |
+| 5:00 | Drencher, wet reflections, drips and ripples |
+| 10:00 | Distant thunder, Rainkeeper, gathering clouds and rain |
+| 15:00 | Snuffer, violet darkness and mounting tension |
+| Victory | Sunlight breaks through the canopy, birds return |
+
+Test transitions, pause and replay with surviving earlier bosses. Never obscure
+telegraphs or hide a hazard in darkness.
+
+## M21 · Creatures of Darkness
+
+Keep the little pursuers' eyes and readable heading. Give them irregular shadow
+bodies, wisps, hit reactions, evaporating deaths, frost and more pronounced
+silhouettes as toughness rises. Preserve the charger's distinct pointed outline.
+Keep common enemies batchable through the shared atlas.
+
+Make the Drencher a lumbering spirit leaking and reforming, the Rainkeeper a
+floating storm with orbiting drops, and the Snuffer a broken lantern with a
+cold flame mirroring the player. Animate arrivals and phase changes. Check
+each silhouette, warning, vulnerable phase and hitbox against the old timings.
+
+## M22 · Massive Swarms
+
+Measure before replacing systems. Profile target scans, then try a spatial grid
+if needed. Preserve nearest and furthest selection, tree-order ties, range
+boundaries, dead-target rejection and polling latency. Compare a direct
+projectile count, pooling and a shared droplet atlas during Snuffer rings.
+Cache stable puddle drawings, expire pools in place, redraw Watchlight only
+when needed, separate pickup text from animation, and skip swept contact tests
+only when the enemy cannot reach the player in that step.
+
+Extend the [benchmark](../tests/benchmark_rendering.gd) from M17 onward.
+Use matched seeds, viewport, simulation step and warmup. Record median, p95,
+p99, frames over 18 ms, draw calls and memory. Separate CPU-only checks from
+real rendering. Track spawning and five-second saves in long sessions.
+
+- Exercise 100/10, 500/25, 1,000/50 and 2,000/100 enemy/turret layouts.
+- Freeze 1,000 enemies, then stress mass Flare kills and new arrivals.
+- Stack all three bosses and isolate Snuffer's overlapping Desperation rings.
+- Run a full night, then restart. Compare memory, native 4K, browser and phone.
+- Expand optional diagnostics to include frame times, enemies, particles,
+  projectiles, draw calls and memory. Keep diagnostics out of normal play.
+
+## M23 · Presentation
+
+Carry the lantern's brass, warm highlights and moonlit palette through the main
+menu, HUD, upgrade cards and results. Use short transitions, clear prices,
+visible focus and distinct defeat and dawn recaps. Keep the player and warnings
+readable beneath HUD elements. Verify touch scrolling, controller focus, small
+windows, reduced motion and returning from records or settings.
+
+## Shared rendering direction
+
+Keep Godot Compatibility for Linux, Windows and Web. Favor shared atlases,
+radial light textures, small canvas shaders, bounded particles with fallbacks,
+cached procedural indicators and short tweens. Use inexpensive simulated light
+spill instead of a light per enemy. Test quality levels with the same hazards.
+
+| Feature | Low | Medium | High |
+| --- | --- | --- | --- |
+| Light | Simple steady glow | Smooth animated glow | Stronger flicker and spill |
+| Particles | Minimal | Moderate | Full, capped |
+| Weather and mist | Static | Single layer, light rain | Layered fog and weather |
+| Combat | Essential cues | Standard effects | Enhanced effects |
+| Shadows | Off | Simulated | Enhanced |
+
+Reduce Effects takes precedence over quality. Danger cues, brightness, range
+accuracy, and eligibility must remain independent of visual quality.

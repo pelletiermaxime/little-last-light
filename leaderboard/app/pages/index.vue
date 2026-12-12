@@ -30,7 +30,7 @@ function time(ms: number) {
 
 <template>
   <main>
-    <nav><a href="https://pelletiermaxime.github.io/little-last-light-demo/">← Play Little Last Light</a><span>THE RECORDS</span></nav>
+    <nav><a href="https://pelletiermaxime.github.io/little-last-light-web/">← Play Little Last Light</a><span>THE RECORDS</span></nav>
     <header>
       <div class="spark" aria-hidden="true">✦</div>
       <p class="eyebrow">LITTLE LAST LIGHT</p>

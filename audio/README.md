@@ -29,3 +29,11 @@ preferences live separately from progress in `user://audio-settings.cfg`.
 Audio uses normal Godot playback without bus effects, including on Web.
 The 0.5-second Rainkeeper impact plays once when each warning ends and its pool
 appears. It does not loop and follows the same volume, mute, pause, and combat-stop controls.
+
+## Run ambience
+
+The lantern owns two additional loops, wind through leaves and a crackling
+wick. They follow the scene pause state and the same volume and mute controls.
+Only the fire level and pitch change with brightness. Both loops stop on
+returning to results. Run `node scripts/render-ambience.mjs` with FFmpeg
+installed to regenerate the original synthesized OGG assets.

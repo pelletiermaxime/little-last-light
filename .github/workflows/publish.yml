@@ -258,12 +258,12 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: https://pelletiermaxime.github.io/little-last-light-demo/
+      url: https://pelletiermaxime.github.io/little-last-light-web/
     steps:
-      - name: Check out public demo repository
+      - name: Check out public web repository
         uses: actions/checkout@v7.0.1
         with:
-          repository: pelletiermaxime/little-last-light-demo
+          repository: pelletiermaxime/little-last-light-web
           ref: main
           path: site
           ssh-key: ${{ secrets.PAGES_DEPLOY_KEY }}
@@ -273,7 +273,7 @@ jobs:
           name: web-build
           path: web-build
 
-      - name: Publish web export to the public demo
+      - name: Publish web export to GitHub Pages
         env:
           RELEASE_TAG: ${{ needs.build.outputs.tag }}
         run: |

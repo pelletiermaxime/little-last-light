@@ -13,12 +13,32 @@
 [ext_resource type="Script" uid="uid://bb76vhuyy5kqc" path="res://screens/settings_screen.gd" id="11_settings"]
 [ext_resource type="PackedScene" uid="uid://cnaypxw2cudkc" path="res://screens/settings_menu.tscn" id="12_dg77c"]
 [ext_resource type="Script" path="res://ui/touch_controls.gd" id="13_touch"]
+[ext_resource type="Script" path="res://art/clearing.gd" id="14_forest"]
+[ext_resource type="Script" path="res://art/lantern_light.gd" id="15_light"]
+[ext_resource type="Script" path="res://audio/run_ambience.gd" id="16_ambience"]
+[ext_resource type="AudioStream" path="res://audio/night-wind.ogg" id="17_wind"]
+[ext_resource type="AudioStream" path="res://audio/wick.ogg" id="18_fire"]
 
 [node name="Main" type="Node2D" unique_id=49982640]
 script = ExtResource("1_h2yge")
 
+[node name="Clearing" type="Node2D" parent="."]
+script = ExtResource("14_forest")
+
 [node name="Lantern" type="Node2D" parent="." unique_id=118638199]
 script = ExtResource("1_ig7tw")
+
+[node name="Light" type="Node2D" parent="Lantern"]
+script = ExtResource("15_light")
+
+[node name="Ambience" type="Node" parent="Lantern"]
+script = ExtResource("16_ambience")
+
+[node name="Wind" type="AudioStreamPlayer" parent="Lantern/Ambience"]
+stream = ExtResource("17_wind")
+
+[node name="Fire" type="AudioStreamPlayer" parent="Lantern/Ambience"]
+stream = ExtResource("18_fire")
 
 [node name="Turret" parent="." unique_id=10347000 instance=ExtResource("3_turret")]
 position = Vector2(80, 0)

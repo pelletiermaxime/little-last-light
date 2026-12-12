@@ -266,7 +266,6 @@ func start_run() -> void:
 	lantern.energy = 0.0
 	lantern.elapsed = 0.0
 	lantern.brightness = 0
-	lantern.hit_flash = 0.0
 	lantern.projectile_grace_remaining = 0.0
 	lantern._center_in_viewport()
 	encounters.reset()
@@ -334,6 +333,7 @@ func continue_to_preparation() -> void:
 		return
 	get_node("/root/GameAudio").play(&"confirm")
 	phase = Phase.PREPARATION
+	lantern.get_node("Light").reset()
 	$ResultsScreen.hide_results()
 	$PreparationUI.open_view(0)
 	$BuildController._update_interface()

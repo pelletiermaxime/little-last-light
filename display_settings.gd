@@ -12,9 +12,17 @@ var windowed_maximized := false
 var settings_path := "user://display-settings.cfg"
 var resize_timer: Timer
 const VISUAL_OPTIONS := ["strong_danger_cues", "reduce_effects", "show_turret_ranges"]
+enum Quality { LOW, MEDIUM, HIGH }
+const QUALITY_NAMES := ["Low", "Medium", "High"]
+var quality := Quality.MEDIUM if OS.has_feature("web") else Quality.HIGH
 var strong_danger_cues := false
 var reduce_effects := false
 var show_turret_ranges := true
+
+func cycle_quality() -> void:
+	quality = ((quality + 1) % QUALITY_NAMES.size()) as Quality
+	save_settings()
+	changed.emit()
 
 func set_visual_option(key: String, value: bool) -> void:
 	if key not in VISUAL_OPTIONS:
@@ -120,6 +128,9 @@ func load_settings() -> void:
 		return
 	for key in VISUAL_OPTIONS:
 		set(key, bool(config.get_value("visual", key, key == "show_turret_ranges")))
+	var saved_quality = config.get_value("visual", "quality", quality)
+	if saved_quality is int and saved_quality in Quality.values():
+		quality = saved_quality
 	var saved_fps := int(config.get_value("display", "fps_limit", 0))
 	fps_limit = saved_fps if saved_fps in FPS_LIMITS else 0
 	vsync = bool(config.get_value("display", "vsync", true))
@@ -135,6 +146,7 @@ func save_settings() -> void:
 	var config := ConfigFile.new()
 	for key in VISUAL_OPTIONS:
 		config.set_value("visual", key, get(key))
+	config.set_value("visual", "quality", quality)
 	config.set_value("display", "fps_limit", fps_limit)
 	config.set_value("display", "vsync", vsync)
 	config.set_value("display", "mode", display_mode)

@@ -175,6 +175,12 @@ custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Show turret range circles"
 
+[node name="Quality" type="Button" parent="Center/Panel/Padding/Content/VisualPage"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Graphics quality"
+tooltip_text = "Change lantern glow, drifting mist and embers. Reduce visual effects overrides animation."
+
 [node name="BackButton" type="Button" parent="Center/Panel/Padding/Content/VisualPage"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
