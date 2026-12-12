@@ -53,7 +53,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
     </div>
     <p id="length"></p>
     <button id="start">Start benchmark</button>
-    <progress id="progress" value="0" max="5" aria-label="Workloads completed"></progress>
+    <progress id="progress" value="0" max="6" aria-label="Workloads completed"></progress>
     <p id="status" role="status">Keep this tab visible during the run.</p>
     <p id="warning" class="warn" role="alert"></p>
   </section>
@@ -74,7 +74,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
 const names = {
-  mixed_100: '100 enemies', mixed_500: '500 enemies', mixed_1000_bosses: '1,000 + bosses',
+  mixed_100: '100 enemies', mixed_500: '500 enemies', storm_500: '500 in a storm', mixed_1000_bosses: '1,000 + bosses',
   high_brightness_500: '500 · bright', lantern_hits: 'Lantern hits',
   stillness_1000: '1,000 frozen', flare_500: 'Flare · 500 kills'
 };
@@ -111,7 +111,7 @@ function printLine(message) {
     const quality = $('quality').value;
     const expected = quality === 'all' ? 'low,medium,high' : quality;
     if (env.step_hz !== 60 || env.frames !== ($('quick').checked ? 30 : 360) ||
-        env.scenarios.length !== ($('combat').checked ? 7 : 5) || env.muted !== $('muted').checked ||
+        env.scenarios.length !== ($('combat').checked ? 8 : 6) || env.muted !== $('muted').checked ||
         !['legacy', expected].includes(env.qualities.join(','))) fail('Unexpected simulation or workload settings.');
   } else if (message.startsWith('RENDER_START ')) {
     const [, quality, scenario] = message.split(' ');

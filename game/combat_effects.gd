@@ -2,6 +2,8 @@ extends Node2D
 ## One pausable canvas for short-lived effects. Never retain dead enemies, run
 ## a timer per particle, or consume the encounter director's random sequence.
 
+signal ember_burst(point: Vector2, radius: float)
+
 const GLOW := preload("res://art/glow.svg")
 const FLASH_TIME := 0.085
 const MAX_FLASHES := 32
@@ -111,6 +113,7 @@ func explode(point: Vector2, radius: float) -> void:
 	var burst := _add(Kind.EMBERS, point, 0.54)
 	if burst:
 		burst.radius = radius
+		ember_burst.emit(point, radius)
 
 
 func dissolve(point: Vector2) -> void:

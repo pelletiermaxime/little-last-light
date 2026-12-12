@@ -6,6 +6,7 @@ const QUALITIES := ["low", "medium", "high", "reduced"]
 const MIXED := [
 	{"name": "mixed_100", "enemies": 100, "bosses": false},
 	{"name": "mixed_500", "enemies": 500, "bosses": false},
+	{"name": "storm_500", "enemies": 500, "bosses": false},
 	{"name": "mixed_1000_bosses", "enemies": 1000, "bosses": true},
 ]
 const LIGHT := [
@@ -187,6 +188,9 @@ func _setup(scenario: Dictionary) -> void:
 		if ring == null:
 			ring = turret
 		ring.draw.connect(func(): range_redraws += 1)
+	var forest := scene.get_node_or_null("Clearing")
+	if scenario.name == "storm_500" and forest and forest.has_method("set_night"):
+		forest.set_night(scene.lantern.elapsed)
 	for index in range(scenario.enemies):
 		encounters._spawn_enemy()
 		var enemy: Node2D = scene.get_child(scene.get_child_count() - 1)

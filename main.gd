@@ -337,6 +337,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	lantern.energy = 0.0
 	_clear_enemies()
 	$MajorEffects.finish(victory, voluntary, lantern.global_position)
+	clearing.weather.finish()
 	var audio := get_node("/root/GameAudio")
 	audio.stop_combat()
 	if victory:

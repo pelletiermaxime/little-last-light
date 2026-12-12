@@ -30,7 +30,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	layer = 18
-	get_window().title = "Little Last Light · M20.2 · A Changing Night"
+	get_window().title = "Little Last Light · M20.3 · A Changing Night"
 	controls.add_theme_constant_override("separation", 10)
 	add_child(controls)
 	var row := HBoxContainer.new()
@@ -54,7 +54,7 @@ func _ready() -> void:
 	row.add_child(hdr)
 	_refresh_hdr()
 	var hint := Label.new()
-	hint.text = "1–6   Jump to stage      ·      D   Replay dawn      ·      T   Play / pause      ·      H   Hide controls"
+	hint.text = "1–6   Stage     ·     L   Lightning     ·     D   Dawn     ·     T   Play / pause     ·     H   Hide controls\nMove the mouse to guide the lantern"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color("#d2e1f7"))
 	hint.add_theme_constant_override("outline_size", 4)
@@ -81,6 +81,9 @@ func _begin() -> void:
 	game.get_node("Diagnostics").hide()
 	if "--dawn" in OS.get_cmdline_user_args():
 		playhead = 4.0 * SECONDS
+	elif "--weather" in OS.get_cmdline_user_args():
+		_seek(3)
+		return
 	_apply()
 
 
@@ -106,10 +109,16 @@ func _toggle() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		game.lantern.position = event.position.clamp(Vector2.ZERO, get_viewport().get_visible_rect().size)
+		return
 	if event is not InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode >= KEY_1 and event.keycode <= KEY_6:
 		_seek(event.keycode - KEY_1)
+	elif event.keycode == KEY_L:
+		_seek(3)
+		game.clearing.weather.strike()
 	elif event.keycode == KEY_D:
 		playhead = DAWN_START - 0.6
 		playing = true
@@ -146,7 +155,7 @@ func _apply() -> void:
 		return
 	selected = stage
 	var clock: String = game.get_node("GameHUD").format_time(TIMES[stage]) if stage < 5 else "Victory"
-	get_window().title = "Little Last Light · M20.2 · %s · %s" % [clock, NAMES[stage]]
+	get_window().title = "Little Last Light · M20.3 · %s · %s" % [clock, NAMES[stage]]
 	var forest = game.lantern.get_node("Ambience").forest
 	if is_inf(forest.wait) and stage < 4:
 		forest.reset()

@@ -34,6 +34,7 @@ const FIREFLIES := [1.0, 0.65, 0.24, 0.0, 0.0, 0.0]
 var time := 0.0
 var banks: Array[Sprite2D] = []
 var sky := ShaderMaterial.new()
+var weather := preload("res://art/weather.gd").new()
 var insects := Node2D.new()
 var pollen := Node2D.new()
 var lights: Array[Vector2] = []
@@ -47,6 +48,7 @@ func _ready() -> void:
 	sky.shader = SKY
 	sky.set_shader_parameter("canopy", NOISE)
 	material = sky
+	add_child(weather)
 	for i in range(6):
 		var bank := Sprite2D.new()
 		bank.texture = HAZE
@@ -101,6 +103,7 @@ func set_stage(value: float) -> void:
 	if stage == value:
 		return
 	stage = value
+	weather.set_stage(value)
 	var i := mini(floori(value), 4)
 	var blend := smoothstep(0.0, 1.0, value - i)
 	sky.set_shader_parameter("tint", TINT[i].lerp(TINT[i + 1], blend))

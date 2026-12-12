@@ -14,6 +14,8 @@ uniform float shadow;
 uniform float drift;
 uniform bool detail;
 uniform float dawn;
+#include "res://art/puddles.gdshaderinc"
+#include "res://art/rainwater.gdshaderinc"
 
 // The gap between the painted leaves is the source of every shaft.
 // Keep the pools of light on the soil more broken up than the light in the air.
@@ -63,9 +65,10 @@ void fragment() {
 	ground *= 1.0 - shadow * rim;
 	ground += glint * smoothstep(0.13, 0.48, light);
 
+	float grain = 0.0;
 	if (detail) {
 		// Break up the sheen using the brushwork and horizontal grain of the soil.
-		float grain = texture(canopy, p * vec2(2.8, 8.5)).r;
+		grain = texture(canopy, p * vec2(2.8, 8.5)).r;
 		float floor_mask = 1.0 - smoothstep(0.69, 1.02, length(edge));
 		float flecks = smoothstep(0.62, 0.93, grain + light * 0.52) * floor_mask;
 		ground += vec3(0.26, 0.66, 0.82) * damp * flecks * light;
@@ -85,6 +88,11 @@ void fragment() {
 		float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
 		vec2 forest = aspect < 1.0 ? vec2(p.y, 1.0 - p.x) : p;
 		ground = sunrise(forest, ground, light, max(aspect, 1.0 / aspect));
+	}
+	if (detail && wet > 0.0) {
+		ground = rainwater(p, ground, light, grain);
+		highlight = smoothstep(0.86, 1.18, max(ground.r, ground.b)) * smoothstep(0.38, 0.81, ground.g);
+	} else if (dawn > 0.0) {
 		highlight = smoothstep(0.83, 1.32, ground.r) * smoothstep(0.45, 0.95, ground.g);
 	}
 	COLOR = vec4(output_color(ground) * (1.0 + max(hdr_peak - 1.0, 0.0) * highlight), 1.0);

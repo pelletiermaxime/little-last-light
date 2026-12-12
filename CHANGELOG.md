@@ -10,6 +10,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Drizzle builds to a windblown storm around the Rainkeeper. Lightning lights the trees before thunder rolls in, and rippling puddles reflect the lantern, turret lights, explosions and dawn.
 - HDR brings out the lantern flame, fireflies and sunrise while keeping the misty forest dark. It turns on by default on supported displays and can be switched off in Settings.
 - The forest changes as the night deepens. Fireflies fade into mist and wet ground catches the light. When you win, golden sunbeams break through the canopy and pollen drifts past your results.
 - Listen for owls answering across the clearing, crickets, rustling leaves, creaking branches, snapping twigs and passing gusts. Wildlife grows quieter as the night deepens.

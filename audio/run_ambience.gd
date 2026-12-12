@@ -40,7 +40,7 @@ func refresh() -> void:
 		fire.stop()
 		return
 	var master := linear_to_db(level)
-	wind.volume_db = master - 24.0
+	_mix_wind()
 	if brightness == -1:
 		forest.reset()
 	if brightness != lantern.brightness:
@@ -60,8 +60,15 @@ func refresh() -> void:
 			player.stream_paused = get_tree().paused
 
 
+func _mix_wind() -> void:
+	var weather = lantern.get_parent().clearing.weather
+	var draft: float = weather.wind_gain * (1.0 + 1.6 * absf(weather.gust))
+	wind.volume_db = linear_to_db(audio.gain(&"ambience") * draft) - 24.0
+
+
 func _physics_process(delta: float) -> void:
 	forest.advance(delta)
+	_mix_wind()
 	# A sudden draft lifts the flame. Steady walking lets it settle again.
 	var step := maxf(0.001, lantern.move_speed * delta)
 	var velocity: Vector2 = ((lantern.position - previous_position) / step).limit_length()

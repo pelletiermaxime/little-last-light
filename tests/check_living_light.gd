@@ -164,6 +164,7 @@ func check() -> void:
 	scene.continue_to_preparation()
 	scene.start_run()
 	expect(light.strength == 1 and light.sparks.is_empty() and not light.extinguished, "Early Continue relights without old effects")
+	await check_weather(scene, display, audio, can_play)
 	scene.end_run(true)
 	expect(not light.extinguished and not ambience.fire.playing, "Voluntary exit stops fire without death")
 	expect(not ambience.is_physics_processing() and ambience.flutter_left == 0.0 and ambience.crackle_left == 0.0, "End of run resets wick sounds")
@@ -196,7 +197,63 @@ func check() -> void:
 		expect(not results.card.has_theme_stylebox_override("panel"), "Victory card styling resets")
 	var achievements_path: String = scene.achievements.path
 	scene.free()
+	if can_play:
+		for player in audio.players.values():
+			player.stop()
+		OS.delay_msec(100)
 	for file in [path + ".cfg", path + "-audio.cfg", path + ".json", achievements_path]:
 		DirAccess.remove_absolute(file)
 	print("Living Light checks: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+func check_weather(scene, display, audio, can_play: bool) -> void:
+	var forest = scene.clearing
+	var weather = forest.weather
+	expect(not weather.visible and not weather.is_processing(), "Dry dusk has no weather updates")
+	expect(weather.rainfall.stream.loop and not weather.thunder.stream.loop, "Only the rain bed loops")
+	forest.set_night(300.0)
+	var drizzle: int = weather.multimesh.visible_instance_count
+	expect(drizzle > 0 and weather.wet > 0.0, "Drizzle gathers into puddles")
+	forest.set_night(600.0)
+	expect(weather.multimesh.visible_instance_count > drizzle and weather.wet == 1.0, "Rainkeeper brings the full storm")
+	expect(weather.rainfall.playing == can_play, "Rain follows the ambience mix")
+	var rain_level: float = weather.rainfall.volume_linear
+	audio.play(&"lock")
+	weather._process(0.01)
+	expect(weather.rainfall.volume_linear < rain_level, "Weather makes room for combat warnings")
+	audio.stop_combat()
+	weather.strike()
+	var delay: float = weather.thunder_delay
+	expect(delay > 0.6 and not weather.thunder.playing, "Lightning precedes thunder")
+	weather._process(0.16)
+	expect(forest.sky.get_shader_parameter("lightning").y > 0.0, "Lightning catches the forest")
+	scene.get_node("CombatEffects").explode(Vector2(125, 91), 80)
+	expect(weather.burst.w == 1.0, "Ember explosions reflect in the water")
+	var clock: float = weather.clock
+	paused = true
+	await process_frame
+	await process_frame
+	expect(weather.clock == clock and weather.thunder_delay > 0.0, "Pause freezes rain and thunder")
+	paused = false
+	weather._process(delay)
+	expect(weather.thunder_delay < 0.0 and weather.thunder.playing == can_play, "Thunder rolls in once")
+	audio.set_mix(&"ambience", 0.0)
+	expect(not weather.rainfall.playing and not weather.thunder.playing, "Ambience mute stops both weather tracks")
+	audio.set_mix(&"ambience", 1.0)
+	display.quality = display.Quality.MEDIUM
+	display.changed.emit()
+	expect(weather.multimesh.visible_instance_count == weather.DROPS[1], "Medium caps rain density")
+	display.reduce_effects = true
+	display.changed.emit()
+	expect(not weather.visible and forest.sky.get_shader_parameter("lightning").y == 0.0, "Reduced effects suppresses streaks and flashes")
+	display.quality = display.Quality.HIGH
+	display.reduce_effects = false
+	display.changed.emit()
+	forest.set_night(870.0)
+	expect(not weather.visible and not weather.rainfall.playing and weather.wind_gain == 0.0, "Calm before the Snuffer")
+	forest.set_stage(5.0)
+	expect(weather.wet > 0.0 and weather.intensity == 0.0, "Dawn reflects in the last puddles")
+	forest.reset()
+	scene.get_node("CombatEffects").reset()
+	expect(weather.wet == 0.0 and not weather.is_processing(), "Next run starts dry")

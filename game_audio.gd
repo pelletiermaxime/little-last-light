@@ -43,13 +43,14 @@ const SOUNDS := {
 	&"gust": [preload("res://audio/forest/gust.ogg"), -16.0, 0.0],
 	&"branch": [preload("res://audio/forest/branch.ogg"), -12.0, 0.0],
 	&"twig": [preload("res://audio/forest/twig.ogg"), -10.0, 0.0],
+	&"drip": [preload("res://audio/forest/drip.ogg"), -19.0, 0.0],
 }
 const MAX_VOICES := 12
 const INTERFACE := [&"navigate", &"confirm", &"back", &"place", &"upgrade"]
 const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
 const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
 const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"bolt", &"hit", &"pop"]
-const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig"]
+const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig", &"drip"]
 const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
 var mix := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}
 var players: Dictionary = {}
