@@ -355,6 +355,7 @@ func _run_turret_layout() -> Dictionary:
 
 
 func _clear_enemies() -> void:
+	$CombatEffects.reset()
 	for hazard in get_tree().get_nodes_in_group("hazards"):
 		hazard.process_mode = Node.PROCESS_MODE_DISABLED
 		hazard.remove_from_group("hazards")

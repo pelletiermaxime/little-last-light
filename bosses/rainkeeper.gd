@@ -124,7 +124,7 @@ func take_damage(amount: float) -> void:
 func _draw() -> void:
 	var pale := Color("#a6ebee")
 	draw_circle(Vector2.ZERO, 32, Color("#246780"))
-	draw_circle(Vector2(-8, -6), 23, Color("#388fa3"))
+	draw_circle(Vector2(-8, -6), 23, Color("#a6ebee") if hit_flash else Color("#388fa3"))
 	draw_circle(Vector2(-12, -13), 8, pale)
 	for pool in rain_pools:
 		var point := to_local(pool.point)

@@ -29,6 +29,7 @@ var heading: Vector2 = Vector2.ZERO:
 		if is_instance_valid(body):
 			body.rotation = value.angle() if not value.is_zero_approx() else -PI / 2.0
 var body: Node2D
+var hit_flash := false
 
 
 func _ready() -> void:
@@ -128,9 +129,21 @@ func take_damage(amount: float) -> void:
 	if health <= 0.0 or amount <= 0.0:
 		return
 	health = maxf(0.0, health - amount)
+	var effects := get_node_or_null("../CombatEffects")
+	if effects:
+		effects.on_damage(self)
 	if health <= 0.0:
 		queue_free()
 	queue_redraw()
+
+
+func set_hit_flash(active: bool) -> void:
+	hit_flash = active
+	if body:
+		# Leave slow tint, health bars and attack warnings alone.
+		body.self_modulate = Color(2.1, 2.0, 1.5) if active else Color.WHITE
+	else:
+		queue_redraw()
 
 
 func _draw() -> void:

@@ -46,6 +46,8 @@ func _attack(delta: float) -> void:
 
 
 func _release_attack() -> void:
+	if effects:
+		effects.explode(shot_endpoint, SPLASH_RADIUS)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 			continue
@@ -72,6 +74,3 @@ func _draw() -> void:
 	if flash > 0.0 and not get_node("/root/DisplaySettings").reduce_effects:
 		draw_circle(landing, SPLASH_RADIUS, Color(1.0, 0.7, 0.3, flash * 0.15))
 		draw_arc(landing, SPLASH_RADIUS, 0.0, TAU, 48, Color(1.0, 0.85, 0.6, flash), 2.0, true)
-		for ray in range(8):
-			var direction := Vector2.from_angle(TAU * ray / 8.0)
-			draw_line(landing + direction * 12.0, landing + direction * (20.0 + 25.0 * (1.0 - flash)), Color(1.0, 0.8, 0.4, flash), 2.0, true)

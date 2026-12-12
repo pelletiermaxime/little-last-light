@@ -28,6 +28,8 @@ func _attack(delta: float) -> void:
 				continue
 			if global_position.distance_squared_to(enemy.global_position) <= attack_range * attack_range:
 				enemy.apply_slow(slow_factor, slow_duration)
+				if effects and visual.motion:
+					effects.ripple(global_position, enemy, attack_range, FLASH_DURATION)
 				hit = true
 		cooldown = fire_interval if hit else IDLE_SEARCH_INTERVAL
 		if hit:
@@ -40,4 +42,11 @@ func _attack(delta: float) -> void:
 func _draw() -> void:
 	if shot_time > 0.0 and not get_node("/root/DisplaySettings").reduce_effects:
 		var progress := 1.0 - shot_time / FLASH_DURATION
-		draw_arc(Vector2.ZERO, lerpf(15.0, attack_range, progress), 0.0, TAU, 64, Color(0.55, 1.0, 0.8, 1.0 - progress), 3.0, true)
+		var radius := lerpf(15.0, attack_range, progress)
+		var fade := 1.0 - progress
+		if visual.motion:
+			draw_arc(Vector2.ZERO, radius - 5, 0.0, TAU, 64, Color("#42ebb1", 0.18 * fade), 10, true)
+			for i in 6:
+				var angle := TAU * i / 6 + progress * 0.7
+				draw_arc(Vector2.ZERO, radius - 11, angle, angle + 0.74, 12, Color("#64ffd1", fade * 0.7), 1.5, true)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color("#a2ffdd", fade), 2.5, true)

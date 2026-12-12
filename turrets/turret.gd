@@ -7,6 +7,7 @@ const SHOT_DURATION := 0.12
 const ART = preload("res://turrets/turret_art.gd")
 
 var visual: ART
+var effects: Node2D
 var visual_level := 0:
 	set(value):
 		visual_level = value
@@ -38,6 +39,8 @@ var range_preview := false:
 
 
 func _ready() -> void:
+	if not effects:
+		effects = get_node_or_null("../CombatEffects")
 	# Animating a tether or attack must not rebuild the static range geometry.
 	range_indicator = Node2D.new()
 	range_indicator.name = "RangeIndicator"
@@ -110,7 +113,10 @@ func _attack(delta: float) -> void:
 			shot_endpoint = enemy.global_position
 			shot_time = SHOT_DURATION
 			cooldown = fire_interval
+			var before: float = enemy.health
 			enemy.take_damage(damage * multiplier)
+			if effects and enemy.health < before and shot_time > 0.0 and not is_queued_for_deletion():
+				effects.shot(turret_type, global_position, shot_endpoint)
 			get_node("/root/GameAudio").play(&"shot")
 			queue_redraw()
 		else:
@@ -157,5 +163,10 @@ func _draw() -> void:
 	var reduced: bool = get_node("/root/DisplaySettings").reduce_effects
 	_draw_boost()
 	if shot_time > 0.0 and not reduced:
-		var color := Color("#b4daff") if turret_type == "sentinel" else Color("#ffdb82")
-		draw_line(Vector2.ZERO, to_local(shot_endpoint), color, 2.0, true)
+		var target := to_local(shot_endpoint)
+		if turret_type == "sentinel":
+			var fade := shot_time / SHOT_DURATION
+			draw_line(Vector2.ZERO, target, Color("#9663ff", fade * 0.6), 5.0, true)
+			draw_line(Vector2.ZERO, target, Color("#ddfaff", fade), 1.7, true)
+		else:
+			draw_line(Vector2.ZERO, target, Color("#ffdb82"), 2.0, true)

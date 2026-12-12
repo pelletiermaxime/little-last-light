@@ -1,6 +1,7 @@
 extends Node
 ## Extra child in the offline test scene. Leave the normal main scene intact.
-var in_run := false
+const WAVE_TIMES := [0.0, 4.0, 8.0, 12.0, 16.0]
+var wave := 0
 @onready var game := get_parent()
 
 
@@ -16,7 +17,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	get_window().title = "Little Last Light · M18.1 turret playtest"
+	get_window().title = "Little Last Light · M18.2 combat playtest"
 	if not FileAccess.file_exists(game.save_path):
 		game.ready.connect(_prepare, CONNECT_ONE_SHOT)
 
@@ -41,20 +42,25 @@ func _prepare() -> void:
 
 func _process(_delta: float) -> void:
 	if game.phase != game.Phase.RUNNING:
-		in_run = false
+		wave = 0
 		return
-	if in_run:
+	if wave >= WAVE_TIMES.size() or game.lantern.elapsed < WAVE_TIMES[wave]:
 		return
-	in_run = true
-	var pickups: Node2D = game.pickups
-	pickups.kind = pickups.Kind.SENTINEL
-	pickups.pickup_position = game.lantern.position + Vector2(0, 140)
-	pickups.active = true
-	pickups._collect()
-	# Give every animation a target immediately, then follow the normal schedule.
-	for i in 12:
-		game.encounters._spawn_enemy()
-		var pursuer := get_tree().get_nodes_in_group("enemies").back() as Node2D
-		pursuer.position = game.lantern.position + Vector2.from_angle(i * TAU / 12.0) * 235.0
-		pursuer.max_health = 3.0
-		pursuer.health = pursuer.max_health
+	var center: Vector2 = game.get_arena_rect().get_center()
+	if wave == 0:
+		var pickups: Node2D = game.pickups
+		pickups.kind = pickups.Kind.SENTINEL
+		pickups.pickup_position = center + Vector2(0, 140)
+		pickups.active = true
+		pickups._collect()
+	# Mix instant kills and surviving hits. Keep the extra waves in the demo.
+	var count := 10 if wave == 0 else 6
+	for i in count:
+		var pursuer := game.encounters.ENEMY_SCENE.instantiate() as Node2D
+		var angle := i * TAU / count + wave * 0.62
+		pursuer.position = center + Vector2.from_angle(angle) * minf(240, center.y - 16)
+		pursuer.target = game.lantern
+		pursuer.max_health = [1.0, 3.0, 1.0, 2.0][(i + wave) % 4]
+		pursuer.speed = 58.0
+		game.add_child(pursuer)
+	wave += 1

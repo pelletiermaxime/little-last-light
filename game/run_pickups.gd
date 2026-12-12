@@ -155,6 +155,7 @@ func _collect() -> void:
 	elif kind == Kind.SENTINEL:
 		_clear_sentinel()
 		sentinel = SENTINEL_SCRIPT.new()
+		sentinel.effects = main.get_node("CombatEffects")
 		sentinel.damage = maxf(4.0, main.turret_damage() * 2.0)
 		sentinel.position = pickup_position
 		add_child(sentinel)

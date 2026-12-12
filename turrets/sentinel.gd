@@ -13,6 +13,8 @@ func _init() -> void:
 func _process(delta: float) -> void:
 	remaining = maxf(0.0, remaining - delta)
 	if remaining <= 0.0:
+		if effects and not is_queued_for_deletion():
+			effects.dissolve(global_position)
 		process_mode = Node.PROCESS_MODE_DISABLED
 		queue_free()
 		return

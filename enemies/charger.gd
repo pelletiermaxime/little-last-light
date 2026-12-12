@@ -107,6 +107,8 @@ func _draw() -> void:
 	elif state == State.RECOVERY:
 		color = Color("#846951")
 	# A pointed diamond is distinct from the round purple basic enemies.
+	if hit_flash:
+		color = Color("#fffad8")
 	draw_colored_polygon(PackedVector2Array([forward * 15.0, side * 11.0, -forward * 12.0, -side * 11.0]), color)
 	draw_circle(forward * 5.0, 3.0, Color("#362939"))
 	if max_health > 1.0:
