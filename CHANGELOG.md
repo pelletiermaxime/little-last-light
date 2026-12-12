@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-12
+
 ### Changed
 
 - Hits briefly light up enemies, and defeated shadows dissolve into wisps of smoke. Look for golden sparks from the brass lamp, mint ripples from Pulse, a blue afterimage from Watchlight, scattering embers from Ember Pot, and violet trails from the Sentinel. Reduced Effects turns off these flourishes.
