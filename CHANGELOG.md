@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-12
+
 ### Added
 
 - The optional desktop launcher downloads updates without a sign-in, shows release notes and keeps the previous version available for rollback. You can play offline after installation.
