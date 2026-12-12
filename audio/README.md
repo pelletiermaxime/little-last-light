@@ -43,5 +43,15 @@ add a faint flame underneath and shorten the gaps. Starting to move and
 sharp turns create a brief flutter. At 25% health or less the wick sputters
 as the flame catches again.
 Both loops follow pause, volume and mute controls and stop at results.
-Run `node scripts/render-ambience.mjs --wick-only` with FFmpeg installed
-to regenerate just the wick. Omit `--wick-only` to render both loops.
+Run `node scripts/render-ambience.mjs` with FFmpeg installed to render both
+loops. Use `--wind-only` or `--wick-only` to regenerate just one.
+
+Seven short, non-looping forest effects share one slot within the twelve-voice
+limit. Rebuild them with `node scripts/render-forest.mjs`. The forest leaves
+gaps between calls, waits out Pressure and gives way to warnings. Wildlife
+gradually falls silent between 2:30 and the Rainkeeper's arrival on a normal
+night. Short nights use the same encounter clock.
+
+Run `godot --path . res://tests/forest_playtest.tscn` for an offline listening
+walk. Start a run to hear each effect once during a 40-second clearing before
+enemies and normal randomized ambience take over.

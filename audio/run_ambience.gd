@@ -5,6 +5,7 @@ extends Node
 @onready var fire: AudioStreamPlayer = $Fire
 @onready var audio := get_node("/root/GameAudio")
 @onready var lantern := get_parent()
+@onready var forest := preload("res://audio/forest_ambience.gd").new(audio, lantern.get_parent())
 
 # A quiet bed only at Medium and High. Low leaves the wind alone between sparks.
 const BED := [0.0, 0.075, 0.22]
@@ -40,6 +41,8 @@ func refresh() -> void:
 		return
 	var master := linear_to_db(level)
 	wind.volume_db = master - 24.0
+	if brightness == -1:
+		forest.reset()
 	if brightness != lantern.brightness:
 		brightness = lantern.brightness
 		crackle_left = 0.0
@@ -58,6 +61,7 @@ func refresh() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	forest.advance(delta)
 	# A sudden draft lifts the flame. Steady walking lets it settle again.
 	var step := maxf(0.001, lantern.move_speed * delta)
 	var velocity: Vector2 = ((lantern.position - previous_position) / step).limit_length()

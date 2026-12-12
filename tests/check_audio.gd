@@ -17,7 +17,7 @@ func check() -> void:
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
-	expect(audio.players.size() == 30, "All menu and night sounds loaded")
+	expect(audio.players.size() == 30 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
 	for player in audio.players.values():
 		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
 	var rain_stream = audio.players[&"rain"].stream
@@ -55,6 +55,7 @@ func check() -> void:
 		audio.play(cue)
 	var loud: float = audio.players[&"watchlight"].volume_db
 	expect(audio.active.size() == audio.MAX_VOICES, "Saturated mix reaches voice limit")
+	expect(not audio.play(&"owl"), "Forest sounds never displace combat")
 	for cue in [&"track", &"lock", &"rain_warning", &"rain", &"damage"]:
 		expect(audio.play(cue), "Warnings take priority over a full swarm")
 		expect(audio.active.size() == audio.MAX_VOICES, "Warnings replace less important voices")
@@ -90,6 +91,7 @@ func check() -> void:
 	expect(build.try_place(Vector2(100, 100)), "Valid placement succeeds")
 	expect(heard.count(&"place") == 1 and not heard.has(&"back"), "Successful placement does not play cancel")
 	scene.start_run()
+	await check_forest(scene, audio)
 	heard.clear()
 	scene.lantern.set_brightness(0)
 	scene.lantern.take_damage(0)
@@ -131,5 +133,63 @@ func check() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(audio.settings_path)
 	if failures == 0:
-		print("PASS: voice limits, warning priority and timing, pause, mute, saved mix, actions, bosses and endings")
+		print("PASS: voice limits, forest timing and panning, warning priority, pause, mute, saved mix, actions, bosses and endings")
 	quit(1 if failures else 0)
+
+
+func check_forest(scene, audio) -> void:
+	var forest = scene.lantern.get_node("Ambience").forest
+	var center := root.get_visible_rect().get_center().x
+	forest.rng.seed = 201
+	forest.reset()
+	expect(forest.wait >= 2.0 and forest.wait <= 4.5, "Leave space at the start")
+	var opening: float = forest.wait
+	scene.lantern.set_brightness(1)
+	scene.lantern.set_brightness(0)
+	expect(forest.wait == opening, "Changing brightness leaves forest timing alone")
+	audio.stop_combat()
+	expect(forest.play_event(&"gust", -0.9), "Gust starts")
+	expect(not forest.play_event(&"twig", 0.4), "Only one forest sound at a time")
+	var gust = audio.players[&"gust"]
+	expect(gust.position.x < center, "Gust starts on the left")
+	forest.advance(forest.gust_duration * 0.8)
+	expect(gust.position.x > center, "Gust crosses the clearing")
+	var gain: float = gust.volume_db
+	audio.play(&"lock")
+	expect(gust.volume_db < gain, "Active forest sound yields to warning")
+	audio.set_mix(&"ambience", 0.0)
+	expect(not audio.active.has(&"gust") and not forest.play_event(&"owl", 0.7), "Ambience mute stops and blocks forest sounds")
+	audio.set_mix(&"ambience", 1.0)
+	audio.stop_combat()
+	forest.answer = true
+	forest.side = -0.7
+	forest.advance(6.0)
+	expect(audio.active.has(&"reply") and audio.players[&"reply"].position.x > center, "A distant response comes from the other side")
+	var pause_menu = scene.get_node("PauseScreen")
+	pause_menu.pause()
+	var before: float = forest.wait
+	await process_frame
+	await process_frame
+	expect(not audio.active.has(&"reply") and forest.wait == before, "Pause silences calls and freezes the schedule")
+	pause_menu.resume()
+	audio.stop_combat()
+	scene.lantern.elapsed = 21.0
+	forest.advance(30.0)
+	expect(forest.last == &"reply" and not audio.active.has(&"reply"), "No new calls during pressure")
+	scene.lantern.elapsed = 0.0
+	audio.play(&"drencher")
+	forest.advance(10.0)
+	expect(forest.last == &"reply", "Leave space for a boss arrival")
+	audio.stop_combat()
+	scene.assists.short_night = true
+	scene.lantern.elapsed = 300.0
+	for i in 30:
+		forest.advance(30.0)
+		expect(forest.last in forest.CANOPY and audio.active.has(forest.last), "Only the canopy remains by Rainkeeper time on short nights")
+		audio.stop_combat()
+	scene.lantern.elapsed = 444.0
+	forest.advance(30.0)
+	expect(is_inf(forest.wait), "The forest goes quiet before the Snuffer")
+	scene.assists.short_night = false
+	scene.lantern.elapsed = 0.0
+	forest.reset()

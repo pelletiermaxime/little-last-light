@@ -36,13 +36,21 @@ const SOUNDS := {
 	&"collapse": [preload("res://audio/night/collapse.ogg"), -9.0, 0.30],
 	&"extinguish": [preload("res://audio/night/extinguish.ogg"), -10.0, 0.00],
 	&"dawn": [preload("res://audio/night/dawn.ogg"), -9.0, 0.00],
+	&"owl": [preload("res://audio/forest/owl.ogg"), -19.0, 0.0],
+	&"reply": [preload("res://audio/forest/reply.ogg"), -22.0, 0.0],
+	&"crickets": [preload("res://audio/forest/crickets.ogg"), -23.0, 0.0],
+	&"leaves": [preload("res://audio/forest/leaves.ogg"), -17.0, 0.0],
+	&"gust": [preload("res://audio/forest/gust.ogg"), -16.0, 0.0],
+	&"branch": [preload("res://audio/forest/branch.ogg"), -12.0, 0.0],
+	&"twig": [preload("res://audio/forest/twig.ogg"), -10.0, 0.0],
 }
 const MAX_VOICES := 12
 const INTERFACE := [&"navigate", &"confirm", &"back", &"place", &"upgrade"]
 const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
 const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
 const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"bolt", &"hit", &"pop"]
-const POSITIONAL := LOCAL + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
+const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig"]
+const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
 var mix := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}
 var players: Dictionary = {}
 var cooldowns: Dictionary = {}
@@ -62,7 +70,7 @@ func _ready() -> void:
 			player = AudioStreamPlayer2D.new()
 			player.attenuation = 0.0
 			player.max_distance = 100000.0
-			player.panning_strength = 0.72
+			player.panning_strength = 1.5 if cue in FOREST else 0.72
 		else:
 			player = AudioStreamPlayer.new()
 		player.stream = SOUNDS[cue][0]
@@ -109,7 +117,7 @@ func _group(cue: StringName) -> StringName:
 		return &"interface"
 	if cue in MUSIC:
 		return &"music"
-	return &"ambience" if cue == &"extinguish" else &"effects"
+	return &"ambience" if cue == &"extinguish" or cue in FOREST else &"effects"
 
 
 func gain(group: StringName) -> float:
@@ -117,6 +125,8 @@ func gain(group: StringName) -> float:
 
 
 func _priority(cue: StringName) -> int:
+	if cue in FOREST:
+		return -1
 	if cue in WARNINGS:
 		return 3
 	if cue in MUSIC or cue in INTERFACE or cue == &"collapse":
@@ -134,7 +144,7 @@ func _make_room(cue: StringName) -> bool:
 		if priority < lowest:
 			candidate = other
 			lowest = priority
-			if lowest == 0:
+			if lowest == -1:
 				break
 	if candidate == &"":
 		return false
@@ -144,11 +154,11 @@ func _make_room(cue: StringName) -> bool:
 
 
 func _level(cue: StringName) -> float:
-	var duck := 6.0 if duck_left > 0.0 and cue in LOCAL else 0.0
+	var duck := 6.0 if duck_left > 0.0 and (cue in LOCAL or cue in FOREST) else 0.0
 	return SOUNDS[cue][1] + linear_to_db(gain(_group(cue))) - duck
 
 
-func play(cue: StringName, point := Vector2.INF) -> bool:
+func play(cue: StringName, point := Vector2.INF, pitch := 1.0) -> bool:
 	if muted or volume <= 0.0 or cooldowns.get(cue, 0.0) > 0.0:
 		return false
 	if get_tree().paused and cue not in INTERFACE:
@@ -165,7 +175,7 @@ func play(cue: StringName, point := Vector2.INF) -> bool:
 		if was_quiet:
 			_mix_active()
 	player.volume_db = _level(cue)
-	player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL else 1.0
+	player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL else pitch
 	if AudioServer.get_driver_name() != "Dummy":
 		player.play()
 	if SOUNDS[cue][2] > 0.0:

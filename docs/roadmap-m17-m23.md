@@ -150,10 +150,19 @@ mute, persistence, pause, fast repeated shots and warning audibility in a swarm.
 
 ## M20 · A Changing Night
 
-Synchronize music layers with the existing 20-second Gathering, Pressure and
-Recovery sections. Move from sparse piano and distant strings into bass and
-percussion, then leave room for melody. Crossfade extra layers for brightness,
-low health, bosses, Desperation and dawn. Follow encounter time on short nights.
+Build the night around environmental sounds and quiet. Keep M19's short boss
+and victory cues. Leave a continuous score out of this milestone.
+
+- **20.1 · Living soundscape.** Space out owl calls, insects, leaves, creaks,
+  twigs and passing gusts. Give combat warnings room and let wildlife retreat
+  as the night deepens. Follow encounter time on short nights.
+- **20.2 · Evolving forest.** Gradually change the light, mist and forest colors.
+- **20.3 · Weather.** Let rain catch the lantern light, ripple in puddles and
+  move with the wind. Follow distant lightning with delayed thunder.
+- **20.4 · Boss atmosphere.** Give each boss a distinct environment. Let the
+  forest go quiet before the Snuffer arrives.
+- **20.5 · Dawn.** Bring back light and birdsong. Check transitions, reduced
+  effects and performance on desktop and Web.
 
 | Normal time | Environment and sound |
 | --- | --- |

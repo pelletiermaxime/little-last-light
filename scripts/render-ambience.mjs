@@ -11,6 +11,7 @@ function noise() {
 
 function render(name, seconds, sample, peakLevel = 0.84) {
   if (process.argv.includes('--wick-only') && name !== 'wick') return
+  if (process.argv.includes('--wind-only') && name !== 'night-wind') return
   const length = seconds * rate
   const samples = new Float32Array(length)
   let peak = 0
@@ -30,15 +31,45 @@ function render(name, seconds, sample, peakLevel = 0.84) {
   encoder.on('close', code => { if (code !== 0) process.exitCode = 1 })
 }
 
-// A band of wind through leaves with two slower, overlapping gusts.
-let air = 0, rustle = 0, rumble = 0
-render('night-wind', 23, t => {
-  const gust = 0.56 + 0.26 * Math.sin(0.84 * t) + 0.16 * Math.sin(1.61 * t)
-  air += 0.065 * (noise() - air)
-  rustle += (0.06 + 0.24 * gust) * (noise() - rustle)
-  rumble += 0.015 * (air - rumble)
-  return gust * (air - rumble + 0.13 * rustle) + 0.45 * rumble
-})
+// Drift between irregular targets. Let the color of the air change more
+// than its volume. The forest scheduler supplies the occasional passing gust.
+function drift(seconds) {
+  let start = noise(), end = noise(), phase = 1, step
+  return () => {
+    if (phase >= 1) {
+      start = end
+      end = noise()
+      phase = 0
+      step = 1 / (rate * seconds * (1 + 0.52 * noise()))
+    }
+    phase += step
+    return start + (end - start) * phase * phase * (3 - 2 * phase)
+  }
+}
+
+// Soft, broad resonances of air moving through branches, driven by noise.
+function breeze(damping) {
+  let low = 0, band = 0
+  return hz => {
+    const f = 2 * Math.sin(Math.PI * hz / rate)
+    low += f * band
+    band += f * (noise() - low - damping * band)
+    return band
+  }
+}
+
+const treetops = breeze(0.46), hollow = breeze(0.19)
+const eddy = drift(1.43), draft = drift(0.47), flutter = drift(0.067)
+let leaf = 0, dullLeaf = 0
+render('night-wind', 23, () => {
+  const slow = eddy(), fast = draft()
+  const air = treetops(540 + 98 * fast + 65 * slow)
+  const boughs = hollow(262 + 39 * slow + 8 * fast)
+  leaf += 0.58 * (noise() - leaf)
+  dullLeaf += 0.32 * (leaf - dullLeaf)
+  const rustle = (leaf - dullLeaf) * (0.12 + 0.07 * flutter() + 0.04 * fast)
+  return 0.44 * air + 0.33 * boughs + rustle
+}, 0.52)
 
 // Render dense, irregular groups of tiny dry fractures. The game lets only
 // short portions through, so each flutter catches a different set of sparks.
