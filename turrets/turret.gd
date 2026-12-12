@@ -3,6 +3,15 @@ extends Node2D
 # Idle turrets throttle target searches, even with a large swarm.
 const IDLE_SEARCH_INTERVAL: float = 0.1
 const BOOST_RADIUS: float = 110.0
+const SHOT_DURATION := 0.12
+const ART = preload("res://turrets/turret_art.gd")
+
+var visual: ART
+var visual_level := 0:
+	set(value):
+		visual_level = value
+		if is_instance_valid(visual):
+			visual.refresh()
 
 @export var attack_range: float = 220.0:
 	set(value):
@@ -35,6 +44,9 @@ func _ready() -> void:
 	range_indicator.show_behind_parent = true
 	range_indicator.draw.connect(_draw_range)
 	add_child(range_indicator)
+	visual = ART.new()
+	visual.name = "Art"
+	add_child(visual)
 	get_node("/root/DisplaySettings").changed.connect(_refresh_visual_options)
 	_refresh_visual_options()
 
@@ -45,6 +57,7 @@ func range_visible() -> bool:
 
 func _refresh_visual_options() -> void:
 	range_indicator.visible = range_visible()
+	visual.refresh()
 	queue_redraw()
 
 
@@ -56,6 +69,8 @@ func reset_attack() -> void:
 	boosted = false
 	cooldown = 0.0
 	shot_time = 0.0
+	if is_instance_valid(visual):
+		visual.reset()
 	queue_redraw()
 
 
@@ -77,6 +92,11 @@ func _advance_cooldown(delta: float) -> float:
 
 
 func _process(delta: float) -> void:
+	_attack(delta)
+	visual.advance(delta)
+
+
+func _attack(delta: float) -> void:
 	var multiplier := _advance_cooldown(delta)
 	var was_firing := shot_time > 0.0
 	shot_time = maxf(0.0, shot_time - delta)
@@ -88,7 +108,7 @@ func _process(delta: float) -> void:
 
 		if enemy != null:
 			shot_endpoint = enemy.global_position
-			shot_time = 0.12
+			shot_time = SHOT_DURATION
 			cooldown = fire_interval
 			enemy.take_damage(damage * multiplier)
 			get_node("/root/GameAudio").play(&"shot")
@@ -119,28 +139,23 @@ func _find_target() -> Node2D:
 
 
 func _draw_boost() -> void:
-	var reduced: bool = get_node("/root/DisplaySettings").reduce_effects
-	if boosted and not reduced:
-		var lantern := get_parent().get_node_or_null("Lantern")
-		if lantern != null:
-			draw_line(Vector2.ZERO, to_local(lantern.global_position), Color(1.0, 0.75, 0.3, 0.45), 1.5, true)
-		draw_circle(Vector2.ZERO, 25.0, Color(1.0, 0.65, 0.2, 0.16))
-		draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 32, Color("#ffce78"), 2.0, true)
+	if not boosted or visual.reduced:
+		return
+	var lantern := get_parent().get_node_or_null("Lantern")
+	if lantern == null:
+		return
+	var source := to_local(lantern.global_position)
+	draw_line(Vector2.ZERO, source, Color("#ff9d244d"), 6.0, true)
+	draw_line(Vector2.ZERO, source, Color("#ffda72"), 2.0, true)
+	if visual.motion:
+		var spark := source.lerp(Vector2.ZERO, visual.boost_phase)
+		draw_circle(spark, 5.0, Color("#ffad3866"))
+		draw_circle(spark, 2.5, Color("#fffbd6"), true, -1, true)
 
 
 func _draw() -> void:
 	var reduced: bool = get_node("/root/DisplaySettings").reduce_effects
 	_draw_boost()
-	# Turret body.
-	draw_circle(Vector2.ZERO, 13.0, Color("#36566f"))
-	draw_circle(Vector2.ZERO, 7.0, Color("#ffe3a3") if boosted else Color("#9bddff"))
-
-	# A short flash connects the turret to its last target.
 	if shot_time > 0.0 and not reduced:
-		draw_line(
-			Vector2.ZERO,
-			to_local(shot_endpoint),
-			Color("#bcecff"),
-			2.0,
-			true
-		)
+		var color := Color("#b4daff") if turret_type == "sentinel" else Color("#ffdb82")
+		draw_line(Vector2.ZERO, to_local(shot_endpoint), color, 2.0, true)

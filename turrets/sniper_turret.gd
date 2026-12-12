@@ -1,10 +1,8 @@
 extends "res://turrets/turret.gd"
 
-const VISUAL = preload("res://turrets/sniper_visual.gd")
 const STAT_MULTIPLIER: float = 3.0
 const SNIPER_RANGE: float = 360.0
 const TURN_SPEED: float = TAU
-var visual: Node2D
 var aim_target: Node2D
 var aim_angle: float = 0.0
 var target_search_remaining: float = 0.0
@@ -18,12 +16,6 @@ func _init() -> void:
 	attack_range = SNIPER_RANGE
 	damage = 3.0
 	fire_interval = 4.5
-
-
-func _ready() -> void:
-	super._ready()
-	visual = VISUAL.new()
-	add_child(visual)
 
 
 func _find_target() -> Node2D:
@@ -52,11 +44,11 @@ func _furthest_enemy() -> Node2D:
 	return furthest
 
 
-func _process(delta: float) -> void:
+func _attack(delta: float) -> void:
 	fired_this_frame = false
 	target_search_remaining = maxf(0.0, target_search_remaining - delta)
 	var flash_remaining := shot_time
-	super._process(delta)
+	super._attack(delta)
 	# Select after damage so a just-killed enemy cannot hold the reload aim.
 	# Between shots, poll at the same bounded rate as the base turret's idle scan.
 	if fired_this_frame or target_search_remaining <= 0.0:
@@ -66,14 +58,15 @@ func _process(delta: float) -> void:
 	if shot_time <= 0.0 and is_instance_valid(aim_target) and not aim_target.is_queued_for_deletion() and aim_target.health > 0.0 and global_position.distance_squared_to(aim_target.global_position) <= attack_range * attack_range:
 		var desired_angle := (aim_target.global_position - global_position).angle()
 		aim_angle = rotate_toward(aim_angle, desired_angle, TURN_SPEED * maxf(0.0, delta - flash_remaining))
-	queue_redraw()
+	if shot_time > 0.0:
+		queue_redraw()
 
 
 func _draw() -> void:
 	_draw_boost()
-	if is_instance_valid(visual):
-		visual.charge = clampf(1.0 - cooldown / fire_interval, 0.0, 1.0)
-		visual.flash = 0.0 if get_node("/root/DisplaySettings").reduce_effects else shot_time / 0.12
-		visual.aim_angle = aim_angle
-		visual.shot_endpoint = to_local(shot_endpoint)
-		visual.queue_redraw()
+	if shot_time > 0.0 and not get_node("/root/DisplaySettings").reduce_effects:
+		var flash := shot_time / SHOT_DURATION
+		var target := to_local(shot_endpoint)
+		draw_line(Vector2.ZERO, target, Color(0.4, 0.79, 1.0, 0.35 * flash), 5.0, true)
+		draw_line(Vector2.ZERO, target, Color(0.90, 1.0, 1.0, flash), 1.8, true)
+		draw_circle(target, 4.0, Color(0.85, 0.98, 1.0, flash))

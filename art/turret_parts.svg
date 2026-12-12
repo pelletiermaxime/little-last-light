@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="960" viewBox="0 0 192 240">
+  <defs>
+    <linearGradient id="brass" x2=".3" y2="1">
+      <stop stop-color="#fff4be"/><stop offset=".24" stop-color="#fbc471"/>
+      <stop offset=".55" stop-color="#b66a32"/><stop offset=".77" stop-color="#85412a"/><stop offset="1" stop-color="#d88940"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".25" y2="1">
+      <stop stop-color="#b7e5f1"/><stop offset=".28" stop-color="#6695ac"/>
+      <stop offset=".6" stop-color="#344f69"/><stop offset="1" stop-color="#242537"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".22" y2="1">
+      <stop stop-color="#efffff"/><stop offset=".35" stop-color="#7dffce"/>
+      <stop offset=".7" stop-color="#14ad98"/><stop offset="1" stop-color="#244460"/>
+    </linearGradient>
+    <linearGradient id="fire" x2="0" y2="1">
+      <stop stop-color="#ff452f"/><stop offset=".6" stop-color="#ff8d25"/><stop offset="1" stop-color="#ffe166"/>
+    </linearGradient>
+    <linearGradient id="ghost" x2=".2" y2="1">
+      <stop stop-color="#ecfaff"/><stop offset=".4" stop-color="#91bdff"/>
+      <stop offset=".76" stop-color="#7c72f5"/><stop offset="1" stop-color="#683dc9" stop-opacity=".1"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".43" cy=".36" r=".63">
+      <stop stop-color="#fff"/><stop offset=".42" stop-color="#fff9b9"/>
+      <stop offset=".78" stop-color="#ffbb38"/><stop offset="1" stop-color="#ed6433"/>
+    </radialGradient>
+    <radialGradient id="glass" cx=".32" cy=".24" r=".8">
+      <stop stop-color="#fff"/><stop offset=".4" stop-color="#adfaff"/><stop offset="1" stop-color="#4494ea"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#0a091a" stop-opacity=".95"/><stop offset=".72" stop-color="#09091b" stop-opacity=".67"/><stop offset="1" stop-color="#09091b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop stop-color="white"/><stop offset=".32" stop-color="white" stop-opacity=".64"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Four 48-unit tiles per row. All rotations pivot on the tile center. -->
+  <g stroke="#171122" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Brass rotary lamp -->
+    <g transform="translate(24 24)">
+      <ellipse cy="5" rx="20" ry="17" fill="url(#shade)" stroke="none"/>
+      <path fill="url(#steel)" d="M-15 -5L-6 -14H6L15 -5V8L7 16H-7L-15 8Z"/>
+      <path fill="url(#brass)" d="M-16 -7L-9 -13L-6 -10L-13 -3Z M9 -13L16 -7L13 -3L6 -10Z M-16 8L-13 4L-6 11L-9 15Z M16 8L9 15L6 11L13 4Z"/>
+      <circle r="12.5" fill="#293047"/>
+    </g>
+    <g transform="translate(72 24)">
+      <circle r="11.7" fill="url(#brass)"/>
+      <path stroke="#4e2830" stroke-width="3" d="M0 -10V10 M-8.66 -5L8.66 5 M-8.66 5L8.66 -5"/>
+      <circle r="7" fill="#4f2a2e"/>
+    </g>
+    <g transform="translate(120 24)">
+      <path fill="url(#brass)" d="M-10 -5L-4 -9L6 -7L9 -4H16V4H9L6 7L-4 9L-10 5Z"/>
+      <path fill="url(#steel)" d="M7 -3H17V3H7Z"/>
+      <rect x="14" y="-6" width="5" height="12" rx="1.8" fill="url(#brass)"/>
+      <path d="M18 -3V3" stroke="#fffaa9" stroke-width="2.6"/>
+      <circle cx="-1" r="7" fill="url(#sun)"/>
+      <path d="M-4 -2Q-3 -4 0 -4" fill="none" stroke="white"/>
+    </g>
+    <circle cx="168" cy="24" r="23" fill="url(#halo)" stroke="none"/>
+    <!-- Pulse socket, orbit and suspended emerald -->
+    <g transform="translate(24 72)">
+      <ellipse cy="9" rx="20" ry="12" fill="url(#shade)" stroke="none"/>
+      <path fill="url(#steel)" d="M-15 4L-9 -3H9L15 4L11 12L0 17L-11 12Z"/>
+      <path fill="url(#jade)" d="M-16 -5L-10 2L0 6L10 2L16 -5L14 5L0 13L-14 5Z"/>
+      <path fill="url(#brass)" d="M-6 9L0 12L6 9L0 17Z"/>
+    </g>
+    <g transform="translate(72 72)" fill="none">
+      <circle r="15" stroke="#144457" stroke-width="3"/>
+      <path d="M-14 5A15 15 0 0 1 -5 -14 M5 -14A15 15 0 0 1 14 -5 M14 5A15 15 0 0 1 5 14 M-5 14A15 15 0 0 1 -14 5" stroke="#68f4ca" stroke-width="1.7"/>
+      <path d="M-18 0L-15 -3L-12 0L-15 3Z M18 0L15 3L12 0L15 -3Z" fill="#eeffe1" stroke="#236868" stroke-width="1"/>
+    </g>
+    <g transform="translate(120 72)">
+      <path d="M0 -13L9 -2L0 11L-9 -2Z" fill="url(#jade)"/>
+      <path d="M0 -12L-3 -3L-8 -2Z" fill="white" stroke="none"/>
+      <path d="M0 -12L8 -2L3 -3Z M-8 -2L0 10L-3 -3Z" fill="#31bea5" stroke="none"/>
+      <path d="M0 -9L3 -2L0 8L-3 -2Z" fill="#eaffce" stroke="none"/>
+    </g>
+    <g transform="translate(168 72)">
+      <path d="M-17 0C-17 7 17 7 17 0" stroke="#b5ffed" stroke-width="1.3" fill="none"/>
+      <circle cx="12" cy="3.5" r="1.8" fill="#ffffbf" stroke="none"/>
+    </g>
+    <!-- Watchlight tripod, telescope, condenser and sliding shutter -->
+    <g transform="translate(24 120)">
+      <ellipse cy="5" rx="20" ry="16" stroke="none" fill="url(#shade)"/>
+      <path d="M-15 10L-6 -1L-4 -15H4L6 -1L15 10L10 15L0 8L-10 15Z" fill="url(#steel)"/>
+      <path d="M-15 10L-11 6L-6 11L-10 15Z M15 10L11 6L6 11L10 15Z" fill="url(#brass)"/>
+      <circle r="11.5" fill="url(#brass)"/><circle r="8.5" fill="#21304b"/>
+    </g>
+    <g transform="translate(72 120)">
+      <path d="M-16 -4H-8L-6 -7L10 -8L14 -5V5L10 8L-6 7L-8 4H-16Z" fill="url(#steel)"/>
+      <path d="M-17 -5H-13V5H-17Z M-8 -7H-5V7H-8Z M10 -9L16 -10V10L10 9Z" fill="url(#brass)"/>
+      <path d="M-4 -4H11V4H-4Z" fill="#17223f"/>
+      <ellipse cx="16" rx="3.3" ry="8.5" fill="url(#glass)"/>
+      <path d="M16 -6Q18 -4 18 1" stroke="white" fill="none" stroke-width="1.2"/>
+    </g>
+    <g transform="translate(120 120)">
+      <path d="M-4 -3H11V3H-4Z" stroke="none" fill="url(#glass)"/>
+      <path d="M-2 0H10" stroke="#fffce3" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(168 120)">
+      <path d="M-5 -4L4 -6L10 -4V0H-5Z" fill="url(#steel)" stroke-width="1.25"/>
+      <path d="M-4 -1L9 -1" stroke="#fbdca0" stroke-width="1.3"/>
+    </g>
+    <!-- Ember Pot feet, fire, shell and hinged side handle -->
+    <g transform="translate(24 168)">
+      <ellipse cy="9" rx="20" ry="13" stroke="none" fill="url(#shade)"/>
+      <path d="M-10 3H10L14 15H7L5 11H-5L-7 15H-14Z" fill="url(#brass)"/>
+      <ellipse cy="-3" rx="13" ry="6" fill="#9b3227"/>
+    </g>
+    <g transform="translate(72 168)">
+      <path d="M-8 5Q-13 0 -8 -9L-5 -4Q-1 -9 -3 -17Q6 -13 5 -5L9 -10Q14 1 7 6Z" fill="url(#fire)" stroke="#9b342c" stroke-width="1.3"/>
+      <path d="M-6 3Q-7 -2 -4 -5L-3 -1L1 -10L3 -3L6 -5L5 4Z" fill="#ffef83" stroke="none"/>
+      <path d="M-3 3L1 -4L3 3Z" fill="#fffad0" stroke="none"/>
+    </g>
+    <g transform="translate(120 168)">
+      <path d="M-14 -3L-10 9L-5 13H5L10 9L14 -3Z" fill="url(#steel)"/>
+      <path d="M-9 1L-4 4L-6 7L0 11 M7 0L3 5L5 7L1 11" stroke="#ff7c35" stroke-width="2" fill="none"/>
+      <path d="M-15 -5Q0 0 15 -5L14 0Q0 5 -14 0Z" fill="url(#brass)"/>
+      <path d="M-10 -4Q0 -1 10 -4" stroke="#fff3a9" fill="none"/>
+    </g>
+    <g transform="translate(168 168)">
+      <path d="M10 -3L16 -7L19 -4L16 5L10 7L10 3L14 2L15 -2L10 1Z" fill="url(#brass)"/>
+      <circle cx="11" cy="2" r="2" fill="#ffc568"/>
+    </g>
+    <!-- Guardian spirit, wing, upgrade inlay, star -->
+    <g transform="translate(24 216)">
+      <path d="M-7 1L-10 17L-4 13L0 21L5 11L9 15L7 0Z" fill="url(#ghost)" stroke="none"/>
+      <path d="M-9 -6L0 -15L9 -6L8 4L0 12L-8 4Z" fill="url(#ghost)"/>
+      <path d="M-7 -5L0 -9L7 -5L4 4L0 8L-4 4Z" fill="#34286a"/>
+      <path d="M-5 -4L-1 0L-5 -1Z M5 -4L1 0L5 -1Z" fill="#adffff" stroke="#c0ffff" stroke-width="1"/>
+      <path d="M-3 -11L0 -16L3 -11L0 -7Z" fill="#fff9ba" stroke="#604380" stroke-width="1"/>
+    </g>
+    <g transform="translate(72 216)">
+      <path d="M5 -2L18 -12L17 -3L13 -2L17 -1L12 5L14 7L6 12Z" fill="url(#ghost)" stroke="#251844"/>
+      <path d="M8 1L15 -5 M8 6L12 2" stroke="#e5fbff" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(120 216)">
+      <path d="M-13 8L0 14L13 8L10 15L0 19L-10 15Z" fill="url(#brass)"/>
+      <path d="M-3 15L0 12L3 15L0 18Z" fill="#fff8b0" stroke="#9a542a" stroke-width="1"/>
+    </g>
+    <path transform="translate(168 216)" d="M-14 0L-3 -2L0 -12L3 -2L14 0L3 2L0 12L-3 2Z" fill="white" stroke="none"/>
+  </g>
+</svg>

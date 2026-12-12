@@ -27,8 +27,12 @@ func check() -> void:
 	lantern.position = Vector2(300, 300)
 	turret.position = lantern.position + Vector2(110, 0)
 	expect(turret.in_boost_range(), "Exact 110-pixel boundary is included immediately")
+	turret._process(0.0)
+	expect(turret.visual.boost_marker.visible, "Boost marker appears at the boundary even while idle")
 	turret.position.x += 0.1
 	expect(not turret.in_boost_range(), "Outside the boundary is unboosted")
+	turret._process(0.0)
+	expect(not turret.visual.boost_marker.visible, "Boost marker clears as soon as the lantern leaves range")
 	turret.position = lantern.position + Vector2(80, 0)
 	var second = scene.TURRET_SCENE.instantiate()
 	scene.add_child(second)

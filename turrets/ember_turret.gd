@@ -17,12 +17,12 @@ func _init() -> void:
 
 
 func reset_attack() -> void:
-	super.reset_attack()
 	pending_time = 0.0
 	launched_damage = 0.0
+	super.reset_attack()
 
 
-func _process(delta: float) -> void:
+func _attack(delta: float) -> void:
 	var was_animating := pending_time > 0.0 or shot_time > 0.0
 	var multiplier := _advance_cooldown(delta)
 	shot_time = maxf(0.0, shot_time - delta)
@@ -75,7 +75,3 @@ func _draw() -> void:
 		for ray in range(8):
 			var direction := Vector2.from_angle(TAU * ray / 8.0)
 			draw_line(landing + direction * 12.0, landing + direction * (20.0 + 25.0 * (1.0 - flash)), Color(1.0, 0.8, 0.4, flash), 2.0, true)
-	draw_circle(Vector2.ZERO, 13.0, Color("#594337"))
-	draw_arc(Vector2(0, -3), 11.0, 0.0, PI, 20, AMBER, 3.0, true)
-	draw_line(Vector2(-12, -3), Vector2(12, -3), AMBER, 2.0, true)
-	draw_circle(Vector2(0, -4), 4.0, Color("#fff0c4"))

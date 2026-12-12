@@ -8,6 +8,12 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Each turret has a new look and firing animation. The brass lamp kicks back, the Pulse crystal floats inside spinning rings, Watchlight opens its shutters as it charges, Ember Pot flares as it launches a coal, and the winged Sentinel fades as its time runs out. Permanent turrets gain gold trim as you upgrade them.
+- A gold ring marks each boosted turret, even with Reduced Effects on. A brighter link carries sparks from your lantern to each boosted turret.
+- The Sentinel’s countdown appears once in the HUD. The ring around it still shows how much time remains.
+
 ## [0.1.2] - 2026-12-12
 
 ### Added

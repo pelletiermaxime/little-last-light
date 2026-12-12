@@ -21,9 +21,5 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	super._draw()
-	draw_rect(Rect2(-10, -10, 20, 20), Color("#ffe0a0"), false, 2)
+	# The HUD already shows remaining seconds. Keep the in-world timer compact.
 	draw_arc(Vector2.ZERO, 20, -PI / 2, -PI / 2 + TAU * remaining / DURATION, 40, Color("#ffe0a0"), 2, true)
-	var caption := "Sentinel · %ds" % ceili(remaining)
-	var font := ThemeDB.fallback_font
-	var width := font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	draw_string(font, Vector2(-width / 2, 38), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffe0a0"))

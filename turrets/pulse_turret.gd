@@ -17,7 +17,7 @@ func _init() -> void:
 	damage = 0.0
 
 
-func _process(delta: float) -> void:
+func _attack(delta: float) -> void:
 	cooldown = maxf(0.0, cooldown - delta)
 	var was_pulsing := shot_time > 0.0
 	shot_time = maxf(0.0, shot_time - delta)
@@ -38,9 +38,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 13.0, Color("#285c51"))
-	draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 24, Color("#8ff0c4"), 3.0, true)
-	draw_circle(Vector2.ZERO, 3.0, Color("#d2ffe9"))
 	if shot_time > 0.0 and not get_node("/root/DisplaySettings").reduce_effects:
 		var progress := 1.0 - shot_time / FLASH_DURATION
 		draw_arc(Vector2.ZERO, lerpf(15.0, attack_range, progress), 0.0, TAU, 64, Color(0.55, 1.0, 0.8, 1.0 - progress), 3.0, true)

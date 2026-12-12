@@ -149,6 +149,7 @@ func configure_turret(turret: Node2D) -> void:
 		turret.fire_interval = slow_interval()
 		turret.slow_factor = 1.0 - slow_strength()
 		turret.slow_duration = slow_duration()
+		turret.visual_level = maxi(slow_levels.slow_rate, maxi(slow_levels.slow_strength, slow_levels.slow_duration))
 		return
 	turret.damage = turret_damage()
 	turret.fire_interval = 1.0 / turret_shots_per_second()
@@ -157,6 +158,7 @@ func configure_turret(turret: Node2D) -> void:
 		turret.fire_interval *= turret.STAT_MULTIPLIER
 	elif turret.turret_type == "ember":
 		turret.fire_interval *= 2.0
+	turret.visual_level = maxi(damage_level, fire_rate_level)
 
 
 func turret_scene(kind: String) -> PackedScene:
