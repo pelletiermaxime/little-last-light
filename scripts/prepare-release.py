@@ -179,8 +179,11 @@ def main():
         f"Built from commit `{commit}`.\n\n"
         "## Changes\n\n" + changes + "\n\n"
         "## Downloads\n\n"
-        "Extract the Windows ZIP and run `little-last-light.exe`, or extract the Linux "
-        "tarball and run `./little-last-light.x86_64`. These are unsigned x86_64 builds. "
+        "**Automatic updates** — Extract the entire launcher archive for your platform. "
+        "On Windows run `Little Last Light.exe` and keep `keeper.exe` beside it. "
+        "On Linux run `'./Little Last Light'` and keep `keeper` beside it.\n\n"
+        "**Game only** — Extract the regular Windows ZIP and run `little-last-light.exe`, "
+        "or extract the Linux tarball and run `./little-last-light.x86_64`. These are unsigned x86_64 builds. "
         "`SHA256SUMS.txt` contains archive checksums.\n\n"
         "[Play in your browser](https://pelletiermaxime.github.io/little-last-light-web/).\n"
     )

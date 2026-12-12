@@ -73,6 +73,20 @@ The results screen offers to publish a new survival record with a username; pend
 - [Design concept](docs/concept.html) — open this HTML file in a browser.
 - [Play in your browser](https://pelletiermaxime.github.io/little-last-light-web/) — automatically published from successful `main` builds.
 
+## Desktop launcher
+
+Download the [Windows launcher ZIP](https://github.com/pelletiermaxime/little-last-light/releases/latest/download/little-last-light-launcher-windows-x86_64.zip) or [Linux launcher tarball](https://github.com/pelletiermaxime/little-last-light/releases/latest/download/little-last-light-launcher-linux-x86_64.tar.gz). Extract the entire archive into its own folder. On Windows, double-click `Little Last Light.exe` and leave `keeper.exe` beside it. On Linux, run `'./Little Last Light'` and keep `keeper` in the same folder.
+
+Open **Little Last Light** to check for the latest published game, read the release notes and play. The launcher downloads updates directly from public GitHub Releases without an account or extra software. An installed game works offline. The launcher updates the game only.
+
+The launcher verifies each platform archive against GitHub's SHA-256 digest, checks the version inside, then switches to the new folder. **Settings** lets you switch back one version and pauses automatic updates when you do. Re-enable **Automatic updates** to follow new releases again. The builds share the game's usual saves. Switching builds does not restore an older save.
+
+Enable **Quick play** to launch automatically after a three-second countdown. Press Escape to cancel. The Linux menu installation also lets you open your local Godot checkout from Settings.
+
+Build on Linux with Go 1.24 or newer, a C compiler for the Linux helper, Godot 4.7.2 and matching export templates. Run `bash launcher/build.sh linux` or `bash launcher/build.sh windows`. Keep the launcher and its `keeper` helper together in `export/launcher/<platform>/`. For the Linux application menu run `bash launcher/install-linux.sh`. Run updater tests with `(cd launcher/updater && go test ./...)`. The game and Web exports exclude the launcher project.
+
+The updater uses the public GitHub release API and downloads the archive for the selected tag. Linux uses the system copy of `curl` when available. Windows and Linux systems without it use the built-in HTTPS client.
+
 ## Export
 
 Linux, Windows, and Web presets are included in `export_presets.cfg`. Install matching Godot 4.7.2 export templates and create the `export` folder before exporting through Project → Export. Generated builds and Godot caches are excluded from Git.
@@ -96,13 +110,13 @@ local testing only and disables online publishing.
 
 ### Automated builds and publishing
 
-`.github/workflows/publish.yml` builds all three platforms on pushes to `main` and `feat/**` branches, and on pull requests to `main`. A push to `main` also deploys the browser game to [GitHub Pages](https://pelletiermaxime.github.io/little-last-light-web/) and publishes Windows and Linux x86_64 archives, plus SHA-256 checksums, in [Releases](https://github.com/pelletiermaxime/little-last-light/releases). Feature branches only upload build artifacts, so the pipeline can be tested before merging. The source repository stays private. Only the web export is copied to the public web repository.
+`.github/workflows/publish.yml` builds all three platforms on pushes to `main` and `feat/**` branches, and on pull requests to `main`. A push to `main` also deploys the browser game to [GitHub Pages](https://pelletiermaxime.github.io/little-last-light-web/) and publishes Windows and Linux x86_64 archives, plus SHA-256 checksums, in [Releases](https://github.com/pelletiermaxime/little-last-light/releases). Feature branches only upload build artifacts, so the pipeline can be tested before merging. The source repository and releases are public. A separate public repository serves the Web export.
 
 Godot and the three required release templates are cached by engine version, runner OS, and architecture. A cache hit skips the download and installation steps. The first run, a Godot version change, or an evicted cache requires a fresh download; the game itself is rebuilt every run.
 
 **Deployment setup**
 
-The public `pelletiermaxime/little-last-light-web` repository serves Pages from `main`, at `/`. A write-enabled deploy key on that repository has its private key stored in this source repository's `PAGES_DEPLOY_KEY` Actions secret. This key is restricted to the web repository and used only in the `pages` job on `main`. Keep the `github-pages` environment open to `main` deployments. Publishing preserves the public README and replaces the exported site files. GitHub then builds the public Pages site. Desktop releases use the source repository's built-in `GITHUB_TOKEN`. Pages does not need to be enabled on this private repository.
+The public `pelletiermaxime/little-last-light-web` repository serves Pages from `main`, at `/`. A write-enabled deploy key on that repository has its private key stored in this source repository's `PAGES_DEPLOY_KEY` Actions secret. This key is restricted to the web repository and used only in the `pages` job on `main`. Keep the `github-pages` environment open to `main` deployments. Publishing preserves the public README and replaces the exported site files. GitHub then builds the public Pages site. Desktop releases use the source repository's built-in `GITHUB_TOKEN`. Pages does not need to be enabled on the source repository.
 
 ### itch.io browser uploads
 
@@ -129,6 +143,6 @@ Pull requests only build and upload artifacts; they do not publish. You can also
 
 The Web preset has threads disabled, allowing it to run on Pages without custom cross-origin isolation headers. Desktop downloads are unsigned. Extract the Windows zip and run `little-last-light.exe`; extract the Linux tarball and run `./little-last-light.x86_64` (the archive preserves executable permissions).
 
-To reproduce the build locally on Linux, install Godot 4.7.2, its matching export templates, Python 3, `zip`, and `tar`, then run `bash scripts/build-release.sh`. Fetch the repository tags first to calculate the current version. Set `GODOT_BIN` if the executable has another name. The script imports assets before exporting and writes the site to `export/web`, release archives to `export/downloads`, and version/changelog metadata to `export/release`. When upgrading Godot, update `GODOT_VERSION` in the workflow and use matching local templates.
+To reproduce the build locally on Linux, install Godot 4.7.2, its matching export templates, Go 1.24 or newer, a C compiler, Python 3, `zip`, `unzip` and `tar`, then run `bash scripts/build-release.sh`. Fetch the repository tags first to calculate the current version. Set `GODOT_BIN` if the executable has another name. The script imports assets before exporting and writes the site to `export/web`, separate game and launcher archives to `export/downloads`, and version/changelog metadata to `export/release`. When upgrading Godot, update `GODOT_VERSION` in the workflow and use matching local templates.
 
 **Lantern health:** start with 25 HP. Preparation offers four permanent +15 HP upgrades (40, 80, 160, 320 energy), up to 85 HP. Buy with the Lantern HP button, H, or controller R3. Every run starts at your upgraded maximum; resetting the turret layout preserves health upgrades.

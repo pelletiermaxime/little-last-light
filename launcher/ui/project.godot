@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+
+config/name="Little Last Light Launcher"
+run/main_scene="res://launcher.tscn"
+config/icon="res://lantern.svg"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.027,0.063,0.118,1)
+run/max_fps=30
+
+[display]
+
+window/size/viewport_width=1130
+window/size/viewport_height=692
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.027,0.063,0.118,1)

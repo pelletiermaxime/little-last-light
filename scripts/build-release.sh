@@ -42,4 +42,8 @@ touch export/web/.nojekyll
 rm -f export/downloads/little-last-light-windows-x86_64.zip
 (cd export/windows && zip -q -r ../downloads/little-last-light-windows-x86_64.zip .)
 tar -czf export/downloads/little-last-light-linux-x86_64.tar.gz -C export/linux .
+# Keep the launcher separate. It downloads the ordinary game archive.
+bash launcher/build.sh windows
+bash launcher/build.sh linux
+cp export/launcher/little-last-light-launcher-{windows-x86_64.zip,linux-x86_64.tar.gz} export/downloads/
 (cd export/downloads && sha256sum ./*.zip ./*.tar.gz > SHA256SUMS.txt)
