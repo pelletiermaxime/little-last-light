@@ -39,8 +39,8 @@ func advance(delta: float) -> void:
 		return
 	var time: float = game.encounter_time()
 	var director = game.encounters
-	# Leave space before the final arrival, including on a short night.
-	if time >= 870.0 or director.final_boss_spawned:
+	# Even the longest gust at its lowest pitch must end before the hush.
+	if time >= 870.0 - 7.0 / game.night_scale() or director.final_boss_spawned:
 		wait = INF
 		return
 	var arrival: bool = audio.active.has(&"drencher") or audio.active.has(&"rainkeeper")

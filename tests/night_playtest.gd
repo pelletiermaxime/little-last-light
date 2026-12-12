@@ -14,6 +14,8 @@ var tabs: Array[Button] = []
 var toggle := Button.new()
 var hdr := Button.new()
 var selected := -1
+var boss_preview := "--bosses" in OS.get_cmdline_user_args()
+var arrival := -1.0
 @onready var game := get_parent()
 
 
@@ -30,7 +32,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	layer = 18
-	get_window().title = "Little Last Light · M20.3 · A Changing Night"
+	get_window().title = "Little Last Light · M20.4 · A Changing Night"
 	controls.add_theme_constant_override("separation", 10)
 	add_child(controls)
 	var row := HBoxContainer.new()
@@ -55,6 +57,9 @@ func _ready() -> void:
 	_refresh_hdr()
 	var hint := Label.new()
 	hint.text = "1–6   Stage     ·     L   Lightning     ·     D   Dawn     ·     T   Play / pause     ·     H   Hide controls\nMove the mouse to guide the lantern"
+	if boss_preview:
+		hint.text = "3–5   Boss arrivals     ·     F   Snuffer phase     ·     T   Replay     ·     D   Dawn     ·     H   Hide controls\nMove the lantern with the mouse  ·  Invincible"
+	hint.text += "     ·     Esc   Pause / resume"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color("#d2e1f7"))
 	hint.add_theme_constant_override("outline_size", 4)
@@ -72,13 +77,24 @@ func _refresh_hdr() -> void:
 
 func _begin() -> void:
 	game.start_run()
-	# This preview never banks the simulated times as real clears.
-	game.get_node("PauseScreen").set_process_input(false)
+	# Use the game's pause controls without offering to bank a simulated run.
+	var pause = game.get_node("PauseScreen")
+	pause.summary.hide()
+	pause.end_run_button.hide()
+	pause.get_node("Overlay/Card/Content/EndNote").hide()
+	pause.settings_button.hide()
 	game.set_process(false)
 	game.lantern.set_process(false)
 	game.pickups.set_process(false)
 	game.get_node("GameHUD").hide()
 	game.get_node("Diagnostics").hide()
+	if boss_preview:
+		game.damage_taken_factor = 0.0
+		game._set_turrets_active(false)
+		var args := OS.get_cmdline_user_args()
+		_seek(4 if "--snuffer" in args else (3 if "--rainkeeper" in args else 2))
+		arrival = 3.0
+		return
 	if "--dawn" in OS.get_cmdline_user_args():
 		playhead = 4.0 * SECONDS
 	elif "--weather" in OS.get_cmdline_user_args():
@@ -96,12 +112,29 @@ func _layout() -> void:
 
 
 func _seek(index: int) -> void:
+	if boss_preview:
+		_clear_preview()
+		if index in [2, 3, 4]:
+			arrival = 2.6 if index == 4 else 0.8
 	playhead = index * SECONDS
 	playing = false
 	_apply()
 
 
+func _clear_preview() -> void:
+	arrival = -1.0
+	game._clear_enemies()
+	game.encounters.reset()
+	game.clearing.reset()
+	game.get_node("MajorEffects").reset()
+	get_node("/root/GameAudio").stop_combat()
+	game.lantern.get_node("Ambience").forest.reset()
+
+
 func _toggle() -> void:
+	if boss_preview:
+		_seek(selected)
+		return
 	if playhead >= SECONDS * 5:
 		playhead = 0.0
 	playing = not playing
@@ -120,21 +153,33 @@ func _input(event: InputEvent) -> void:
 		_seek(3)
 		game.clearing.weather.strike()
 	elif event.keycode == KEY_D:
+		if boss_preview:
+			_clear_preview()
 		playhead = DAWN_START - 0.6
 		playing = true
 		_apply()
+	elif boss_preview and event.keycode == KEY_F:
+		var boss = get_tree().get_first_node_in_group("final_bosses")
+		if boss and not boss.desperate:
+			boss.take_damage(boss.max_health * (0.20 if boss.enraged else 0.52))
 	elif event.keycode == KEY_T:
 		_toggle()
 	elif event.keycode == KEY_H:
 		controls.visible = not controls.visible
-	elif event.keycode == KEY_ESCAPE:
-		game.quit_game()
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
+	if arrival >= 0.0:
+		arrival -= delta
+		if arrival <= 0.0:
+			arrival = -1.0
+			match selected:
+				2: game.encounters._spawn_boss()
+				3: game.encounters.update_rainkeeper_encounter()
+				4: game.encounters.update_final_encounter()
 	if playing:
 		if playhead < DAWN_START and playhead + delta >= DAWN_START:
 			get_node("/root/GameAudio").play(&"dawn")
@@ -151,11 +196,13 @@ func _apply() -> void:
 	game.lantern.elapsed = lerpf(TIMES[stage], TIMES[mini(5, stage + 1)], blend)
 	game.clearing.set_stage(stage + blend)
 	toggle.text = "Pause" if playing else "Play"
+	if boss_preview:
+		toggle.text = "Replay"
 	if selected == stage:
 		return
 	selected = stage
 	var clock: String = game.get_node("GameHUD").format_time(TIMES[stage]) if stage < 5 else "Victory"
-	get_window().title = "Little Last Light · M20.3 · %s · %s" % [clock, NAMES[stage]]
+	get_window().title = "Little Last Light · M20.4 · %s · %s" % [clock, NAMES[stage]]
 	var forest = game.lantern.get_node("Ambience").forest
 	if is_inf(forest.wait) and stage < 4:
 		forest.reset()

@@ -176,10 +176,14 @@ and victory cues. Leave a continuous score out of this milestone.
 Preview the lighting offline with `godot --path . res://tests/night_playtest.tscn`.
 The preview runs from dusk to dawn in 35 seconds. Press 1–6 to hold a stage,
 D to replay the sunrise with its musical cue, T to pause or resume the timeline,
-H to hide the controls and Escape to exit.
+H to hide the controls and Escape to pause or resume the entire preview.
+Close the window to exit.
 Append `-- --weather` to start in the Rainkeeper storm. Move the mouse to
 guide the lantern across puddles and press L to trigger lightning and delayed
 thunder. The `storm_500` benchmark repeats the 500-enemy layout in this weather.
+Append `-- --bosses` instead to try real boss arrivals and attacks in isolation.
+Use 3–5 to switch bosses, T to replay an arrival, and F after the Snuffer
+arrives to advance through its two later phases. Preview damage is disabled.
 
 Test transitions, pause and replay with surviving earlier bosses. Never obscure
 telegraphs or hide a hazard in darkness.

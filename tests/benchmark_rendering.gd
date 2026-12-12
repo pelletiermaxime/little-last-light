@@ -189,7 +189,7 @@ func _setup(scenario: Dictionary) -> void:
 			ring = turret
 		ring.draw.connect(func(): range_redraws += 1)
 	var forest := scene.get_node_or_null("Clearing")
-	if scenario.name == "storm_500" and forest and forest.has_method("set_night"):
+	if (scenario.name == "storm_500" or scenario.bosses) and forest and forest.has_method("set_night"):
 		forest.set_night(scene.lantern.elapsed)
 	for index in range(scenario.enemies):
 		encounters._spawn_enemy()

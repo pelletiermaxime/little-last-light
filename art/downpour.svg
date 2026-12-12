@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="576" viewBox="0 0 64 192">
+  <defs>
+    <linearGradient id="torrent" x2="0" y2="1">
+      <stop stop-color="#75edff" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#198fd6" stop-opacity=".76"/>
+      <stop offset=".84" stop-color="#38c9f4"/>
+      <stop offset="1" stop-color="#0863a4"/>
+    </linearGradient>
+    <linearGradient id="glint" x2="0" y2="1">
+      <stop stop-color="#a4faff" stop-opacity="0"/>
+      <stop offset=".82" stop-color="#affdff"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#torrent)" d="M10 60 Q13 165 18 120 L20 0 Q27 120 30 77 L35 12
+    Q30 123 42 137 L45 48 Q44 164 53 116 Q50 134 55 151
+    C75 205 -7 202 8 151 Q12 136 10 60"/>
+  <path fill="url(#glint)" d="M18 54 Q23 164 26 113 L31 14 Q26 118 39 145
+    Q54 176 30 182 C11 186 6 164 14 148 Q19 135 18 54"/>
+  <path fill="#f4ffff" d="M17 146 Q18 157 23 151 C30 145 34 165 22 169 Q9 166 17 146
+    M16 181 Q44 193 56 160 Q54 199 16 181"/>
+  <path fill="url(#glint)" d="M39 31 Q34 139 50 153 Q42 136 39 31 M6 77 Q10 132 5 142Z"/>
+  <ellipse fill="#affcff" cx="57" cy="127" rx="2" ry="7"/>
+  <ellipse fill="#dfffff" cx="5" cy="116" rx="1.4" ry="5"/>
+</svg>

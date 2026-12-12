@@ -18,6 +18,7 @@ var arrival_remaining := 3.0
 var mark := Vector2.ZERO
 var rain_strikes := 0
 var rain_pools: Array[Dictionary] = []
+var water := preload("res://art/rain_strike.gd").new()
 
 
 func _ready() -> void:
@@ -30,6 +31,7 @@ func _ready() -> void:
 	add_to_group("bosses")
 	add_to_group("rainkeepers")
 	z_index = 2
+	add_child(water)
 
 
 func _create_body() -> void:
@@ -57,6 +59,7 @@ func _process(delta: float) -> void:
 		if remaining <= 0.000001:
 			_advance()
 	arrival_remaining = remaining if attack == Attack.ARRIVAL else 0.0
+	water.refresh()
 	queue_redraw()
 
 
@@ -120,18 +123,17 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 32, Color("#246780"))
 	draw_circle(Vector2(-8, -6), 23, Color("#a6ebee") if hit_flash else Color("#388fa3"))
 	draw_circle(Vector2(-12, -13), 8, pale)
+	var strong: bool = get_node("/root/DisplaySettings").strong_danger_cues
 	for pool in rain_pools:
 		var point := to_local(pool.point)
 		var fade: float = minf(1.0, pool.remaining / 0.5)
-		draw_circle(point, POOL_RADIUS, Color(0.12, 0.5, 0.66, 0.48 * fade))
-		draw_arc(point, POOL_RADIUS, 0, TAU, 64, Color(pale, fade), 2.0, true)
-		draw_arc(point, 35, 0, PI, 32, Color(pale, fade), 2.0, true)
+		draw_arc(point, POOL_RADIUS, 0, TAU, 80, Color(pale, fade), 3.0 if strong else 1.25, true)
 	if attack == Attack.WARNING:
 		var point := to_local(mark)
-		draw_arc(point, POOL_RADIUS, 0, TAU, 64, pale, 3.0, true)
+		draw_arc(point, POOL_RADIUS, 0, TAU, 80, Color("#0a2238"), 7.0 if strong else 5.0, true)
+		draw_arc(point, POOL_RADIUS, 0, TAU, 80, Color.WHITE if strong else pale, 4.0 if strong else 2.5, true)
 		draw_arc(point, POOL_RADIUS * remaining / POOL_WARNING, 0, TAU, 64, pale, 2.0, true)
 		draw_dashed_line(Vector2.ZERO, point, Color(pale, 0.45), 1.5, 10.0)
-		draw_circle(point + Vector2(0, -70 * remaining / POOL_WARNING), 5.0, pale)
 	for eye in [-1, 1]:
 		draw_circle(Vector2(eye * 10, 13), 3, Color("#e2f7bd"))
 	if attack == Attack.ARRIVAL:

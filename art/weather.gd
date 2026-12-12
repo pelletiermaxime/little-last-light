@@ -15,6 +15,7 @@ var rng := RandomNumberGenerator.new()
 var intensity := 0.0
 var wet := 0.0
 var wind_gain := 1.0
+var drift_speed := 1.0
 var clock := 0.0
 var gust := 0.0
 var storm := 0.0
@@ -115,6 +116,8 @@ func set_stage(stage: float) -> void:
 		+ 0.74 * smoothstep(2.05, 3.0, stage)) * (1.0 - smoothstep(3.24, 3.9, stage))
 	storm = smoothstep(2.28, 2.98, stage) * (1.0 - smoothstep(3.26, 3.72, stage))
 	wind_gain = 1.0 - smoothstep(3.72, 3.9, stage)
+	# The forest holds still before the last arrival. Let dawn stir it again.
+	drift_speed = wind_gain + smoothstep(4.0, 4.8, stage)
 	wet = smoothstep(1.48, 2.72, stage) * (1.0 - 0.32 * smoothstep(3.42, 4.0, stage))
 	if before == 0.0 and wet > 0.0:
 		_cache_lights()
@@ -151,11 +154,11 @@ func _mix() -> void:
 		rainfall.stream_paused = get_tree().paused
 
 
-func strike() -> void:
+func strike(source_x := -1.0) -> void:
 	if storm <= 0.0 or flash_age < 3.0 or thunder_delay >= 0.0:
 		return
 	distance = clampf(rng.randf_range(0.08, 0.83) + 1.0 - storm, 0.0, 1.0)
-	flash_side = rng.randf_range(0.06, 0.94)
+	flash_side = rng.randf_range(0.06, 0.94) if source_x < 0.0 else clampf(source_x, 0.06, 0.94)
 	flash_age = 0.0
 	thunder_delay = lerpf(0.7, 3.2, distance)
 	next_flash = rng.randf_range(11.0, 23.0) / maxf(0.42, storm)
@@ -163,7 +166,7 @@ func strike() -> void:
 
 func _advance_storm(delta: float) -> void:
 	next_flash -= delta
-	if next_flash <= 0.0:
+	if next_flash <= 0.0 and audio.duck_left <= 0.0:
 		strike()
 	flash_age += delta
 	if thunder_delay >= 0.0:
@@ -181,7 +184,7 @@ func _advance_storm(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	clock += delta
+	clock += delta * drift_speed
 	gust = (sin(clock * 0.63) * 0.29 + sin(clock * 1.07) * 0.16 - 0.14) * intensity
 	if storm > 0.0:
 		_advance_storm(delta)
@@ -190,7 +193,7 @@ func _process(delta: float) -> void:
 		next_drip -= delta
 		if next_drip <= 0.0:
 			next_drip = rng.randf_range(1.2, 4.7)
-			if audio.duck_left <= 0.0:
+			if audio.duck_left <= 0.0 and wind_gain > 0.15:
 				audio.play(&"drip", Vector2(rng.randf(), rng.randf()) * get_viewport_rect().size, rng.randf_range(0.78, 1.18))
 	if not animated:
 		return

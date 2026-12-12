@@ -16,6 +16,7 @@ uniform bool detail;
 uniform float dawn;
 #include "res://art/puddles.gdshaderinc"
 #include "res://art/rainwater.gdshaderinc"
+#include "res://art/boss_atmosphere.gdshaderinc"
 
 // The gap between the painted leaves is the source of every shaft.
 // Keep the pools of light on the soil more broken up than the light in the air.
@@ -91,6 +92,20 @@ void fragment() {
 	}
 	if (detail && wet > 0.0) {
 		ground = rainwater(p, ground, light, grain);
+	}
+	if (detail) {
+		vec2 point = p * arena;
+		if (drencher.z > 0.0) {
+			ground = flood(ground, point, boss_time);
+		}
+		if (rainkeeper.z > 0.0) {
+			ground = tempest(ground, point, boss_time);
+		}
+		if (snuffer.z > 0.0) {
+			ground = eclipse(ground, point, boss_time);
+		}
+	}
+	if (detail && wet > 0.0) {
 		highlight = smoothstep(0.86, 1.18, max(ground.r, ground.b)) * smoothstep(0.38, 0.81, ground.g);
 	} else if (dawn > 0.0) {
 		highlight = smoothstep(0.83, 1.32, ground.r) * smoothstep(0.45, 0.95, ground.g);

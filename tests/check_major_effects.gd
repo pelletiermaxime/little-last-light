@@ -128,6 +128,8 @@ func check() -> void:
 	start()
 	game.end_run(true)
 	expect(not fx.is_processing() and not fx.sky.visible, "Voluntary ending skips the sequence")
+	game.continue_to_preparation()
+	await check_atmosphere(display)
 	var achievements_path: String = game.achievements.path
 	var path: String = game.save_path
 	game.free()
@@ -135,3 +137,58 @@ func check() -> void:
 	DirAccess.remove_absolute(path)
 	print("Major effect checks: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+func check_atmosphere(display) -> void:
+	start()
+	var forest = game.clearing
+	var backdrop = forest.atmosphere
+	var weather = forest.weather
+	game.lantern.elapsed = 300.0
+	game._process(0.0)
+	var drencher = get_first_node_in_group("bosses")
+	backdrop._process(1.5)
+	expect(backdrop.fields[0].z == 1.0, "Drencher lights the forest")
+	game.lantern.elapsed = 600.0
+	game._process(0.0)
+	var keeper = get_first_node_in_group("rainkeepers")
+	backdrop._process(1.5)
+	expect(backdrop.fields[1].z == 1.0 and backdrop.fields[0].z == 0.0, "Rainkeeper takes precedence")
+	expect(weather.thunder_delay > 0.0 and drencher.health > 0.0, "Storm arrives with the Drencher still alive")
+	keeper._process(keeper.arrival_remaining)
+	keeper.take_damage(keeper.max_health)
+	await process_frame
+	await process_frame
+	backdrop._process(1.5)
+	expect(backdrop.fields[1].z == 0.0 and backdrop.fields[0].z == 1.0, "Surviving Drencher regains its light")
+	game.lantern.elapsed = 872.0
+	game._process(0.0)
+	backdrop._process(1.5)
+	var still: float = forest.time
+	forest._process(1.0)
+	expect(still == forest.time and backdrop.fields[0].z == 0.0, "The last half-minute stills even a surviving boss backdrop")
+	game.lantern.elapsed = game.night_duration()
+	game._process(0.0)
+	var final = get_first_node_in_group("final_bosses")
+	backdrop._process(1.5)
+	expect(backdrop.visible and backdrop.halo < 1.0, "Snuffer draws in the lantern glow")
+	var frozen: float = backdrop.time
+	paused = true
+	await process_frame
+	await process_frame
+	expect(backdrop.time == frozen, "Pause freezes the shadow")
+	paused = false
+	final._process(final.arrival_remaining)
+	final.take_damage(final.max_health * 0.75)
+	backdrop._process(2.0)
+	expect(backdrop.fields[2].w == 1.0, "Desperation changes the shadow")
+	display.reduce_effects = true
+	display.changed.emit()
+	expect(not backdrop.visible and not backdrop.is_processing() and backdrop.halo == 1.0, "Reduced effects puts the full glow back")
+	display.reduce_effects = false
+	display.changed.emit()
+	backdrop._process(1.5)
+	expect(backdrop.visible, "Re-enabling effects follows the live encounter")
+	game.end_run(true)
+	game.continue_to_preparation()
+	expect(not backdrop.visible and backdrop.halo == 1.0 and not backdrop.is_processing(), "No shadow carries over into preparation")

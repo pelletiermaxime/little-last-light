@@ -57,6 +57,9 @@ func check() -> void:
 	var hp: float = scene.lantern.health
 	rain._process(BOSS.POOL_WARNING)
 	hud.refresh()
+	var water = rain.water
+	assert(water.pools[0].visible and water.pools[0].global_position.is_equal_approx(locked))
+	assert(water.pools[0].material.get_shader_parameter("age") == 0.0)
 	assert(hud.boss_text.text == "THE RAINKEEPER")
 	assert(rain_cues == [&"rain"], "First impact plays exactly at the warning boundary")
 	assert(scene.lantern.health == hp, "Warning boundary is harmless")
@@ -66,6 +69,8 @@ func check() -> void:
 	assert(rain.rain_pools[0].point == locked)
 	rain._process(rain.remaining)
 	assert(rain.rain_pools.size() == 2)
+	assert(water.pools[1].visible and not water.pools[2].visible)
+	assert(water.pools[0].material.get_shader_parameter("age") > 1.0, "Later strikes do not restart earlier splashes")
 	assert(rain_cues == [&"rain", &"rain"], "Second pool plays the same short impact once")
 	assert(is_equal_approx(scene.lantern.health, hp - 4.0))
 	scene.lantern.position = locked
@@ -89,9 +94,12 @@ func check() -> void:
 	rain.apply_slow(0.5, 10.0)
 	rain._process(1.0)
 	assert(is_equal_approx(rain.position.distance_to(before), 58.5))
+	assert(water.pools[0].global_position.is_equal_approx(locked), "The water stays on the ground as the boss drifts")
+	assert(not water.pools[2].visible, "An expired pool releases its visual slot")
 	rain._process(rain.remaining - 0.01)
 	assert(rain.attack == BOSS.Attack.RECOVERY and rain_cues.size() == 3, "No new strikes or sounds during recovery")
 	assert(rain.rain_pools.is_empty(), "Pools clear before the next trio")
+	assert(water.pools.all(func(pool): return not pool.visible))
 	rain._process(rain.remaining)
 	assert(rain.attack == BOSS.Attack.WARNING)
 	# Pool expiry remains exact on long frames, including recovery.

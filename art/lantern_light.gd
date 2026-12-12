@@ -117,7 +117,8 @@ func _draw() -> void:
 			flicker -= 0.46 * pow(maxf(0, sin(time * 12)), 4)
 	var light := strength * (1.0 + flicker)
 	var color: Color = Color("#ff603a") if critical else COLORS[level]
-	var radius: float = RADII[level] * light
+	# Only the decorative pool recedes. The glass, flame and boost ring stay put.
+	var radius: float = RADII[level] * light * lantern.get_parent().clearing.atmosphere.halo
 	if not motion:
 		radius *= 0.74
 	pool.visible = light > 0

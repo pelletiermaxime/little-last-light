@@ -35,6 +35,7 @@ var time := 0.0
 var banks: Array[Sprite2D] = []
 var sky := ShaderMaterial.new()
 var weather := preload("res://art/weather.gd").new()
+var atmosphere := preload("res://art/boss_atmosphere.gd").new()
 var insects := Node2D.new()
 var pollen := Node2D.new()
 var lights: Array[Vector2] = []
@@ -67,6 +68,7 @@ func _ready() -> void:
 	highlights.set_shader_parameter("strength", 0.35)
 	insects.material = highlights
 	insects.draw.connect(_draw_fireflies)
+	add_child(atmosphere)
 	add_child(pollen)
 	pollen.material = highlights
 	pollen.draw.connect(_draw_pollen)
@@ -141,6 +143,7 @@ func show_dawn() -> void:
 
 
 func reset() -> void:
+	atmosphere.reset()
 	if sunrise:
 		sunrise.kill()
 		sunrise = null
@@ -148,7 +151,7 @@ func reset() -> void:
 
 
 func _process(delta: float) -> void:
-	time += delta
+	time += delta * weather.drift_speed
 	sky.set_shader_parameter("drift", time * 0.005)
 	if insects.visible:
 		insects.queue_redraw()
