@@ -1,7 +1,12 @@
 # Sound effects
 
-Nine unmodified Kenney OGG files, including one short Rainkeeper impact clip. Original CC0
-licenses are preserved beside each pack's clips.
+The 22 original cues in `night/` cover turret fire, hits, pickups, enemy
+warnings, boss calls, collapse and endings. Regenerate them from the project
+root with `node scripts/render-night.mjs` and FFmpeg with libvorbis installed.
+The game plays the rendered clips directly.
+
+Eight cues use unmodified Kenney files. Original CC0 licenses are preserved
+beside each pack's clips.
 
 | Cue | Original pack / filename | Gain |
 | --- | --- | --- |
@@ -9,7 +14,6 @@ licenses are preserved beside each pack's clips.
 | Confirm | Interface Sounds / confirmation_001.ogg | -10 dB |
 | Back / cancel | Interface Sounds / back_001.ogg | -12 dB |
 | Place / move turret | Impact Sounds / impactWood_medium_000.ogg | -10 dB |
-| Turret shot | Sci-Fi Sounds / laserSmall_001.ogg | -22 dB |
 | Rainkeeper strike | Sci-Fi Sounds / slime_000.ogg | -14 dB |
 | Lantern damage | Impact Sounds / impactPunch_heavy_000.ogg | -12 dB |
 | Successful upgrade | Interface Sounds / glass_001.ogg | -12 dB |
@@ -21,14 +25,15 @@ Sources (original clips downloaded 2026-09-06; slime clips added 2026-09-12):
 - https://kenney.nl/assets/impact-sounds
 - https://kenney.nl/assets/sci-fi-sounds
 
-`game_audio.gd` owns one AudioStreamPlayer per cue. Shots have a shared 120 ms
-cooldown and at most two overlapping voices; damage has a 250 ms cooldown.
-Other cues have one voice each. Default sound volume is 50%, applied on top of
-the gains above. Settings provides volume cycling (0/25/50/75/100%) and mute;
-preferences live separately from progress in `user://audio-settings.cfg`.
-Audio uses normal Godot playback without bus effects, including on Web.
-The 0.5-second Rainkeeper impact plays once when each warning ends and its pool
-appears. It does not loop and follows the same volume, mute, pause, and combat-stop controls.
+`game_audio.gd` limits playback to twelve one-shots plus the two run loops.
+Each cue has one voice. Local sounds pan across the arena and vary in pitch.
+Warnings can replace a lower-priority voice and lower local combat sounds by
+6 dB. Native playback adds a -1 dB master limiter. Web sample playback relies
+on the voice cap, cue gains and warning priority alone.
+
+Master volume defaults to 50%. Effects, music, ambience and interface levels
+start at 100% of master. The levels and mute preference live separately from
+progress in `user://audio-settings.cfg`.
 
 ## Run ambience
 

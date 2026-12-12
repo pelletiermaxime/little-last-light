@@ -247,10 +247,14 @@ func refresh() -> void:
 		if boss.has_method("boss_title"):
 			boss_name = boss.boss_title()
 		last_boss_name = boss_name
-		boss_warning.text = boss_name + ("\nIncoming! The fight continues." if final_boss else "\nIncoming!")
+		if boss.is_in_group("rainkeepers"):
+			boss_warning.text = boss_name
+			boss_text.text = boss_name
+		else:
+			boss_warning.text = boss_name + ("\nIncoming! The fight continues." if final_boss else "\nIncoming!")
+			boss_text.text = "%s · %d / %d" % [boss_name, int(ceil(boss.health)), int(boss.max_health)]
 		boss_card.visible = boss.arrival_remaining > 0
 		boss_status.visible = not boss_card.visible
-		boss_text.text = "%s · %d / %d" % [boss_name, int(ceil(boss.health)), int(boss.max_health)]
 		if boss.has_method("attack_caption"):
 			boss_text.text += "\n" + boss.attack_caption()
 			boss_status.size.y = 52

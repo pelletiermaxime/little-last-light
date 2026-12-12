@@ -38,6 +38,7 @@ func _attack(delta: float) -> void:
 			# Damage belongs to the launched coal, even if the lantern moves during flight.
 			launched_damage = damage * multiplier
 			pending_time = FLIGHT_TIME
+			get_node("/root/GameAudio").play(&"coal", global_position)
 			cooldown = fire_interval
 		else:
 			cooldown = IDLE_SEARCH_INTERVAL
@@ -46,6 +47,7 @@ func _attack(delta: float) -> void:
 
 
 func _release_attack() -> void:
+	get_node("/root/GameAudio").play(&"burst", shot_endpoint)
 	if effects:
 		effects.explode(shot_endpoint, SPLASH_RADIUS)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
@@ -54,7 +56,6 @@ func _release_attack() -> void:
 		if enemy.global_position.distance_squared_to(shot_endpoint) <= SPLASH_RADIUS * SPLASH_RADIUS:
 			enemy.take_damage(launched_damage)
 	shot_time = FLASH_TIME
-	get_node("/root/GameAudio").play(&"shot")
 
 
 func _draw() -> void:

@@ -8,7 +8,7 @@ extends Node
 
 # A quiet bed only at Medium and High. Low leaves the wind alone between sparks.
 const BED := [0.0, 0.075, 0.22]
-const INTERVAL := [3.0, 1.15, 0.46]
+const INTERVAL := [3.0, 1.15, 0.575]
 const CRACKLE := [0.20, 0.27, 0.37]
 const FLUTTER := 0.32
 
@@ -28,7 +28,8 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	if not lantern.running or audio.muted or audio.volume <= 0.0:
+	var level: float = audio.gain(&"ambience")
+	if not lantern.running or level <= 0.0:
 		set_physics_process(false)
 		previous_velocity = Vector2.ZERO
 		flutter_left = 0.0
@@ -37,7 +38,7 @@ func refresh() -> void:
 		wind.stop()
 		fire.stop()
 		return
-	var master := linear_to_db(audio.volume)
+	var master := linear_to_db(level)
 	wind.volume_db = master - 24.0
 	if brightness != lantern.brightness:
 		brightness = lantern.brightness

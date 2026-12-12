@@ -43,12 +43,15 @@ func _process(delta: float) -> void:
 		# Track slowly first, then hold the final aim before charging.
 		state = State.WARNING
 		state_remaining = warning_duration
+		get_node("/root/GameAudio").play(&"track", global_position)
 
 	# Split long frames at state boundaries so warning time is never charge time.
 	var remaining := delta
 	while remaining > 0.0:
 		var step := minf(remaining, state_remaining)
 		if state == State.WARNING and state_remaining > locked_warning_duration:
+			if state_remaining - step <= locked_warning_duration:
+				get_node("/root/GameAudio").play(&"lock", global_position)
 			# Only the tracking part of this step can turn, even on a long frame.
 			var tracking_step := minf(step, state_remaining - locked_warning_duration)
 			var desired := global_position.direction_to(target.global_position)

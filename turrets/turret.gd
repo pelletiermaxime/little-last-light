@@ -4,6 +4,7 @@ extends Node2D
 const IDLE_SEARCH_INTERVAL: float = 0.1
 const BOOST_RADIUS: float = 110.0
 const SHOT_DURATION := 0.12
+const SHOT_SOUNDS := {"damage": &"shot", "sniper": &"watchlight", "sentinel": &"bolt"}
 # Multipliers on each turret's translucent range color.
 const COMBAT_RANGE_ALPHA := 0.7
 const BOOSTED_RANGE_ALPHA := 1.4
@@ -132,11 +133,11 @@ func _attack(delta: float) -> void:
 			shot_endpoint = enemy.global_position
 			shot_time = SHOT_DURATION
 			cooldown = fire_interval
+			get_node("/root/GameAudio").play(SHOT_SOUNDS[turret_type], global_position)
 			var before: float = enemy.health
 			enemy.take_damage(damage * multiplier)
 			if effects and enemy.health < before and shot_time > 0.0 and not is_queued_for_deletion():
 				effects.shot(turret_type, global_position, shot_endpoint)
-			get_node("/root/GameAudio").play(&"shot")
 			queue_redraw()
 		else:
 			cooldown = IDLE_SEARCH_INTERVAL

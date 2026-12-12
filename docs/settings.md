@@ -4,8 +4,10 @@ Open Settings from the main menu or pause menu. Changes apply immediately and
 persist separately from run progress. Escape or controller Back returns
 to the menu that opened it; leaving Settings never resumes a paused run.
 
-- Audio: volume in 25% steps and sound on/off. Existing audio preferences remain
-  in `user://audio-settings.cfg`.
+- Master volume and mute affect all sounds. Open Sound mix to adjust effects
+  (including enemy warnings), music (boss arrivals and dawn), ambience (wind
+  and wick) or interface sounds in 25% steps. Each starts at 100% of master
+  volume. Preferences stay in `user://audio-settings.cfg`.
 - Display mode: Fullscreen (Godot exclusive fullscreen), Borderless fullscreen
   (Godot fullscreen), or Windowed. Switching out of a window remembers its size;
   returning restores a decorated, resizable window that fits the current screen.

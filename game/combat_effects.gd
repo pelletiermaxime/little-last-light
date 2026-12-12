@@ -23,6 +23,7 @@ class Burst:
 	var phase: float
 
 @onready var display := get_node("/root/DisplaySettings")
+@onready var audio := get_node("/root/GameAudio")
 var bursts: Array[Burst] = []
 var flashes: Dictionary[int, float] = {}
 var deaths := 0
@@ -62,6 +63,10 @@ func _clear_flash(id: int) -> void:
 
 
 func on_damage(enemy: Node2D) -> void:
+	if enemy.health > 0:
+		audio.play(&"hit", enemy.global_position)
+	elif not enemy.is_in_group("bosses"):
+		audio.play(&"pop", enemy.global_position)
 	if display.reduce_effects:
 		return
 	if enemy.health <= 0:

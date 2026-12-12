@@ -28,6 +28,9 @@ func joy(button: JoyButton) -> void:
 	root.push_input(event)
 
 func check() -> void:
+	var audio = root.get_node("GameAudio")
+	audio.settings_path = "/tmp/lll-settings-audio-%d.cfg" % OS.get_process_id()
+	audio.load_settings()
 	var display = root.get_node("DisplaySettings")
 	display.settings_path = "/tmp/lll-settings-%d.cfg" % OS.get_process_id()
 	display.windowed_size = Vector2i.ZERO
@@ -106,14 +109,15 @@ func check() -> void:
 	prep.settings_button.pressed.emit()
 	expect(settings.is_open() and not paused, "Settings opens from preparation")
 	var back: Button = settings.menu.get_node("BackButton")
-	for page in ["visual", "assistance", "reset"]:
+	for page in ["mix", "visual", "assistance", "reset"]:
 		match page:
+			"mix": settings.mix_button.pressed.emit()
 			"visual": settings._show_visual(true)
 			"assistance": settings._show_assistance(true)
 			"reset": settings._ask_reset()
 		expect(back.is_visible_in_tree(), "Header Back remains visible on " + page)
 		back.pressed.emit()
-		expect(settings.is_open() and not settings.visual_open and not settings.assistance_open and not settings.reset_pending, "Back returns one level without changing progress")
+		expect(settings.is_open() and not settings.mix_open and not settings.visual_open and not settings.assistance_open and not settings.reset_pending, "Back returns one level without changing progress")
 	back.pressed.emit()
 	expect(not settings.is_open() and root.gui_get_focus_owner() == prep.settings_button, "Visible Back exits settings to preparation")
 	prep.settings_button.pressed.emit()
@@ -122,8 +126,13 @@ func check() -> void:
 		for frame in range(6):
 			await process_frame
 		expect(back.get_global_rect().size.y >= 48 and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(back.get_global_rect()), "Back stays visible and thumb-sized")
-		for button in [settings.volume_button, settings.mute_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button]:
+		for button in [settings.volume_button, settings.mute_button, settings.mix_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button]:
 			expect(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(button.get_global_rect()), "Settings buttons fit small viewports")
+		settings.mix_button.pressed.emit()
+		for frame in range(4):
+			await process_frame
+		expect(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(settings.mix_page.get_global_rect()), "Sound mix fits small viewports")
+		back.pressed.emit()
 	settings.fps_button.grab_focus()
 	joy(JOY_BUTTON_A)
 	expect(display.fps_limit == 60, "Controller changes setting exactly once")
@@ -140,6 +149,13 @@ func check() -> void:
 	await process_frame
 	expect(settings.is_open() and paused and scene.lantern.elapsed == elapsed, "Run stays frozen in settings")
 	expect(controls.menu_controls().has(settings.fps_button) and not controls.menu_controls().has(pause.resume_button), "Controller focus stays in settings")
+	settings.mix_button.grab_focus()
+	joy(JOY_BUTTON_A)
+	expect(root.gui_get_focus_owner() == settings.mix_page.get_node("Effects"), "Sound mix focuses the first channel")
+	joy(JOY_BUTTON_A)
+	expect(audio.mix.values() == [0.0, 1.0, 1.0, 1.0] and paused, "Controller adjusts only effects during pause")
+	joy(JOY_BUTTON_B)
+	expect(not settings.mix_open and root.gui_get_focus_owner() == settings.mix_button, "Back restores focus to sound mix")
 	key(KEY_ESCAPE)
 	expect(not settings.is_open() and paused and root.gui_get_focus_owner() == pause.settings_button, "Escape returns to pause without resuming")
 	pause.settings_button.pressed.emit()
@@ -150,6 +166,7 @@ func check() -> void:
 	scene.free()
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(display.settings_path)
+	DirAccess.remove_absolute(audio.settings_path)
 	Engine.max_fps = 0
 	if failures == 0:
 		print("PASS: display persistence, FPS limits, menu entry, controller settings, back focus, pause isolation, small layouts")

@@ -17,13 +17,15 @@ func check() -> void:
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
-	expect(audio.players.size() == 9, "The selected sounds and one rain impact are loaded")
+	expect(audio.players.size() == 30, "All menu and night sounds loaded")
+	for player in audio.players.values():
+		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
 	var rain_stream = audio.players[&"rain"].stream
 	expect(not rain_stream.loop and rain_stream.get_length() <= 0.5, "Rain impact is a short, non-looping sound")
 	expect(audio.play(&"shot"), "First shot plays")
 	for index in range(100):
 		expect(not audio.play(&"shot"), "Simultaneous turret shots are throttled")
-	expect(audio.players[&"shot"].max_polyphony == 2, "Turret voices are capped at two")
+	expect(audio.players[&"shot"].max_polyphony == 1, "Each shot type has one bounded voice")
 	audio._process(0.12)
 	expect(audio.play(&"shot"), "Shot becomes available after shared cooldown")
 	paused = true
@@ -44,6 +46,34 @@ func check() -> void:
 	audio.set_volume(0.0)
 	expect(not audio.play(&"confirm"), "Zero volume is silent")
 	audio.set_volume(0.5)
+	audio.stop_combat()
+	audio._process(5.0)
+	for cue in audio.LOCAL:
+		expect(audio.play(cue, Vector2(40, 60)), "Distinct local cue %s" % cue)
+		expect(audio.players[cue].position == Vector2(40, 60), "Panning follows the sound source")
+	for cue in [&"pickup", &"kindling", &"stillness"]:
+		audio.play(cue)
+	var loud: float = audio.players[&"watchlight"].volume_db
+	expect(audio.active.size() == audio.MAX_VOICES, "Saturated mix reaches voice limit")
+	for cue in [&"track", &"lock", &"rain_warning", &"rain", &"damage"]:
+		expect(audio.play(cue), "Warnings take priority over a full swarm")
+		expect(audio.active.size() == audio.MAX_VOICES, "Warnings replace less important voices")
+	for cue in audio.WARNINGS:
+		expect(audio.active.has(cue), "Every warning survives saturation")
+	expect(audio.players[&"watchlight"].volume_db < loud, "Combat is quieter under warnings")
+	audio.stop_combat()
+	audio.set_mix(&"effects", 0.0)
+	audio.set_mix(&"music", 0.25)
+	audio.set_mix(&"ambience", 0.5)
+	audio.set_mix(&"interface", 0.75)
+	audio.mix[&"effects"] = 1.0
+	audio.load_settings()
+	expect(audio.mix.values() == [0.0, 0.25, 0.5, 0.75], "Four independent submixes persist")
+	expect(not audio.play(&"shot") and audio.play(&"confirm") and audio.play(&"dawn"), "Effects can be muted independently")
+	audio.set_mix(&"music", 0.0)
+	expect(not audio.active.has(&"dawn"), "Muting a group stops current voices immediately")
+	for group in audio.mix:
+		audio.set_mix(group, 1.0)
 	var scene = load("res://main.tscn").instantiate()
 	scene.save_path = "/tmp/lll-audio-%d.json" % OS.get_process_id()
 	root.add_child(scene)
@@ -67,10 +97,39 @@ func check() -> void:
 	scene.lantern.set_brightness(1)
 	scene.lantern.take_damage(1)
 	expect(heard.count(&"brightness") == 1 and heard.count(&"damage") == 1, "Brightness and damage play on actual changes")
+	var charger = scene.encounters.CHARGER_SCENE.instantiate()
+	charger.target = scene.lantern
+	charger.position = scene.lantern.position + Vector2.RIGHT * 100
+	scene.add_child(charger)
+	charger._process(0.49)
+	expect(heard.has(&"track") and not heard.has(&"lock"), "Tracking is distinct from locked aim")
+	charger._process(0.02)
+	charger._process(0.08)
+	expect(heard.count(&"lock") == 1, "One lock warning at the 0.4-second boundary")
+	var rain = scene.encounters.RAINKEEPER_SCRIPT.new()
+	rain.target = scene.lantern
+	scene.add_child(rain)
+	rain._process(3.84)
+	expect(heard.has(&"rain_warning") and not heard.has(&"rain"), "Mark precedes the splash by 0.85 seconds")
+	rain._process(0.02)
+	expect(heard.count(&"rain") == 1, "Splash is timed to impact")
+	scene.lantern.take_damage(1000)
+	expect(audio.active.has(&"extinguish") and not audio.active.has(&"rain"), "Death clears combat and leaves wind")
+	scene.continue_to_preparation()
+	expect(not audio.active.has(&"extinguish"), "Restart clears ending audio")
+	scene.start_run()
+	for time in [300.0, 600.0, 900.0]:
+		scene.lantern.elapsed = time
+		scene.encounters.update(0.0)
+	for cue in [&"drencher", &"rainkeeper", &"snuffer"]:
+		expect(heard.count(cue) == 1, "Boss arrival plays once for %s" % cue)
+	scene.end_run(false, true)
+	expect(heard.has(&"collapse") and heard.has(&"dawn"), "Victory resolves after the final collapse")
 	var path: String = scene.save_path
+	DirAccess.remove_absolute(scene.achievements.path)
 	scene.free()
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(audio.settings_path)
 	if failures == 0:
-		print("PASS: selected clips, shot limits, pause, mute, persisted volume, successful action cues")
+		print("PASS: voice limits, warning priority and timing, pause, mute, saved mix, actions, bosses and endings")
 	quit(1 if failures else 0)

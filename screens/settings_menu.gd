@@ -84,7 +84,7 @@ func _on_sound_button_pressed() -> void:
 	GameAudio.play(&"confirm")
 
 func _refresh_audio_labels() -> void:
-	volume_button.text = "Volume: %d%%" % roundi(GameAudio.volume * 100)
+	volume_button.text = "Master volume  %d%%" % roundi(GameAudio.volume * 100)
 	sound_button.text = "Sound: Off" if GameAudio.muted else "Sound: On"
 
 func _refresh_display_labels() -> void:

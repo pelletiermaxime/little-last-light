@@ -93,12 +93,18 @@ func update_final_encounter() -> bool:
 		boss.position = _opposite_corner()
 		boss.defeated.connect(game._on_final_boss_defeated)
 		game.add_child(boss)
+		get_node("/root/GameAudio").play(&"snuffer")
 		game.get_node("GameHUD").refresh()
 	return final_boss_spawned
 
 
 func update_rainkeeper_encounter() -> void:
-	if game.phase != game.Phase.RUNNING or rainkeeper_spawned or final_boss_spawned or game.encounter_time() < RAINKEEPER_TIME:
+	if game.encounter_time() >= RAINKEEPER_TIME:
+		_spawn_rainkeeper()
+
+
+func _spawn_rainkeeper() -> void:
+	if game.phase != game.Phase.RUNNING or rainkeeper_spawned or final_boss_spawned:
 		return
 	rainkeeper_spawned = true
 	var boss := RAINKEEPER_SCRIPT.new()
@@ -107,6 +113,7 @@ func update_rainkeeper_encounter() -> void:
 	boss.assist_movement_factor = game.enemy_movement_multiplier()
 	boss.position = _opposite_corner()
 	game.add_child(boss)
+	get_node("/root/GameAudio").play(&"rainkeeper")
 	game.get_node("GameHUD").refresh()
 
 
@@ -126,6 +133,7 @@ func _spawn_boss() -> void:
 		if point.distance_squared_to(lantern.position) > boss.position.distance_squared_to(lantern.position):
 			boss.position = point
 	game.add_child(boss)
+	get_node("/root/GameAudio").play(&"drencher")
 	game.get_node("GameHUD").refresh()
 
 

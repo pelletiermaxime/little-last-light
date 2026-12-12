@@ -16,6 +16,9 @@ var return_focus: Control
 var reset_pending := false
 var assistance_open := false
 var visual_open := false
+var mix_open := false
+@onready var mix_button: Button = menu.get_node("Center/Panel/Padding/Content/MixButton")
+@onready var mix_page: VBoxContainer = menu.get_node("Center/Panel/Padding/Content/MixPage")
 const VISUAL_CONTROLS := {"StrongDangerCues": "strong_danger_cues", "ReduceEffects": "reduce_effects", "ShowTurretRanges": "show_turret_ranges"}
 @onready var visual_page: VBoxContainer = menu.get_node("Center/Panel/Padding/Content/VisualPage")
 @onready var visual_button: Button = menu.get_node("Center/Panel/Padding/Content/VisualButton")
@@ -26,6 +29,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 30
 	menu.hide()
+	mix_button.pressed.connect(func(): _show_mix(true))
+	mix_page.get_node("BackButton").pressed.connect(func(): _show_mix(false))
+	for group in GameAudio.mix:
+		var button: Button = mix_page.get_node(String(group).capitalize())
+		button.pressed.connect(func():
+			GameAudio.set_mix(group, fmod(GameAudio.mix[group] + 0.25, 1.25))
+		)
+	GameAudio.settings_changed.connect(_refresh_mix)
+	_refresh_mix()
 	reset_button.pressed.connect(_ask_reset)
 	reset_cancel.pressed.connect(_cancel_reset)
 	reset_confirm.pressed.connect(_confirm_reset)
@@ -48,6 +60,21 @@ func _ready() -> void:
 			get_parent().set_assist(pair[1], enabled)
 			_refresh_assistance()
 		)
+
+
+func _refresh_mix() -> void:
+	for group in GameAudio.mix:
+		var label := String(group).capitalize()
+		mix_page.get_node(label).text = "%s  %d%%" % [label, roundi(GameAudio.mix[group] * 100)]
+
+
+func _show_mix(opened: bool) -> void:
+	mix_open = opened
+	_refresh_reset_view()
+	if opened:
+		mix_page.get_node("Effects").grab_focus()
+	else:
+		mix_button.grab_focus()
 
 
 func _show_assistance(opened: bool) -> void:
@@ -103,6 +130,9 @@ func open(from: Control) -> void:
 	GameAudio.play(&"confirm")
 
 func close() -> void:
+	if mix_open:
+		_show_mix(false)
+		return
 	if visual_open:
 		_show_visual(false)
 		return
@@ -119,13 +149,15 @@ func close() -> void:
 
 
 func _refresh_reset_view() -> void:
+	var home := not reset_pending and not assistance_open and not visual_open and not mix_open
 	for child in menu.get_node("Center/Panel/Padding/Content").get_children():
-		child.visible = not reset_pending and not assistance_open and not visual_open
+		child.visible = home
+	mix_page.visible = mix_open
 	reset_confirmation.visible = reset_pending
 	assistance_page.visible = assistance_open
 	visual_page.visible = visual_open
 	assistance_button.text = "Assistance · assisted progress" if not get_parent().leaderboard_eligible() else "Assistance…"
-	reset_button.visible = not reset_pending and not assistance_open and not visual_open and get_parent().phase == get_parent().Phase.PREPARATION
+	reset_button.visible = home and get_parent().phase == get_parent().Phase.PREPARATION
 	menu._fit_content.call_deferred()
 
 

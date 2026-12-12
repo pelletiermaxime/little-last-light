@@ -41,14 +41,6 @@ func boss_title() -> String:
 	return "THE RAINKEEPER"
 
 
-func attack_caption() -> String:
-	match attack:
-		Attack.ARRIVAL: return "Incoming!"
-		Attack.WARNING: return "Rain %d/%d · keep moving" % [rain_strikes + 1, RAIN_STRIKES]
-		Attack.ACTIVE: return "Rain falling · keep clear"
-		_: return "Recovering · return to your turrets"
-
-
 func _process(delta: float) -> void:
 	if delta <= 0.0 or health <= 0.0 or is_queued_for_deletion() or not is_instance_valid(target) or not target.running:
 		return
@@ -82,7 +74,7 @@ func _advance() -> void:
 		Attack.WARNING:
 			attack = Attack.ACTIVE
 			rain_pools.append({"point": mark, "remaining": POOL_DURATION})
-			get_node("/root/GameAudio").play(&"rain")
+			get_node("/root/GameAudio").play(&"rain", mark)
 			rain_strikes += 1
 			remaining = RAIN_STRIKE_INTERVAL
 		Attack.ACTIVE:
@@ -97,6 +89,7 @@ func _mark_strike() -> void:
 	mark = target.global_position
 	attack = Attack.WARNING
 	remaining = POOL_WARNING
+	get_node("/root/GameAudio").play(&"rain_warning", mark)
 
 
 func _tick_rain(step: float) -> void:

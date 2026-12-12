@@ -336,6 +336,13 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	lantern.energy = 0.0
 	_clear_enemies()
 	$MajorEffects.finish(victory, voluntary, lantern.global_position)
+	var audio := get_node("/root/GameAudio")
+	audio.stop_combat()
+	if victory:
+		audio.play(&"collapse")
+		audio.play(&"dawn")
+	elif not voluntary:
+		audio.play(&"extinguish")
 	_set_turrets_active(false)
 	lantern._update_status()
 	save_progress()
@@ -345,6 +352,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 func continue_to_preparation() -> void:
 	if phase != Phase.RESULTS:
 		return
+	get_node("/root/GameAudio").stop_combat()
 	get_node("/root/GameAudio").play(&"confirm")
 	phase = Phase.PREPARATION
 	$MajorEffects.reset()
@@ -417,12 +425,13 @@ func _on_drencher_defeated() -> void:
 	lantern.energy += boss_reward_amount
 	save_progress()
 	$GameHUD.refresh()
-	get_node("/root/GameAudio").play(&"upgrade")
+	get_node("/root/GameAudio").play(&"collapse")
 
 
 func _on_rainkeeper_defeated() -> void:
 	if phase == Phase.RUNNING and lantern.health > 0.0:
 		achievements.unlock("defeat_rainkeeper")
+		get_node("/root/GameAudio").play(&"collapse")
 
 
 func get_arena_rect() -> Rect2:

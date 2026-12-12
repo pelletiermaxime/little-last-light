@@ -34,7 +34,7 @@ func _attack(delta: float) -> void:
 		cooldown = fire_interval if hit else IDLE_SEARCH_INTERVAL
 		if hit:
 			shot_time = FLASH_DURATION
-			get_node("/root/GameAudio").play(&"shot")
+			get_node("/root/GameAudio").play(&"pulse", global_position)
 	if was_pulsing or shot_time > 0.0:
 		queue_redraw()
 

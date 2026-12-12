@@ -48,7 +48,10 @@ func _attack(delta: float) -> void:
 	fired_this_frame = false
 	target_search_remaining = maxf(0.0, target_search_remaining - delta)
 	var flash_remaining := shot_time
+	var before := cooldown
 	super._attack(delta)
+	if before > 0.32 and cooldown <= 0.32 and is_instance_valid(aim_target) and not aim_target.is_queued_for_deletion():
+		get_node("/root/GameAudio").play(&"charge", global_position)
 	# Select after damage so a just-killed enemy cannot hold the reload aim.
 	# Between shots, poll at the same bounded rate as the base turret's idle scan.
 	if fired_this_frame or target_search_remaining <= 0.0:

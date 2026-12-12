@@ -8,8 +8,17 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Added
+
+- Each turret has its own sound. Hear where shots land, shadows pop and pickups activate, with distinct cues for Kindling, Flare and Stillness.
+- Listen for a Charger's aim locking and the Rainkeeper marking a strike. Nearby combat sounds soften briefly so warnings stand out.
+- Each boss has its own arrival theme. A chime rings when a boss falls, the wind takes over when the lantern goes out, and a melody welcomes the dawn.
+- In Settings → Sound mix, adjust effects, music, ambience and interface sounds separately, even while paused.
+
 ### Changed
 
+- The lantern crackles about 20% less often at full brightness.
+- The Rainkeeper’s fight now shows just the boss name and health bar.
 - Patch updates now keep your energy, turrets, upgrades, personal bests and pending scores. Switching back to an earlier patch in the same series uses that progress too.
 - Each new minor version starts with a free turret and a fresh leaderboard. Your previous defense stays in its own save, and achievements carry over.
 

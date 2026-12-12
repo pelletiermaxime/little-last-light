@@ -169,10 +169,13 @@ func _collect() -> void:
 	if not active or main.phase != main.Phase.RUNNING or main.lantern.health <= 0.0:
 		return
 	active = false
+	get_node("/root/GameAudio").play(&"pickup", pickup_position)
 	if kind == Kind.KINDLING:
+		get_node("/root/GameAudio").play(&"kindling")
 		# Refresh rather than stack if cadence is shortened for a future experiment.
 		kindling_remaining = KINDLING_DURATION
 	elif kind == Kind.FLARE:
+		get_node("/root/GameAudio").play(&"flare")
 		main.get_node("MajorEffects").flare(pickup_position, FLARE_RADIUS)
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if not enemy.is_queued_for_deletion() and enemy.global_position.distance_squared_to(pickup_position) <= FLARE_RADIUS * FLARE_RADIUS:
@@ -191,12 +194,12 @@ func _collect() -> void:
 		sentinel.position = pickup_position
 		add_child(sentinel)
 	else:
+		get_node("/root/GameAudio").play(&"stillness")
 		stillness_remaining = STILLNESS_DURATION
 		_freeze_enemies()
 		frost_wave.position = pickup_position
 		wave_remaining = FROST_WAVE_TIME
 		_refresh_wave()
-	get_node("/root/GameAudio").play(&"upgrade")
 
 
 func _clear_sentinel() -> void:
