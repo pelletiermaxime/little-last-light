@@ -210,20 +210,23 @@ rtk proxy godot --headless --fixed-fps 60 res://tests/benchmark_rendering.tscn
 Headless times exclude real GPU rendering and display presentation. Remove
 `--headless` on a machine with an available display to include native rendering.
 
+### Web benchmark setup
+
 Build comparable Web benchmarks without modifying the actual startup scene or
 release version:
 
 ```sh
-rtk proxy python3 scripts/build-render-benchmark.py export/perf-before --ref 0cf5261
-rtk proxy python3 scripts/build-render-benchmark.py export/perf-after
+rtk proxy python3 -B scripts/build-render-benchmark.py export/perf-before --ref 0cf5261
+rtk proxy python3 -B scripts/build-render-benchmark.py export/perf-after
 rtk proxy python3 -m http.server 8067 --bind 127.0.0.1 --directory export
 ```
 
-Open `http://127.0.0.1:8067/perf-before/benchmark.html`, click Start benchmark,
-and keep it visible until `RENDER_BENCHMARK_COMPLETE`. Repeat with
-`http://127.0.0.1:8067/perf-after/benchmark.html`. The page records environment
-details, prints results and retains the last rendered frame for inspection.
-Discard a run if the page reports a visibility change during measurement.
+Open `http://127.0.0.1:8067/perf-before/benchmark.html`, click **Start benchmark**
+and keep it visible until completion. Click **Save JSON**. Repeat with
+`http://127.0.0.1:8067/perf-after/benchmark.html` in the same browser. The page
+keeps the last frame visible and blocks downloads if the tab was hidden.
+See [M17.1](roadmap-m17-m23.md#m171--comparing-builds) for the command to
+compare the reports and the equivalent native release and CPU checks.
 Stop the server with Ctrl+C when finished.
 
 The exporter stages a temporary project, overlays the same current harness on

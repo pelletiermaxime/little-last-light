@@ -1,54 +1,170 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>Little Last Light rendering benchmark</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Little Last Light · Rendering benchmark</title>
 <style>
-body { margin: 16px; background: #15232c; color: #e6edf3; font: 14px system-ui; }
-canvas { display: block; width: min(100%, 1280px); height: auto; background: black; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-button { margin-bottom: 12px; padding: 8px 16px; }
+* { box-sizing: border-box }
+body { margin: 0 auto; max-width: 1190px; padding: clamp(16px,4vw,54px); background: #0c161d; color: #e9f1ef; font: 15px/1.5 system-ui; color-scheme: dark }
+header, .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap }
+h1 { margin: 4px 0 18px; font: 500 clamp(28px,4vw,42px) Georgia,serif }
+small { color: #ffca7d; letter-spacing: .18em; font-weight: 700 }
+p { margin: 8px 0; color: #abc1ca }
+main { display: grid; grid-template-columns: 280px 1fr; gap: 26px; margin: 10px 0 26px }
+section { background: #13232d; border-radius: 14px; padding: 20px; border: 1px solid #273b46 }
+canvas { align-self: center; width: 100%; aspect-ratio: 16/9; background: radial-gradient(ellipse at 50% 63%, #533e2a, #172a32 33%, #091217 84%); border-radius: 12px }
+select, button { font: inherit; padding: 10px 14px; border-radius: 7px; background: #172b37; border: 1px solid #425763; color: inherit }
+button { cursor: pointer; font-weight: 650 }
+button:disabled { opacity: .55; cursor: default }
+#start { background: #ffc979; color: #191713; border: 0 }
+select, #start { display: block; width: 100%; margin: 8px 0 15px }
+input, progress { accent-color: #ffbf65 }
+progress { width: 100%; height: 8px }
+#status { color: #ffda9e; font-weight: 600 }
+#environment { overflow-wrap: anywhere; font-size: 13px }
+.scroll { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; white-space: nowrap }
+td, th { padding: 11px 9px; border-bottom: 1px solid #273b46; text-align: right }
+td:first-child, th:first-child, td:nth-child(2), th:nth-child(2) { text-align: left }
+th { font-size: 13px; color: #a0bbc5 }
+td:first-child { color: #ffcf86; text-transform: capitalize }
+.warn { color: #ff9c86 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
+@media (max-width: 780px) { main { grid-template-columns: 1fr } }
 </style>
-<h1>Little Last Light rendering benchmark</h1>
-<p>24 mixed turrets, moving lantern, 100 / 500 / 1,000 enemies; bosses in the last scenario. Keep this tab visible for the entire run.</p>
-<button id="start">Start benchmark</button>
-<pre id="environment"></pre>
-<pre id="results" aria-live="polite">Ready. Each scenario measures 360 frames after 120 warmup frames.</pre>
-<canvas id="canvas" width="1280" height="720"></canvas>
+<header>
+  <div><small>LITTLE LAST LIGHT</small><h1>Rendering benchmark</h1></div>
+  <button id="download" disabled>Save JSON</button>
+</header>
+<main>
+  <section>
+    <label>Graphics quality
+      <select id="quality">
+        <option value="medium">Medium · Web default</option>
+        <option value="all">Low → Medium → High</option>
+        <option value="low">Low</option><option value="high">High</option>
+        <option value="reduced">High · Reduced effects</option>
+      </select>
+    </label>
+    <div class="row">
+      <label><input id="quick" type="checkbox"> Quick check</label>
+      <label><input id="muted" type="checkbox"> Mute</label>
+    </div>
+    <p id="length"></p>
+    <button id="start">Start benchmark</button>
+    <progress id="progress" value="0" max="5" aria-label="Workloads completed"></progress>
+    <p id="status" role="status">Keep this tab visible during the run.</p>
+    <p id="warning" class="warn" role="alert"></p>
+  </section>
+  <canvas id="canvas" width="1280" height="720" aria-label="Live game workload"></canvas>
+</main>
+<div class="row"><strong>Frame times · milliseconds</strong><span>Lower is faster</span></div>
+<p id="environment">1280 × 720 · 60 Hz simulation · 25 turrets in crowds · two bosses at 1,000</p>
+<div class="scroll">
+  <table>
+    <thead><tr><th>Quality</th><th>Workload</th><th>Median</th><th>p95</th><th>p99</th><th>&gt;18 ms</th><th>Draws</th><th>GPU MiB</th><th>Sparks</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+<p>p95 is the time within which 95% of frames finished. Draws are median draw calls per frame. A dash means the counter was unavailable.</p>
+<details><summary>Raw output</summary><pre id="results"></pre></details>
 <script src="index.js"></script>
 <script>
-const output = document.querySelector('#results');
-const canvas = document.querySelector('#canvas');
-const config = {
-  executable: 'index', canvas, canvasResizePolicy: 0,
-  args: ['--fixed-fps', '60'],
-  onPrint: (...args) => {
-    const message = args.join(' ');
-    if (message.startsWith('RENDER_BENCHMARK')) output.textContent += message + '\n';
-  },
-  onPrintError: (...args) => { output.textContent += 'ERROR ' + args.join(' ') + '\n'; }
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const names = {
+  mixed_100: '100 enemies', mixed_500: '500 enemies', mixed_1000_bosses: '1,000 + bosses',
+  high_brightness_500: '500 · bright', lantern_hits: 'Lantern hits'
 };
-document.querySelector('#start').onclick = async () => {
-  document.querySelector('#start').disabled = true;
-  output.textContent = 'Running…\n';
-  document.querySelector('#environment').textContent = JSON.stringify({
-    userAgent: navigator.userAgent, devicePixelRatio,
-    canvas: [canvas.width, canvas.height], visibility: document.visibilityState,
-    simulationHz: 60
-  });
-  try {
-    const engine = new Engine(config);
-    await engine.startGame();
+const rows = [];
+const report = {runs: [rows]};
+let active = false, interrupted = false;
+function describe() {
+  $('length').textContent = $('quick').checked ? '12 warmup + 30 frames. Test only.' : '120 warmup + 360 frames per workload.';
+}
+$('quick').onchange = describe;
+describe();
+function fail(message) {
+  active = false;
+  $('warning').textContent = message;
+  $('status').textContent = 'Run invalid';
+  $('start').disabled = false;
+  $('start').textContent = 'Reset';
+}
+function printLine(message) {
+  if (!message.startsWith('RENDER_')) return;
+  $('results').textContent += message + '\n';
+  if (!active) return;
+  if (message.startsWith('RENDER_ENVIRONMENT ')) {
+    const env = report.environment = JSON.parse(message.slice('RENDER_ENVIRONMENT '.length));
+    env.browser = navigator.userAgent;
+    env.dpr = devicePixelRatio;
+    env.canvas = [canvas.width, canvas.height];
     const gl = canvas.getContext('webgl2');
-    if (gl) {
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      document.querySelector('#environment').textContent += '\nRenderer: ' +
-        gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-    }
-  } catch (error) { output.textContent += String(error); }
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (ext) env.gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+    $('environment').textContent = [env.revision.slice(0, 8) + (env.revision.endsWith('+working-tree') ? ' + local' : ''),
+      env.godot, env.gpu, env.window, env.step_hz + ' Hz', env.audio].join(' · ');
+    $('progress').max = env.qualities.length * env.scenarios.length;
+    const quality = $('quality').value;
+    const expected = quality === 'all' ? 'low,medium,high' : quality;
+    if (env.step_hz !== 60 || env.frames !== ($('quick').checked ? 30 : 360) ||
+        env.scenarios.length !== 5 || env.muted !== $('muted').checked ||
+        !['legacy', expected].includes(env.qualities.join(','))) fail('Unexpected simulation or workload settings.');
+  } else if (message.startsWith('RENDER_START ')) {
+    const [, quality, scenario] = message.split(' ');
+    $('status').textContent = (rows.length + 1) + ' / ' + $('progress').max + ' · ' + quality + ' · ' + names[scenario];
+  } else if (message.startsWith('RENDER_BENCHMARK ')) {
+    const row = JSON.parse(message.slice('RENDER_BENCHMARK '.length));
+    rows.push(row);
+    $('progress').value = rows.length;
+    const tr = $('rows').insertRow();
+    for (const value of [row.quality, names[row.scenario], row.median_ms.toFixed(2),
+      row.p95_ms.toFixed(2), row.p99_ms.toFixed(2), row.frames_over_18ms + ' / ' + row.frames,
+      row.median_draw_calls, row.video_mib, row.sparks]) tr.insertCell().textContent = value ?? '—';
+  } else if (message === 'RENDER_BENCHMARK_COMPLETE') {
+    if (interrupted || rows.length !== $('progress').max) return fail('Incomplete or hidden run. Please repeat.');
+    active = false;
+    $('status').textContent = $('quick').checked ? 'Quick check complete' : 'Benchmark complete';
+    $('start').textContent = 'Set up another run';
+    $('start').disabled = $('download').disabled = false;
+  }
+}
+$('start').onclick = async () => {
+  if (report.created) return location.reload();
+  if (document.hidden) return fail('Make the tab visible before starting.');
+  active = true;
+  report.created = new Date().toISOString();
+  for (const id of ['start', 'quick', 'quality', 'muted']) $(id).disabled = true;
+  $('status').textContent = 'Loading game…';
+  $('progress').removeAttribute('value');
+  const args = ['--fixed-fps', '60', '--', '--living-light', '--quality=' + $('quality').value];
+  if ($('quick').checked) args.push('--quick');
+  if ($('muted').checked) args.push('--muted');
+  try {
+    const engine = new Engine({
+      executable: 'index', canvas, canvasResizePolicy: 0, args,
+      onPrint: (...words) => printLine(words.join(' ')),
+      onPrintError: (...words) => {
+        const message = words.join(' ');
+        $('results').textContent += message + '\n';
+        if (/RENDER_FAILED|ERROR:/.test(message)) fail(message);
+      }
+    });
+    await engine.startGame();
+  } catch (error) { fail(String(error)); }
 };
 document.addEventListener('visibilitychange', () => {
-  if (document.querySelector('#start').disabled)
-    output.textContent += 'VISIBILITY_CHANGED ' + document.visibilityState + ' — rerun if hidden during measurement\n';
+  if (active && document.hidden) {
+    interrupted = true;
+    $('warning').textContent = 'Tab hidden during timing. Repeat this run.';
+  }
 });
+$('download').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type: 'application/json'}));
+  link.download = 'light-web-' + report.environment.revision.slice(0, 8) + '-' + $('quality').value + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 </script>
-</html>

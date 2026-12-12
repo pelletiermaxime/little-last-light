@@ -42,7 +42,7 @@ to High and Web to Medium. Low keeps the scenery, a steady glow and the
 brightness marks. Reduce visual effects also skips the defeat animation.
 
 Run the [Living Light checks](../tests/check_living_light.gd) and append
-a high-brightness scenario to the original three workloads with these commands.
+a bright swarm and a lantern damage test to the original three workloads.
 
 ```sh
 godot --headless --script tests/check_living_light.gd
@@ -52,6 +52,52 @@ godot --fixed-fps 60 res://tests/benchmark_rendering.tscn -- --living-light
 The benchmark uses the current graphics preferences. For a comparison, keep
 the same window size, quality and VSync setting on each run. The fixed step
 controls simulation time. The measurements use elapsed wall time.
+
+## M17.1 · Comparing builds
+
+Use the [benchmark runner](../scripts/benchmark.py) to compare any two
+builds. It stages a disposable project, overlays the current benchmark on
+each revision and starts offline with separate preferences and progress.
+The default runs a 1280 × 720 desktop release with VSync off and audio on.
+Use Python 3.12+, Godot 4.7.2 and matching export templates. Run from the
+repository root. Set `GODOT_BIN` if the editor isn't on your PATH.
+
+```sh
+python3 -B scripts/benchmark.py run export/benchmarks/m17.json --ref v0.1.2 --repeat 3
+python3 -B scripts/benchmark.py run export/benchmarks/current.json --repeat 3
+python3 -B scripts/benchmark.py compare export/benchmarks/m17.json export/benchmarks/current.json --html export/benchmarks/comparison.html
+```
+
+Open `export/benchmarks/comparison.html` directly in a browser to switch
+between quality levels and measurements. Omit `--html` for just the table.
+Omit `--ref` to include local edits. Choose different output names to keep
+older results. The default sweeps Low, Medium and High. Use `--quality high`
+for one preset or `--quality reduced` for High with reduced effects. Older
+builds without quality settings run once per pass as `legacy`. Use
+`--muted` on both builds for silent runs. Keep the window visible and
+avoid resizing. Each pass starts a fresh game process.
+
+- Each workload resets seed 472, follows the same path at 60 simulation
+  steps per second, warms up for 120 frames and measures 360. Random pickup
+  offers are disabled. Crowds use the starter plus 24 mixed turrets. The
+  1,000-pursuer case adds the Drencher and Rainkeeper. The bright swarm uses
+  500 pursuers. The final test keeps just the starter and hits the bright
+  lantern once per simulated second.
+- Lower frame times are better. Look at p95 and p99 for slow frames and
+  `>18` for how many exceeded 18 ms. Deltas are current minus baseline.
+  The table shows the median of each metric across passes. JSON keeps
+  individual passes, end-of-sample spark and mist counts, range redraws
+  and available memory counters. Static memory is Godot's tracked
+  allocation counter, GPU memory is an estimate. A dash means unavailable.
+- `--quick` checks wiring with 12 warmup and 30 measured frames. `--cpu`
+  uses the headless editor with no GPU or sound output. Compare full runs
+  of the same type on the same machine. The comparison rejects mismatched
+  settings, different instrumentation and incomplete reports.
+
+For Web, [build and serve the Web benchmark](refactor-performance.md#web-benchmark-setup).
+Choose the quality, click
+**Start benchmark** and keep the tab visible. Use **Save JSON** on each
+build, then compare the two downloaded files with the same `compare` command.
 
 ## M18 · Combat feel
 
