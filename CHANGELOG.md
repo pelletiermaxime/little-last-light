@@ -8,13 +8,21 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Hits briefly light up enemies, and defeated shadows dissolve into wisps of smoke. Look for golden sparks from the brass lamp, mint ripples from Pulse, a blue afterimage from Watchlight, scattering embers from Ember Pot, and violet trails from the Sentinel. Reduced Effects turns off these flourishes.
+- Turret range circles brighten when you boost, place or move a turret. Other circles dim during combat. Pursuers and chargers show health bars only after taking damage.
+- Pulse leaves mint trails on slowed enemies. Stillness sends a frost wave across the arena and encases frozen enemies in blue ice. The lantern, attack warnings and incoming droplets stay visible above effects.
+- The HUD shows how many turrets you’re boosting while the boost is active. Pickup timers sit in the upper right, and the Sentinel keeps its countdown ring.
+- Flare sends a wave of fire to the edge of its reach. Defeated bosses break apart in a flash of light. On High, the forest shudders briefly while the lantern and incoming attacks stay steady.
+- A golden ripple spreads from the lantern at dawn. If the flame goes out, darkness closes in. Reduced Effects skips the animated endings and boss bursts and keeps Flare’s range visible with a simple ring.
+
 ## [0.1.3] - 2026-12-12
 
 ### Changed
 
 - Each turret has a new look and firing animation. The brass lamp kicks back, the Pulse crystal floats inside spinning rings, Watchlight opens its shutters as it charges, Ember Pot flares as it launches a coal, and the winged Sentinel fades as its time runs out. Permanent turrets gain gold trim as you upgrade them.
 - A gold ring marks each boosted turret, even with Reduced Effects on. A brighter link carries sparks from your lantern to each boosted turret.
-- Hits briefly light up enemies, and defeated shadows dissolve into wisps of smoke. Look for golden sparks from the brass lamp, mint ripples from Pulse, a blue afterimage from Watchlight, scattering embers from Ember Pot, and violet trails from the Sentinel. Reduced Effects turns off these flourishes.
 - The Sentinel’s countdown appears once in the HUD. The ring around it still shows how much time remains.
 
 ## [0.1.2] - 2026-12-12

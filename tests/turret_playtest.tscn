@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://tests/turret_playtest.gd" id="2_demo"]
 
 [node name="Main" instance=ExtResource("1_main")]
-save_path = "user://combat-playtest-v1.json"
+save_path = "user://readability-playtest-v1.json"
 
 [node name="TurretPlaytest" type="Node" parent="." index="0"]
 script = ExtResource("2_demo")

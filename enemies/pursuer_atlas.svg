@@ -1,6 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="96" height="80" viewBox="0 0 24 20">
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="128" viewBox="0 0 88 32">
   <circle cx="10" cy="10" r="10" fill="#826caa"/>
   <circle cx="14" cy="13" r="2" fill="#ffe0a3"/>
   <circle cx="14" cy="7" r="2" fill="#ffe0a3"/>
   <rect x="21" y="1" width="2" height="2" fill="#ffffff"/>
+  <!-- Two 32-unit status tiles share the body and health-bar texture. -->
+  <g transform="translate(40 16)" stroke-linejoin="round">
+    <path d="M-13 -6L-5 -14L7 -12L14 -3L10 10L-2 14L-12 7Z" fill="#3261a8" stroke="#142847" stroke-width="2.8"/>
+    <path d="M-13 -6L-5 -14L7 -12L14 -3L10 10L-2 14L-12 7Z" fill="#68caff" fill-opacity=".27" stroke="#aaeaff" stroke-width="1.5"/>
+    <path d="M-13 -6L-5 -14L-7 -7L-11 1Z M-5 -14L7 -12L2 -9L-7 -7Z M7 -12L14 -3L9 -5Z" fill="#d9fbff"/>
+    <path d="M14 -3L10 10L7 6Z M10 10L-2 14L-6 9L7 6Z M-12 7L-13 -6L-8 4Z" fill="#7dd6ff"/>
+    <path d="M-12 7L-2 14L-4 10Z M8 8L14 -3L10 10Z M-8 -11L-5 -14L1 -13Z" fill="#f0ffff"/>
+  </g>
+  <g transform="translate(72 16)" fill="#86ffd2">
+    <path d="M-15 -5Q-10 -14 1 -12Q-7 -11 -10 -6Z M-15 5Q-10 14 1 12Q-7 11 -10 6Z"/>
+    <path d="M-16 0L-9 -2V2Z" opacity=".75"/>
+  </g>
 </svg>

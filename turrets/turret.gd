@@ -4,6 +4,10 @@ extends Node2D
 const IDLE_SEARCH_INTERVAL: float = 0.1
 const BOOST_RADIUS: float = 110.0
 const SHOT_DURATION := 0.12
+# Multipliers on each turret's translucent range color.
+const COMBAT_RANGE_ALPHA := 0.7
+const BOOSTED_RANGE_ALPHA := 1.4
+const RANGE_FADE_RATE := (BOOSTED_RANGE_ALPHA - COMBAT_RANGE_ALPHA) / 0.125
 const ART = preload("res://turrets/turret_art.gd")
 
 var visual: ART
@@ -27,7 +31,15 @@ var turret_type: String = "damage"
 var cooldown: float = 0.0
 var shot_time: float = 0.0
 var shot_endpoint: Vector2 = Vector2.ZERO
-var boosted: bool = false
+var boosted: bool = false:
+	set(value):
+		if value == boosted:
+			return
+		boosted = value
+		if boosted:
+			add_to_group("boosted_turrets")
+		else:
+			remove_from_group("boosted_turrets")
 var range_indicator: Node2D
 var range_color := Color(0.4, 0.8, 1.0, 0.15)
 var range_segments := 64
@@ -36,6 +48,7 @@ var range_preview := false:
 		range_preview = value
 		if is_instance_valid(range_indicator):
 			range_indicator.visible = range_visible()
+			range_indicator.queue_redraw()
 
 
 func _ready() -> void:
@@ -44,6 +57,7 @@ func _ready() -> void:
 	# Animating a tether or attack must not rebuild the static range geometry.
 	range_indicator = Node2D.new()
 	range_indicator.name = "RangeIndicator"
+	range_indicator.z_index = -3
 	range_indicator.show_behind_parent = true
 	range_indicator.draw.connect(_draw_range)
 	add_child(range_indicator)
@@ -65,7 +79,8 @@ func _refresh_visual_options() -> void:
 
 
 func _draw_range() -> void:
-	range_indicator.draw_arc(Vector2.ZERO, attack_range, 0.0, TAU, range_segments, range_color, 1.0, true)
+	var color := Color(range_color, 0.75) if range_preview else range_color
+	range_indicator.draw_arc(Vector2.ZERO, attack_range, 0.0, TAU, range_segments, color, 2.0 if range_preview else 1.0, true)
 
 
 func reset_attack() -> void:
@@ -73,6 +88,7 @@ func reset_attack() -> void:
 	cooldown = 0.0
 	shot_time = 0.0
 	if is_instance_valid(visual):
+		range_indicator.modulate.a = 1.0
 		visual.reset()
 	queue_redraw()
 
@@ -96,6 +112,9 @@ func _advance_cooldown(delta: float) -> float:
 
 func _process(delta: float) -> void:
 	_attack(delta)
+	var alpha := BOOSTED_RANGE_ALPHA if boosted else COMBAT_RANGE_ALPHA
+	if not range_preview and not is_equal_approx(range_indicator.modulate.a, alpha):
+		range_indicator.modulate.a = move_toward(range_indicator.modulate.a, alpha, delta * RANGE_FADE_RATE) if visual.motion else alpha
 	visual.advance(delta)
 
 

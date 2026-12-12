@@ -81,8 +81,10 @@ func _ready() -> void:
 	brightness_indicator = preload("res://ui/brightness_indicator.gd").new()
 	scroll.add_child(brightness_indicator)
 	brightness_indicator.pressed.connect(func(): lantern.set_brightness((lantern.brightness + 1) % 3))
-	for label in [health_text, subheading, earnings, boss_text]:
+	for label in [health_text, boost_text, subheading, earnings, schedule_text, boss_text]:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.add_theme_color_override("font_outline_color", Color("#08112bd9"))
+		label.add_theme_constant_override("outline_size", 3)
 		label.add_theme_color_override("font_shadow_color", Color("#080d13"))
 		label.add_theme_constant_override("shadow_offset_x", 1)
 		label.add_theme_constant_override("shadow_offset_y", 1)
@@ -212,10 +214,10 @@ func _boss_priority(boss: Node) -> int:
 
 
 func refresh() -> void:
-	if is_instance_valid(leaderboard):
-		leaderboard.refresh()
 	var running: bool = lantern.running
 	if not running:
+		if is_instance_valid(leaderboard):
+			leaderboard.refresh()
 		damage_shade.hide()
 	displayed_brightness = lantern.brightness
 	scroll.visible = running
@@ -268,7 +270,10 @@ func refresh() -> void:
 	save_notice.visible = not save_notice.text.is_empty()
 	health_bar.max_value = lantern.max_health
 	health_bar.value = lantern.health
-	boost_text.text = "Nearby turrets: ×%.1f damage & fire rate" % main.proximity_multiplier()
+	var boosted := get_tree().get_node_count_in_group("boosted_turrets")
+	boost_text.visible = running and boosted > 0
+	if boost_text.visible:
+		boost_text.text = "%d boosted · ×%.1f damage & fire rate" % [boosted, main.proximity_multiplier()]
 	var danger: bool = lantern.health <= lantern.max_health * 0.25
 	health_text.text = "%d / %d HP%s" % [int(ceil(lantern.health)), int(lantern.max_health), " · DANGER" if danger else ""]
 	health_bar.modulate = Color("#ff806e") if danger else Color.WHITE

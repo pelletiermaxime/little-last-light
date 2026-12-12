@@ -91,6 +91,16 @@ func check() -> void:
 	settings.close()
 	settings.close()
 	game.start_run()
+	var origin: Vector2 = game.lantern.position
+	game.lantern.position = turret.position + Vector2(140, 0)
+	turret._process(0.0)
+	expect(is_equal_approx(turret.range_indicator.modulate.a, turret.COMBAT_RANGE_ALPHA), "Reduced effects dim combat ranges immediately")
+	game.lantern.position = turret.position
+	turret._process(0.0)
+	expect(is_equal_approx(turret.range_indicator.modulate.a, turret.BOOSTED_RANGE_ALPHA), "Reduced effects brighten boosted ranges immediately")
+	expect(not turret.range_indicator.visible, "Boost still respects hidden range circles")
+	game.lantern.position = origin
+	expect(game.get_node("BuildController").preview.range_indicator.modulate.a == 1.0, "Placement guides retain full opacity")
 	expect(Engine.time_scale == 1, "Assisted play keeps normal game speed")
 	game.lantern.take_damage(8)
 	expect(game.lantern.health == 19, "Contact damage respects 75 percent factor")

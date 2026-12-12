@@ -44,11 +44,13 @@ const $ = id => document.getElementById(id);
 const label = ref => ref.slice(0, 8) + (ref.endsWith('+working-tree') ? ' + local' : '');
 const metrics = {
   median_ms: 'Median · ms', p95_ms: '95th percentile · ms', p99_ms: '99th percentile · ms',
+  activation_ms: 'Pickup frame · ms', max_ms: 'Slowest frame · ms',
   frames_over_18ms: 'Frames over 18 ms', median_draw_calls: 'Draw calls',
   video_mib: 'GPU memory · MiB', static_mib: 'Static memory · MiB'
 };
 const names = {mixed_100:'100 enemies', mixed_500:'500 enemies', mixed_1000_bosses:'1,000 + bosses',
-               high_brightness_500:'500 · bright', lantern_hits:'Lantern hits'};
+               high_brightness_500:'500 · bright', lantern_hits:'Lantern hits',
+               stillness_1000:'1,000 frozen', flare_500:'Flare · 500 kills'};
 $('setup').textContent = [env.frames < 360 ? 'Quick check only' : 'Full run', env.mode, env.window,
   env.gpu || env.cpu, env.frames + ' frames per workload'].join(' · ');
 $('details').textContent = JSON.stringify({baseline:data.before, passes:data.passes, ...env}, null, 2);
@@ -63,7 +65,8 @@ $('after').textContent = data.labels[1] + ' · ' + label(env.revision);
 function draw() {
   const key = $('metric').value;
   const digits = key.endsWith('_ms') ? 3 : key.endsWith('_mib') ? 1 : 0;
-  const rows = data.pairs.filter(pair => pair.quality === $('quality').value);
+  const rows = data.pairs.filter(pair => pair.quality === $('quality').value &&
+    (pair.before[key] != null || pair.after[key] != null));
   const scale = Math.max(0.001, ...rows.flatMap(row => [row.before[key], row.after[key]]));
   $('main').replaceChildren();
   for (const row of rows) {
@@ -88,6 +91,8 @@ function draw() {
     $('main').append(article);
   }
   $('caption').textContent = 'The right column shows the change from the baseline. ' +
+    (key === 'activation_ms' ? 'Pickup frames measure a Stillness refresh or the median of Flare activations. ' : '') +
+    (key === 'max_ms' ? 'The slowest frame can include spawning a new group of enemies. ' : '') +
     (key.endsWith('_ms') ? 'A shorter bar means a faster frame. ' : '') +
     'Each value is the median across passes (' + data.passes.join(' before, ') + ' after).';
 }

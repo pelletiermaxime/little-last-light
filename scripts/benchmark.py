@@ -94,11 +94,15 @@ def summarize(report):
         for key, row in zip(keys, run):
             if row["frames"] != env["frames"] or row["viewport"] != env["viewport"]:
                 raise ValueError("Frame count or viewport changed")
-            buckets[key].append(row)
+            # Summarize each pass first so a run with more activations
+            # doesn't count more heavily. Older reports omit these fields.
+            activations = row.get("activation_ms")
+            buckets[key].append(dict(row, activation_ms=median(activations) if activations else None,
+                                     max_ms=row.get("max_ms")))
     if not keys or not report["runs"]:
         raise ValueError("Empty report")
     fields = ["median_ms", "p95_ms", "p99_ms", "frames_over_18ms",
-              "median_draw_calls", "static_mib", "video_mib"]
+              "median_draw_calls", "static_mib", "video_mib", "activation_ms", "max_ms"]
     return {key: {f: median(r[f] for r in rows) if all(r[f] is not None for r in rows) else None
                   for f in fields} for key, rows in buckets.items()}
 
@@ -170,6 +174,8 @@ def collect(args):
                     "--living-light", "--quality=" + args.quality]
         if args.quick:
             command.append("--quick")
+        if args.combat:
+            command.append("--combat")
         if args.muted:
             command.append("--muted")
         for i in range(args.repeat):
@@ -197,6 +203,7 @@ def main():
     run.add_argument("--repeat", type=int, default=1)
     run.add_argument("--cpu", action="store_true", help="Headless editor, excludes graphics and audio")
     run.add_argument("--muted", action="store_true")
+    run.add_argument("--combat", action="store_true", help="Include Stillness and mass Flare workloads")
     run.add_argument("--quick", action="store_true", help="Smoke test only (12 warmup + 30 samples)")
     compare = actions.add_parser("compare", help="Compare saved native, CPU or Web reports")
     compare.add_argument("before", type=Path)

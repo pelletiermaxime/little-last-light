@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="128" viewBox="0 0 160 32">
+  <!-- Five 32-unit tiles. Positive X points away from the impact. -->
+  <defs>
+    <linearGradient id="fire">
+      <stop stop-color="#d62a14" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#ff771c"/>
+      <stop offset=".84" stop-color="#ffd263"/>
+      <stop offset="1" stop-color="#fffec4"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".6" y2="1">
+      <stop stop-color="#e9ffff"/>
+      <stop offset=".4" stop-color="#87eeff"/>
+      <stop offset="1" stop-color="#3376bc" stop-opacity=".42"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".7" y2="1">
+      <stop stop-color="#95b1e8"/>
+      <stop offset=".14" stop-color="#53487b"/>
+      <stop offset="1" stop-color="#110f2c"/>
+    </linearGradient>
+    <radialGradient id="star">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity=".02"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(16 16)">
+    <path fill="url(#fire)" d="M-16 2Q-7 3 -3 -4L-4 -1Q2 -10 9 -5Q18 -2 13 4Q9 10 0 5L4 4Q-3 2 -8 7L-6 3Z"/>
+    <path fill="#fff7af" d="M-6 2Q5 -2 7 -5L6 -2Q15 -6 14 1Q10 5 5 2Z"/>
+  </g>
+  <g transform="translate(48 16)">
+    <path fill="url(#water)" d="M-15 6Q-5 4 2 -5C10 -13 18 -2 12 4Q8 8 1 6Q-4 4 -15 6"/>
+    <path fill="#f3ffff" d="M1 -1Q5 -9 11 -4Q7 -4 1 -1"/>
+  </g>
+  <g transform="translate(80 16)">
+    <path fill="url(#shell)" stroke="#251e3d" stroke-width="1.5" d="M-13 -2L-4 -10L4 -8L14 2L-5 10L-3 4Z"/>
+    <path fill="#161431" d="M-13 -2L0 -1L14 2L-5 10L-3 4Z"/>
+    <path fill="#b3eeff" d="M-13 -2L-4 -10L4 -8L11 -1L2 -6L-4 -7Z"/>
+  </g>
+  <g transform="translate(112 16)" fill="white">
+    <circle r="16" fill="url(#star)" opacity=".38"/>
+    <path d="M-15 0L-2 -1.5L0 -10L2 -1.5L15 0L2 1.5L0 10L-2 1.5Z"/>
+  </g>
+  <g transform="translate(144 16)" fill="white">
+    <path d="M-16 0Q-4 -2 6 -5L15 0L6 5Q-4 2 -16 0"/>
+    <path d="M-10 5L-2 8L0 6Z M0 -7L4 -10L8 -9Z" opacity=".6"/>
+  </g>
+</svg>

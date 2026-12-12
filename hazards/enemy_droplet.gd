@@ -15,7 +15,7 @@ func _ready() -> void:
 	add_to_group("hazards")
 	get_node("/root/DisplaySettings").changed.connect(queue_redraw)
 	add_to_group("enemy_projectiles")
-	z_index = 3
+	z_index = 4
 	rotation = velocity.angle()
 	queue_redraw()
 
@@ -58,8 +58,8 @@ func _draw() -> void:
 	if not display.reduce_effects:
 		draw_circle(Vector2.ZERO, 10, Color(tint, 0.13))
 		draw_colored_polygon(PackedVector2Array([Vector2(-13, 0), Vector2(-2, -5), Vector2(-2, 5)]), tint)
-	if display.strong_danger_cues:
-		draw_circle(Vector2.ZERO, 8, Color("#080d13"))
+	# Separate the bright core from overlapping ice and attack trails.
+	draw_circle(Vector2.ZERO, 8 if display.strong_danger_cues else 7, Color("#080d13"))
 	draw_circle(Vector2.ZERO, 6.0, tint)
 	draw_circle(Vector2(1, -1), 2.5, Color("#f1fcff"))
 	if display.strong_danger_cues:

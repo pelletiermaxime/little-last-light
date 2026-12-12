@@ -123,6 +123,7 @@ func take_damage(amount: float) -> void:
 
 func _draw() -> void:
 	var pale := Color("#a6ebee")
+	_draw_status(self, 86.0)
 	draw_circle(Vector2.ZERO, 32, Color("#246780"))
 	draw_circle(Vector2(-8, -6), 23, Color("#a6ebee") if hit_flash else Color("#388fa3"))
 	draw_circle(Vector2(-12, -13), 8, pale)

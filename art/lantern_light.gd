@@ -29,11 +29,11 @@ var rays_below := false
 
 
 func _ready() -> void:
-	# Keep the player above turret bodies, but leave the glow underneath them.
-	z_index = 1
+	# Keep the glass above attack warnings, with the halo under the action.
+	z_index = 3
 	for halo in [pool, inner_glow]:
 		halo.texture = GLOW
-		halo.z_index = -1
+		halo.z_index = -3
 		add_child(halo)
 	display.changed.connect(_refresh)
 	reset()

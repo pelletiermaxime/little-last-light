@@ -38,7 +38,7 @@ func check() -> void:
 	enemy.max_health = 50
 	enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	enemy.apply_slow(0.5, 1.0)
-	var tint: Color = enemy.modulate
+	var slow_time: float = enemy.slow_remaining
 	lamp._process(0.0)
 	expect(enemy.hit_flash and enemy.body.self_modulate != Color.WHITE, "Hit lights up the frozen body")
 	expect(fx.bursts.size() == 1 and fx.bursts[0].kind == fx.Kind.GOLD, "Lamp hit creates gold sparks")
@@ -48,7 +48,7 @@ func check() -> void:
 	expect(fx.bursts[0].age == 0 and enemy.hit_flash, "Pause holds sparks and flashes")
 	paused = false
 	fx._process(0.1)
-	expect(not enemy.hit_flash and enemy.modulate == tint, "Flash expires during Stillness and preserves slow tint")
+	expect(not enemy.hit_flash and enemy.body.self_modulate == Color.WHITE and enemy.slow_remaining == slow_time, "Flash expires while disabled without clearing the slow")
 	for kind in ["sniper", "pulse", "ember"]:
 		var tower = game.turret_scene(kind).instantiate()
 		tower.position = lamp.position

@@ -42,6 +42,18 @@ class BenchmarkTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 summarize(dict(report(), runs=[rows]))
 
+    def test_combat_timings_and_legacy_reports(self):
+        sample = report()
+        row = sample["runs"][0][0]
+        self.assertIsNone(summarize(sample)["high", "mixed_100"]["activation_ms"])
+        row.update(scenario="flare_500", activation_ms=[3, 5, 4, 6], max_ms=12)
+        sample["environment"]["scenarios"] = ["flare_500"]
+        sample["runs"].append([dict(row, activation_ms=[1, 9, 10, 12], max_ms=16)])
+        result = summarize(sample)["high", "flare_500"]
+        self.assertEqual(result["activation_ms"], 7)
+        self.assertEqual(result["max_ms"], 14)
+        self.assertEqual(row["activation_ms"], [3, 5, 4, 6])
+
     def test_compare_refuses_different_conditions(self):
         for field, value in [("mode", "cpu"), ("gpu", "other"), ("warmup", 12),
                              ("seed", 1), ("step_hz", 30), ("harness", "other")]:

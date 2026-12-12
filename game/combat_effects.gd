@@ -65,6 +65,9 @@ func on_damage(enemy: Node2D) -> void:
 	if display.reduce_effects:
 		return
 	if enemy.health <= 0:
+		if enemy.is_in_group("bosses"):
+			get_node("../MajorEffects").collapse(enemy)
+			return
 		if deaths < MAX_DEATHS and _add(Kind.SMOKE, enemy.global_position, 0.49):
 			deaths += 1
 		return

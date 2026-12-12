@@ -33,6 +33,7 @@ func _ready() -> void:
 	super._ready()
 	add_to_group("bosses")
 	add_to_group("final_bosses")
+	z_index = 2
 
 
 func _process(delta: float) -> void:

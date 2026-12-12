@@ -258,6 +258,7 @@ func start_run() -> void:
 		return
 	get_node("/root/GameAudio").play(&"confirm")
 	_clear_enemies()
+	$MajorEffects.reset()
 	pickups.reset()
 	# Snapshot the defense budget before the run. Unspent savings do not help survival.
 	run_energy_invested = defense_investment()
@@ -277,6 +278,9 @@ func start_run() -> void:
 	autosave_elapsed = 0.0
 	phase = Phase.RUNNING
 	lantern.running = true
+	# Retire the placement cursor and controls once when leaving preparation.
+	$BuildController.queue_redraw()
+	$BuildController._update_interface()
 	_set_turrets_active(true)
 	lantern._update_status()
 
@@ -324,6 +328,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	banked_energy += lantern.energy
 	lantern.energy = 0.0
 	_clear_enemies()
+	$MajorEffects.finish(victory, voluntary, lantern.global_position)
 	_set_turrets_active(false)
 	lantern._update_status()
 	save_progress()
@@ -335,6 +340,7 @@ func continue_to_preparation() -> void:
 		return
 	get_node("/root/GameAudio").play(&"confirm")
 	phase = Phase.PREPARATION
+	$MajorEffects.reset()
 	lantern.get_node("Light").reset()
 	$ResultsScreen.hide_results()
 	$PreparationUI.open_view(0)

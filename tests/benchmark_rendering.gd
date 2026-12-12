@@ -12,6 +12,10 @@ const LIGHT := [
 	{"name": "high_brightness_500", "enemies": 500, "bosses": false},
 	{"name": "lantern_hits", "enemies": 0, "bosses": false},
 ]
+const COMBAT := [
+	{"name": "stillness_1000", "enemies": 1000, "bosses": false},
+	{"name": "flare_500", "enemies": 500, "bosses": false},
+]
 var warmup := 120
 var frames := 360
 var range_redraws := 0
@@ -77,6 +81,8 @@ func _benchmark() -> void:
 	var scenarios := MIXED.duplicate()
 	if "--living-light" in args:
 		scenarios.append_array(LIGHT)
+	if "--combat" in args:
+		scenarios.append_array(COMBAT)
 	await get_tree().process_frame
 	var window_size := get_window().size
 	get_window().size_changed.connect(func():
@@ -110,8 +116,15 @@ func _benchmark() -> void:
 			if resized:
 				_fail("Window resized during measurement")
 				return
-			if result.enemies != scenario.enemies or result.bosses != (2 if scenario.bosses else 0):
+			# A quick check ends in the empty interval before the first refill.
+			var expected: int = scenario.enemies
+			if scenario.name == "flare_500" and (frames - 1) % 90 < 60:
+				expected = 0
+			if result.enemies != expected or result.bosses != (2 if scenario.bosses else 0):
 				_fail("Unexpected population " + JSON.stringify(result))
+				return
+			if scenario.name == "flare_500" and result.flare_kills != scenario.enemies * result.activation_ms.size():
+				_fail("Flare did not clear every group " + JSON.stringify(result))
 				return
 			result.quality = quality
 			print("RENDER_BENCHMARK " + JSON.stringify(result))
@@ -184,6 +197,33 @@ func _setup(scenario: Dictionary) -> void:
 	if scenario.bosses:
 		encounters._spawn_boss()
 		encounters.update_rainkeeper_encounter()
+	if scenario.name in ["stillness_1000", "flare_500"]:
+		scene.pickups.next_spawn = INF
+		scene.pickups.set_process(true)
+		if scenario.name == "stillness_1000":
+			_collect(scene.pickups.Kind.STILLNESS)
+		else:
+			# Isolate the cost of a mass kill from wave creation and targeting.
+			scene._set_turrets_active(false)
+			_prepare_flare(get_tree().get_nodes_in_group("enemies"))
+
+
+func _prepare_flare(enemies: Array) -> void:
+	var i := 0
+	for enemy in enemies:
+		enemy.position = scene.get_arena_rect().get_center() + Vector2.from_angle(i * 2.39996) * (60 + i % 170)
+		enemy.speed = 0
+		enemy.max_health = 1.0
+		enemy.health = 1.0
+		enemy.queue_redraw()
+		i += 1
+
+
+func _collect(kind: int) -> void:
+	scene.pickups.kind = kind
+	scene.pickups.active = true
+	scene.pickups.pickup_position = scene.get_arena_rect().get_center()
+	scene.pickups._collect()
 
 
 func _measure(scenario: Dictionary) -> Dictionary:
@@ -197,11 +237,30 @@ func _measure(scenario: Dictionary) -> Dictionary:
 	var samples: Array[float] = []
 	var draw_calls: Array[float] = []
 	var over_budget := 0
+	var activation_ms: Array[float] = []
+	var flare_kills := 0
 	for frame in frames:
 		var started := Time.get_ticks_usec()
 		_move_lantern(frame + warmup, hits)
+		var activation := false
+		if scenario.name == "stillness_1000" and frame == 150:
+			_collect(scene.pickups.Kind.STILLNESS)
+			activation = true
+		elif scenario.name == "flare_500":
+			if frame % 90 == 0:
+				flare_kills += get_tree().get_node_count_in_group("enemies")
+				_collect(scene.pickups.Kind.FLARE)
+				activation = true
+			elif frame % 90 == 60:
+				for i in scenario.enemies:
+					scene.encounters._spawn_enemy()
+				_prepare_flare(get_tree().get_nodes_in_group("enemies"))
 		await get_tree().process_frame
 		var frame_ms := (Time.get_ticks_usec() - started) / 1000.0
+		if activation:
+			activation_ms.append(frame_ms)
+			if scenario.name == "flare_500":
+				flare_kills -= get_tree().get_node_count_in_group("enemies")
 		samples.append(frame_ms)
 		draw_calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		if frame_ms > 18.0:
@@ -216,6 +275,9 @@ func _measure(scenario: Dictionary) -> Dictionary:
 	var mid := frames >> 1
 	return {
 		"scenario": scenario.name,
+		"activation_ms": activation_ms,
+		"flare_kills": flare_kills,
+		"max_ms": samples.back(),
 		"median_ms": snappedf(samples[mid], 0.001),
 		"p95_ms": snappedf(samples[int(frames * 0.95)], 0.001),
 		"p99_ms": snappedf(samples[int(frames * 0.99)], 0.001),

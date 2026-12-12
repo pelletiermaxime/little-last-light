@@ -67,10 +67,14 @@ live in `display-settings.cfg`, survive progress reset, and never mark play assi
   same. Cues use light/dark contrast and shapes in addition to existing colors.
 - Reduce visual effects stops lantern pulsing and hit flashes, reduces its glow,
   hides turret shot flashes, expanding pulse rings and decorative boost links,
-  removes projectile trails/halos, and skips the victory color wash. Turret bodies,
-  boost-colored cores, projectile cores and enemy warnings remain visible.
+  removes projectile trails/halos, and skips the forest shake, boss bursts
+  and animated endings. Turret bodies, boost rings, projectile cores and enemy
+  warnings remain visible. Stillness keeps the ice on each frozen enemy and
+  skips the expanding wave. Flare marks its reach with a simple ring.
 - Show turret range circles controls the large range guides on placed turrets.
-  Placement/movement previews retain their circle so positioning remains clear.
+  In combat, the circles dim to 70% of their usual opacity and brighten to
+  140% while boosted. Placement and movement previews keep a
+  brighter circle even when the setting is off.
   This is independent of Reduce visual effects; neither changes turret mechanics.
 
 `tests/check_accessibility.gd` checks damage sources, invincibility,

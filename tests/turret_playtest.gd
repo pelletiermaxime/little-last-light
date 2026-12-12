@@ -1,6 +1,6 @@
 extends Node
 ## Extra child in the offline test scene. Leave the normal main scene intact.
-const WAVE_TIMES := [0.0, 4.0, 8.0, 12.0, 16.0]
+const WAVE_TIMES := [0.0, 3.5, 6.0, 12.0, 16.0]
 var wave := 0
 @onready var game := get_parent()
 
@@ -17,7 +17,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	get_window().title = "Little Last Light · M18.2 combat playtest"
+	get_window().title = "Little Last Light · M18.3 readability playtest"
 	if not FileAccess.file_exists(game.save_path):
 		game.ready.connect(_prepare, CONNECT_ONE_SHOT)
 
@@ -47,20 +47,27 @@ func _process(_delta: float) -> void:
 	if wave >= WAVE_TIMES.size() or game.lantern.elapsed < WAVE_TIMES[wave]:
 		return
 	var center: Vector2 = game.get_arena_rect().get_center()
+	# Pause a real charger warning and let the third wave arrive during Stillness.
 	if wave == 0:
-		var pickups: Node2D = game.pickups
-		pickups.kind = pickups.Kind.SENTINEL
-		pickups.pickup_position = center + Vector2(0, 140)
-		pickups.active = true
-		pickups._collect()
-	# Mix instant kills and surviving hits. Keep the extra waves in the demo.
-	var count := 10 if wave == 0 else 6
+		game.pickups.next_spawn = 18.0
+		var charger := game.encounters.CHARGER_SCENE.instantiate() as Node2D
+		charger.target = game.lantern
+		charger.max_health = 12
+		charger.position = center + Vector2(372, -60)
+		game.add_child(charger)
+	var count := 12 if wave == 0 else 6
 	for i in count:
 		var pursuer := game.encounters.ENEMY_SCENE.instantiate() as Node2D
 		var angle := i * TAU / count + wave * 0.62
 		pursuer.position = center + Vector2.from_angle(angle) * minf(240, center.y - 16)
 		pursuer.target = game.lantern
-		pursuer.max_health = [1.0, 3.0, 1.0, 2.0][(i + wave) % 4]
-		pursuer.speed = 58.0
+		pursuer.max_health = [2.0, 3.0, 1.0, 4.0][(i + wave) % 4]
+		pursuer.speed = 42.0
 		game.add_child(pursuer)
+	if wave == 1 or wave == 3:
+		var pickups: Node2D = game.pickups
+		pickups.kind = pickups.Kind.STILLNESS if wave == 1 else pickups.Kind.SENTINEL
+		pickups.pickup_position = game.lantern.position if wave == 1 else center + Vector2(0, 140)
+		pickups.active = true
+		pickups._collect()
 	wave += 1

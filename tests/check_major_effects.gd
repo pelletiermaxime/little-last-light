@@ -1,0 +1,137 @@
+extends SceneTree
+
+var failures := 0
+var game: Node2D
+var fx: Node2D
+
+
+func _initialize() -> void:
+	call_deferred("check")
+
+
+func expect(ok: bool, message: String) -> void:
+	if not ok:
+		failures += 1
+		printerr("FAIL: " + message)
+
+
+func flare() -> void:
+	var pickup: Node2D = game.pickups
+	pickup.active = true
+	pickup.kind = pickup.Kind.FLARE
+	pickup.pickup_position = game.lantern.position
+	pickup._collect()
+
+
+func start() -> void:
+	game.start_run()
+	game._set_turrets_active(false)
+
+
+func check() -> void:
+	ProjectSettings.set_setting("leaderboard/api_url", "")
+	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
+	root.get_node("GameAudio").muted = true
+	var display := root.get_node("DisplaySettings")
+	display.quality = display.Quality.HIGH
+	display.reduce_effects = false
+	game = load("res://main.tscn").instantiate()
+	game.save_path = "user://major-test-%d.json" % OS.get_process_id()
+	root.add_child(game)
+	current_scene = game
+	game.set_process(false)
+	game.lantern.set_process(false)
+	game.lantern.set_physics_process(false)
+	start()
+	fx = game.get_node("MajorEffects")
+	var combat := game.get_node("CombatEffects")
+	var results := game.get_node("ResultsScreen")
+	var center: Vector2 = game.lantern.global_position
+	for i in 501:
+		var target := game.encounters.ENEMY_SCENE.instantiate() as Node2D
+		target.position = center + Vector2.RIGHT * (240 if i < 500 else 241)
+		target.speed = 0.0
+		game.add_child(target)
+	flare()
+	var killed := 0
+	for enemy in get_nodes_in_group("enemies"):
+		if enemy.is_queued_for_deletion():
+			killed += 1
+		else:
+			expect(enemy.position.x == center.x + 241 and enemy.health == 1, "Outside edge stays untouched")
+	expect(killed == 500 and combat.deaths == combat.MAX_DEATHS, "500 instant kills share one capped smoke budget")
+	expect(fx.flare_radius == 240 and fx.flare_origin == center, "Wave matches gameplay radius and origin")
+	fx._process(0.02)
+	var shift: Vector2 = fx.forest.position
+	expect(shift.length() > 0 and shift.length() <= 1.5 and game.lantern.global_position == center, "Only scenery moves")
+	paused = true
+	var left: float = fx.flare_left
+	await process_frame
+	await process_frame
+	expect(fx.flare_left == left and fx.forest.position == shift, "Pause holds wave and scenery")
+	paused = false
+	display.quality = display.Quality.MEDIUM
+	display.changed.emit()
+	expect(fx.forest.position == Vector2.ZERO and fx.flare_left > 0, "Medium keeps wave and stops movement")
+	fx._process(1.0)
+	expect(not fx.is_processing(), "No idle processing")
+	game.encounters._spawn_boss()
+	var drencher = get_first_node_in_group("bosses")
+	drencher.take_damage(2000)
+	expect(fx.collapses.size() == 1 and not fx.collapses[0].final, "Water boss leaves a separate splash")
+	for i in 8:
+		fx.collapse(drencher)
+	expect(fx.collapses.size() == 3, "Concurrent collapses are bounded")
+	await process_frame
+	await process_frame
+	expect(not is_instance_valid(drencher) and not fx.collapses.is_empty(), "Animation outlives the boss")
+	display.reduce_effects = true
+	display.changed.emit()
+	flare()
+	expect(fx.collapses.is_empty() and fx.kick_left == 0 and fx.flare_left > 0, "Reduced Effects leaves the Flare outline")
+	game.lantern.take_damage(10000)
+	expect(not fx.is_processing() and results.overlay.modulate.a == 1, "Reduced defeat is immediate")
+	game.continue_to_preparation()
+	display.reduce_effects = false
+	display.quality = display.Quality.LOW
+	display.changed.emit()
+	start()
+	flare()
+	expect(fx.kick_left == 0 and fx.flare_left > 0, "Low avoids scenery motion")
+	game.end_run(false, true)
+	expect(fx.dawn and not fx.sky.visible, "Low uses a simple dawn ring")
+	game.continue_to_preparation()
+	display.quality = display.Quality.HIGH
+	display.changed.emit()
+	start()
+	game.lantern.elapsed = game.night_duration()
+	game.encounters.update_final_encounter()
+	var snuffer = get_first_node_in_group("final_bosses")
+	snuffer._process(snuffer.arrival_remaining)
+	snuffer.global_position = center + Vector2.UP * 120
+	snuffer.health = 1.0
+	flare()
+	expect(game.last_run.victory and results.continue_button.has_focus(), "Killing Flare immediately completes the run")
+	expect(fx.dawn and fx.sky.visible and fx.collapses.size() == 1 and fx.collapses[0].final, "Final collapse survives run cleanup")
+	expect(game.pickups.notice_remaining == 0 and fx.flare_left == 0, "No stray pickup notice or wave")
+	fx._process(0.19)
+	expect(fx.forest.position.length() <= 2, "Boss motion stays within two pixels")
+	game.continue_to_preparation()
+	expect(not fx.is_processing() and not fx.sky.visible and fx.forest.position == Vector2.ZERO, "Quick Continue clears all effects")
+	expect(results.overlay.modulate.a == 1 and results.overlay.color == results.normal_overlay_color, "Overlay restored")
+	start()
+	game.lantern.take_damage(10000)
+	expect(not fx.dawn and fx.sky.visible and fx.wick == center, "Darkness closes around the lantern")
+	fx._process(2.0)
+	expect(not fx.is_processing() and not fx.sky.visible, "Defeat retires its shader")
+	game.continue_to_preparation()
+	start()
+	game.end_run(true)
+	expect(not fx.is_processing() and not fx.sky.visible, "Voluntary ending skips the sequence")
+	var achievements_path: String = game.achievements.path
+	var path: String = game.save_path
+	game.free()
+	DirAccess.remove_absolute(achievements_path)
+	DirAccess.remove_absolute(path)
+	print("Major effect checks: %d failures" % failures)
+	quit(1 if failures else 0)

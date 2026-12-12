@@ -24,6 +24,7 @@ func _create_body() -> void:
 func _ready() -> void:
 	super._ready()
 	add_to_group("chargers")
+	z_index = 2
 
 
 func _process(delta: float) -> void:
@@ -107,10 +108,15 @@ func _draw() -> void:
 	elif state == State.RECOVERY:
 		color = Color("#846951")
 	# A pointed diamond is distinct from the round purple basic enemies.
+	_draw_status(self, 39.0)
 	if hit_flash:
 		color = Color("#fffad8")
+	elif frozen:
+		color = Color("#a9e4ff")
+	elif slow_remaining > 0.0:
+		color = Color("#8cebc0")
 	draw_colored_polygon(PackedVector2Array([forward * 15.0, side * 11.0, -forward * 12.0, -side * 11.0]), color)
 	draw_circle(forward * 5.0, 3.0, Color("#362939"))
-	if max_health > 1.0:
+	if health_bar_visible():
 		draw_rect(Rect2(-12, -26, 24, 3), Color("#35414e"))
 		draw_rect(Rect2(-12, -26, 24 * health / max_health, 3), Color("#ffcf7a"))

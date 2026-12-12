@@ -20,6 +20,7 @@ func _ready() -> void:
 	slow_susceptibility = 0.5
 	super._ready()
 	add_to_group("bosses")
+	z_index = 1
 	trail = TRAIL_SCRIPT.new()
 	trail.target = target
 	add_child(trail)

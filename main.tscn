@@ -19,12 +19,16 @@
 [ext_resource type="AudioStream" path="res://audio/night-wind.ogg" id="17_wind"]
 [ext_resource type="AudioStream" path="res://audio/wick.ogg" id="18_fire"]
 [ext_resource type="Script" path="res://game/combat_effects.gd" id="19_combat"]
+[ext_resource type="Script" path="res://game/major_effects.gd" id="20_major"]
 
 [node name="Main" type="Node2D" unique_id=49982640]
 script = ExtResource("1_h2yge")
 
 [node name="Clearing" type="Node2D" parent="."]
 script = ExtResource("14_forest")
+
+[node name="MajorEffects" type="Node2D" parent="."]
+script = ExtResource("20_major")
 
 [node name="CombatEffects" type="Node2D" parent="."]
 script = ExtResource("19_combat")

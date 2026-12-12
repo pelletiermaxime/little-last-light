@@ -89,6 +89,14 @@ avoid resizing. Each pass starts a fresh game process.
   individual passes, end-of-sample spark and mist counts, range redraws
   and available memory counters. Static memory is Godot's tracked
   allocation counter, GPU memory is an estimate. A dash means unavailable.
+- Add `--combat` on both builds to measure Stillness on 1,000 pursuers and
+  Flare on 500. Stillness refreshes during a full run. Flare clears a fresh
+  stationary crowd every 90 frames with targeting disabled. **Pickup frame**
+  compares the Stillness refresh and the median frame time for Flare activations.
+  **Slowest frame** includes spawning a new crowd. The JSON records
+  collection frames in `activation_ms`, total kills in `flare_kills` and
+  the slowest frame in `max_ms`.
+  Select **Stillness and Flare** for the same tests on Web.
 - `--quick` checks wiring with 12 warmup and 30 measured frames. `--cpu`
   uses the headless editor with no GPU or sound output. Compare full runs
   of the same type on the same machine. The comparison rejects mismatched

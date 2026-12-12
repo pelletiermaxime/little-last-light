@@ -49,6 +49,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px }
     <div class="row">
       <label><input id="quick" type="checkbox"> Quick check</label>
       <label><input id="muted" type="checkbox"> Mute</label>
+      <label><input id="combat" type="checkbox"> Stillness and Flare</label>
     </div>
     <p id="length"></p>
     <button id="start">Start benchmark</button>
@@ -74,7 +75,8 @@ const $ = id => document.getElementById(id);
 const canvas = $('canvas');
 const names = {
   mixed_100: '100 enemies', mixed_500: '500 enemies', mixed_1000_bosses: '1,000 + bosses',
-  high_brightness_500: '500 · bright', lantern_hits: 'Lantern hits'
+  high_brightness_500: '500 · bright', lantern_hits: 'Lantern hits',
+  stillness_1000: '1,000 frozen', flare_500: 'Flare · 500 kills'
 };
 const rows = [];
 const report = {runs: [rows]};
@@ -109,7 +111,7 @@ function printLine(message) {
     const quality = $('quality').value;
     const expected = quality === 'all' ? 'low,medium,high' : quality;
     if (env.step_hz !== 60 || env.frames !== ($('quick').checked ? 30 : 360) ||
-        env.scenarios.length !== 5 || env.muted !== $('muted').checked ||
+        env.scenarios.length !== ($('combat').checked ? 7 : 5) || env.muted !== $('muted').checked ||
         !['legacy', expected].includes(env.qualities.join(','))) fail('Unexpected simulation or workload settings.');
   } else if (message.startsWith('RENDER_START ')) {
     const [, quality, scenario] = message.split(' ');
@@ -135,11 +137,12 @@ $('start').onclick = async () => {
   if (document.hidden) return fail('Make the tab visible before starting.');
   active = true;
   report.created = new Date().toISOString();
-  for (const id of ['start', 'quick', 'quality', 'muted']) $(id).disabled = true;
+  for (const id of ['start', 'quick', 'quality', 'muted', 'combat']) $(id).disabled = true;
   $('status').textContent = 'Loading game…';
   $('progress').removeAttribute('value');
   const args = ['--fixed-fps', '60', '--', '--living-light', '--quality=' + $('quality').value];
   if ($('quick').checked) args.push('--quick');
+  if ($('combat').checked) args.push('--combat');
   if ($('muted').checked) args.push('--muted');
   try {
     const engine = new Engine({

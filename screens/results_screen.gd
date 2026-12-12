@@ -80,9 +80,11 @@ func show_results() -> void:
 		if is_instance_valid(dawn_tween):
 			dawn_tween.kill()
 		if not get_node("/root/DisplaySettings").reduce_effects:
-			overlay.color = Color(0.75, 0.53, 0.30, 0.22)
-			dawn_tween = create_tween()
-			dawn_tween.tween_property(overlay, "color", normal_overlay_color, 2.0)
+			overlay.color = Color(0.75, 0.53, 0.30, 0.12)
+			overlay.modulate.a = 0.0
+			dawn_tween = create_tween().set_parallel()
+			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 0.68).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			dawn_tween.tween_property(overlay, "color", normal_overlay_color, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if main.last_run.get("assisted", false):
 		best.text = "Assisted run · no records or leaderboard submission\n%d energy available" % int(main.banked_energy)
 	hud.leaderboard.reparent(content)
@@ -95,7 +97,7 @@ func show_results() -> void:
 	if main.lantern.health <= 0 and not get_node("/root/DisplaySettings").reduce_effects:
 		overlay.modulate.a = 0.0
 		defeat_tween = create_tween()
-		defeat_tween.tween_property(overlay, "modulate:a", 1.0, main.lantern.get_node("Light").OUT_TIME).set_trans(Tween.TRANS_CUBIC)
+		defeat_tween.tween_property(overlay, "modulate:a", 1.0, main.lantern.get_node("Light").OUT_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	continue_button.grab_focus()
 
 

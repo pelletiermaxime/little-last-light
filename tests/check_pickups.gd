@@ -1,6 +1,7 @@
 extends SceneTree
 
 var failures := 0
+var freeze_redraws := 0
 var path := "/tmp/lll-pickups-%d.json" % OS.get_process_id()
 
 func _initialize() -> void:
@@ -104,20 +105,38 @@ func check() -> void:
 	pickups.sentinel.set_process(false)
 	# Stillness stops real processing, including a locked charger warning.
 	scene._clear_enemies()
+	# Isolate the frost canvas from the regularly animated pickup offer.
+	pickups.next_spawn = INF
+	var display = root.get_node("DisplaySettings")
+	display.reduce_effects = false
+	display.changed.emit()
 	scene.encounters._spawn_charger()
 	var charger = get_nodes_in_group("chargers")[0]
 	charger.state = charger.State.WARNING
 	charger.state_remaining = 0.4
 	charger.position = scene.lantern.position + Vector2(80, 0)
+	expect(not charger.health_bar_visible(), "Hide a full-health charger bar")
+	charger.apply_slow(0.6, 1.5)
 	pickups.kind = pickups.Kind.STILLNESS
 	pickups.active = true
 	pickups._collect()
 	var frozen_position: Vector2 = charger.position
+	expect(charger.frozen and pickups.frost_wave.visible, "Stillness shows ice immediately and starts one wave")
+	var droplet = preload("res://hazards/enemy_droplet.gd").new()
+	droplet.target = scene.lantern
+	droplet.position = charger.position
+	droplet.velocity = Vector2(60, 0)
+	scene.add_child(droplet)
+	expect(pickups.frost_wave.z_index < charger.z_index and charger.z_index < scene.lantern.get_node("Light").z_index, "Wave stays below warnings and lantern")
 	for frame in range(5):
 		await process_frame
 	expect(charger.position == frozen_position and charger.state_remaining == 0.4, "Stillness stops charger movement and attack clock")
+	expect(droplet.position.x > frozen_position.x and droplet.z_index > charger.z_index, "An overlapping projectile stays visible and moves during Stillness")
+	droplet.retire()
 	scene.encounters._spawn_enemy()
 	var newcomer = get_nodes_in_group("enemies")[-1]
+	expect(newcomer.frozen and newcomer.process_mode == Node.PROCESS_MODE_DISABLED, "Freeze an arrival before its first frame")
+	expect(not newcomer.health_bar_visible(), "Full-health pursuers have no bar")
 	newcomer.position = scene.lantern.position
 	pickups._process(0.1)
 	var health_before: float = scene.lantern.health
@@ -125,14 +144,35 @@ func check() -> void:
 		await process_frame
 	expect(newcomer.process_mode == Node.PROCESS_MODE_DISABLED and scene.lantern.health == health_before, "New arrivals join freeze and deal no contact damage")
 	charger.take_damage(1.0)
+	expect(charger.health_bar_visible() and charger.frozen, "Damaged charger keeps its ice and shows its health")
+	newcomer.max_health = 5.0
+	newcomer.health = 5.0
+	newcomer.take_damage(1.0)
+	expect(newcomer.health_bar_visible() and newcomer.frozen, "Damaged pursuer shows health while frozen")
+	pickups._process(0.7)
+	expect(not pickups.frost_wave.visible and pickups.timers.visible and pickups.timers.text.contains("Stillness"), "Wave ends before countdown and ice")
+	await process_frame
+	await process_frame
+	newcomer.body.draw.connect(func(): freeze_redraws += 1)
+	pickups.draw.connect(func(): freeze_redraws += 1)
+	for i in 5:
+		pickups._process(0.01)
+		await process_frame
+	expect(freeze_redraws == 0, "Steady Stillness reuses cached bodies without redrawing the pickup layer")
 	expect(charger.health < charger.max_health, "Frozen enemies can still take turret damage")
 	pickups._process(4.0)
 	expect(charger.process_mode == Node.PROCESS_MODE_DISABLED, "Stillness stays active beyond four seconds")
 	pickups._process(1.0)
 	expect(charger.process_mode == Node.PROCESS_MODE_INHERIT and newcomer.process_mode == Node.PROCESS_MODE_INHERIT, "Expiration restores enemy processing")
+	expect(not charger.frozen and not newcomer.frozen and charger.slow_remaining == 1.5, "Thaw reveals the previous unexpired slow")
+	display.reduce_effects = true
+	display.changed.emit()
 	pickups.active = true
 	pickups.kind = pickups.Kind.STILLNESS
 	pickups._collect()
+	expect(newcomer.frozen and not pickups.frost_wave.visible, "Reduced effects keep ice but suppress the wave")
+	display.reduce_effects = false
+	display.changed.emit()
 	charger.queue_free()
 	await process_frame
 	pickups._process(0.1)
@@ -184,7 +224,8 @@ func check() -> void:
 	paused = true
 	scene.end_run(true)
 	expect(not is_instance_valid(pickups.sentinel) and pickups.stillness_remaining == 0 and pickups.frozen_enemies.is_empty(), "End Run removes Sentinel and clears freeze ownership")
-	expect(not paused and not pickups.active and pickups.kindling_remaining == 0 and pickups.burst_remaining == 0 and not pickups.status.visible, "Paused End Run clears all pickup state and visuals")
+	expect(not pickups.timers.visible and not pickups.frost_wave.visible, "End Run clears pickup timers and frost wave")
+	expect(not paused and not pickups.active and pickups.kindling_remaining == 0 and scene.get_node("MajorEffects").flare_left == 0 and not pickups.status.visible, "Paused End Run clears all pickup state and visuals")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	expect(not saved.has("pickups") and not saved.has("kindling_remaining"), "Temporary effects stay out of saves")
 	scene.continue_to_preparation()

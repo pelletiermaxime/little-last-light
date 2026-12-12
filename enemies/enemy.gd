@@ -8,6 +8,8 @@ const PURSUER_ATLAS: Texture2D = preload("res://enemies/pursuer_atlas.svg")
 const BODY_REGION := Rect2(0, 0, 80, 80)
 # Sample inside the white swatch to avoid texture filtering at its edges.
 const BAR_REGION := Rect2(86, 6, 4, 4)
+const ICE_REGION := Rect2(96, 0, 128, 128)
+const MINT_REGION := Rect2(224, 0, 128, 128)
 
 @export var contact_distance: float = CONTACT_DISTANCE
 @export var speed: float = 85.0
@@ -30,6 +32,11 @@ var heading: Vector2 = Vector2.ZERO:
 			body.rotation = value.angle() if not value.is_zero_approx() else -PI / 2.0
 var body: Node2D
 var hit_flash := false
+var frozen := false:
+	set(value):
+		if frozen != value:
+			frozen = value
+			_refresh_status()
 
 
 func _ready() -> void:
@@ -58,9 +65,11 @@ func apply_slow(factor: float, duration: float) -> void:
 	var effective := lerpf(1.0, clampf(factor, 0.0, 1.0), slow_susceptibility)
 	if effective >= 1.0:
 		return
+	var was_slowed := slow_remaining > 0.0
 	slow_factor = minf(slow_factor, effective)
 	slow_remaining = maxf(slow_remaining, duration)
-	modulate = Color("#a0f4d4")
+	if not was_slowed and not frozen:
+		_refresh_status()
 
 
 func _consume_slow(delta: float) -> float:
@@ -70,7 +79,7 @@ func _consume_slow(delta: float) -> float:
 	slow_remaining = maxf(0.0, slow_remaining - delta)
 	if slow_remaining <= 0.0 and slow_factor != 1.0:
 		slow_factor = 1.0
-		modulate = Color.WHITE
+		_refresh_status()
 	return movement_time * assist_movement_factor
 
 
@@ -95,7 +104,11 @@ func _move(delta: float, movement_factor: float) -> void:
 	var max_turn := maxf(0.0, turn_speed) * delta
 	heading = heading.rotated(clampf(heading.angle_to(desired), -max_turn, max_turn)).normalized()
 	var movement := heading * speed * movement_factor * assist_movement_factor * delta
-	var fraction := _first_contact_fraction(movement)
+	# Only the front of a swarm can reach the contact circle this step.
+	# Keep the swept test for close approaches and long frames.
+	var fraction := 1.0
+	if distance <= contact_distance + movement.length() + CONTACT_TOLERANCE:
+		fraction = _first_contact_fraction(movement)
 	global_position += movement * fraction
 	# Only the part of the frame spent touching the lantern deals damage.
 	# A curved approach may miss it entirely, even when it is very close.
@@ -107,12 +120,42 @@ func _create_body() -> void:
 	# Rotate the cached body while the health bar stays upright.
 	body = Node2D.new()
 	body.rotation = heading.angle() if not heading.is_zero_approx() else -PI / 2.0
-	body.draw.connect(_draw_body)
+	body.draw.connect(_draw_cached_body)
 	add_child(body)
+	_refresh_status()
+
+
+func _refresh_status() -> void:
+	# Only status transitions change the cached sprite. Hit flashes still
+	# use self_modulate and never affect the warning lines or health bar.
+	if body:
+		body.queue_redraw()
+	else:
+		queue_redraw()
+
+
+func _draw_status(canvas: Node2D, size: float) -> void:
+	if frozen or slow_remaining > 0.0:
+		var rect := Rect2(Vector2.ONE * (-size * 0.5), Vector2.ONE * size)
+		canvas.draw_texture_rect_region(PURSUER_ATLAS, rect, ICE_REGION if frozen else MINT_REGION, Color(1, 1, 1, 0.76))
+
+
+func _draw_cached_body() -> void:
+	_draw_status(body, 90.0 if is_in_group("bosses") else 32.0)
+	_draw_body()
+
+
+func health_bar_visible() -> bool:
+	return health > 0.0 and health < max_health
 
 
 func _draw_body() -> void:
-	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-10, -10, 20, 20), BODY_REGION)
+	var tint := Color.WHITE
+	if frozen:
+		tint = Color(0.52, 1.18, 1.20)
+	elif slow_remaining > 0.0:
+		tint = Color(0.54, 1.67, 0.92)
+	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-10, -10, 20, 20), BODY_REGION, tint)
 
 
 func _first_contact_fraction(movement: Vector2) -> float:
@@ -134,6 +177,7 @@ func take_damage(amount: float) -> void:
 		effects.on_damage(self)
 	if health <= 0.0:
 		queue_free()
+		return
 	queue_redraw()
 
 
@@ -149,6 +193,6 @@ func set_hit_flash(active: bool) -> void:
 func _draw() -> void:
 	# Health bars remain upright, and only change when taking damage.
 	# Using the body's atlas also lets the renderer batch adjacent enemies.
-	if max_health > 1.0:
+	if health_bar_visible():
 		draw_texture_rect_region(PURSUER_ATLAS, Rect2(-12, -18, 24, 3), BAR_REGION, Color("#35414e"))
 		draw_texture_rect_region(PURSUER_ATLAS, Rect2(-12, -18, 24 * health / max_health, 3), BAR_REGION, Color("#efb17b"))

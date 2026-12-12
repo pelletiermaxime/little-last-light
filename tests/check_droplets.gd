@@ -34,6 +34,9 @@ func check() -> void:
 	boss._process(0.02)
 	assert(get_nodes_in_group("enemy_projectiles").size() == 5)
 	var first = get_nodes_in_group("enemy_projectiles")[2]
+	var light = scene.lantern.get_node("Light")
+	assert(first.z_index > light.z_index and light.z_index > boss.z_index, "Droplets and lantern stay above boss warnings")
+	assert(first.z_index > scene.pickups.z_index and first.z_index > scene.get_node("CombatEffects").z_index, "Pickup and combat effects cannot cover droplets")
 	assert(is_equal_approx(get_nodes_in_group("enemy_projectiles")[0].velocity.angle(), -0.28))
 	assert(is_equal_approx(get_nodes_in_group("enemy_projectiles")[4].velocity.angle(), 0.28), "Five-shot fan retains the original angular spacing")
 	var original_velocity: Vector2 = first.velocity

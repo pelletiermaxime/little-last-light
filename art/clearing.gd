@@ -48,4 +48,5 @@ func _draw() -> void:
 	if size.y > size.x:
 		draw_set_transform(Vector2(size.x, 0), PI / 2)
 		size = Vector2(size.y, size.x)
-	draw_texture_rect(FOREST, Rect2(Vector2.ZERO, size), false, Color(0.81, 0.86, 0.92))
+	# Cover the edges during the two-pixel impact kick.
+	draw_texture_rect(FOREST, Rect2(Vector2.ZERO, size).grow(3), false, Color(0.81, 0.86, 0.92))
