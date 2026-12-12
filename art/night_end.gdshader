@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://art/output_color.gdshaderinc"
 
 // Full arena coordinates stay in game pixels, including on scaled windows.
 uniform vec2 origin;
@@ -26,13 +27,14 @@ void fragment() {
 		vec3 sky = mix(vec3(0.90, 0.34, 0.19), vec3(1.0, 0.82, 0.47), horizon);
 		float haze = lit * (0.23 + horizon * 0.27 + shafts * 0.13);
 		float edge = rim * 0.9 + echo * 0.38 + glow * 0.42;
-		COLOR = vec4(mix(sky, vec3(1.0, 0.97, 0.72), clamp(edge, 0.0, 1.0)),
+		vec3 sunrise = output_color(mix(sky, vec3(1.0, 0.97, 0.72), clamp(edge, 0.0, 1.0)));
+		COLOR = vec4(sunrise * (1.0 + max(hdr_peak - 1.0, 0.0) * rim * 0.35),
 			clamp(haze + edge, 0.0, 1.0) * (1.0 - smoothstep(0.67, 1.0, t)));
 	} else {
 		// Darkness reaches the wick as the lantern sputters out.
 		float front = 1.08 * pow(1.0 - t, 3.0);
 		float cover = smoothstep(front - 0.025, front + 0.22, r + 0.26 * t * t);
 		float warmth = (1.0 - smoothstep(0.0, 0.12, r)) * (1.0 - t);
-		COLOR = vec4(mix(vec3(0.012, 0.011, 0.041), vec3(0.49, 0.16, 0.06), warmth), cover * 0.94);
+		COLOR = vec4(output_color(mix(vec3(0.012, 0.011, 0.041), vec3(0.49, 0.16, 0.06), warmth)), cover * 0.94);
 	}
 }

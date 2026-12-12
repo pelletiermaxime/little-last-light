@@ -24,6 +24,7 @@ const UPGRADE_BASE_COSTS: Dictionary = {"damage": 120.0, "fire_rate": 100.0, "he
 var profile_path := "user://progress-v1.json"
 @export var save_path: String = ""
 @onready var lantern: Node2D = $Lantern
+@onready var clearing := $Clearing
 
 var encounters := ENCOUNTER_DIRECTOR.new()
 var achievements := preload("res://game/achievement_tracker.gd").new()
@@ -339,6 +340,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	var audio := get_node("/root/GameAudio")
 	audio.stop_combat()
 	if victory:
+		clearing.show_dawn()
 		audio.play(&"collapse")
 		audio.play(&"dawn")
 	elif not voluntary:
@@ -356,6 +358,7 @@ func continue_to_preparation() -> void:
 	get_node("/root/GameAudio").play(&"confirm")
 	phase = Phase.PREPARATION
 	$MajorEffects.reset()
+	clearing.reset()
 	lantern.get_node("Light").reset()
 	$ResultsScreen.hide_results()
 	$PreparationUI.open_view(0)
@@ -405,6 +408,7 @@ func _process(delta: float) -> void:
 	if autosave_elapsed >= 5.0:
 		autosave_elapsed = 0.0
 		save_progress()
+	clearing.set_night(encounter_time())
 	encounters.update(delta)
 
 

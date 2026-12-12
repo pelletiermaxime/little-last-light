@@ -31,6 +31,9 @@ var rays_below := false
 func _ready() -> void:
 	# Keep the glass above attack warnings, with the halo under the action.
 	z_index = 3
+	var highlights := ShaderMaterial.new()
+	highlights.shader = preload("res://art/highlights.gdshader")
+	material = highlights
 	for halo in [pool, inner_glow]:
 		halo.texture = GLOW
 		halo.z_index = -3

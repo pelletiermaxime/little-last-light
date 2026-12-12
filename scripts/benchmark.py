@@ -65,6 +65,9 @@ def staged_project(ref):
         # Autoloads read their preferences before the benchmark scene starts.
         text = text.replace('config/name="Little Last Light"', 'config/name="Little Last Light Benchmark"')
         settings.write_text(text + f'\n[benchmark]\nrevision="{revision}"\nharness="{harness.hexdigest()}"\n')
+        # Only this disposable export boots a scene under tests/.
+        presets = project / "export_presets.cfg"
+        presets.write_text(presets.read_text().replace('exclude_filter="tests/*"', 'exclude_filter=""'))
         run_checked([GODOT, "--headless", "--path", str(project), "--editor", "--import"])
         yield project
 

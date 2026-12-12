@@ -91,6 +91,8 @@ The updater uses the public GitHub release API and downloads the archive for the
 
 Linux, Windows, and Web presets are included in `export_presets.cfg`. Install matching Godot 4.7.2 export templates and create the `export` folder before exporting through Project → Export. Generated builds and Godot caches are excluded from Git.
 
+Game exports exclude the scenes and scripts under `tests/`. The accompanying source archive keeps them. The benchmark runner enables them in its temporary project.
+
 ### M16: survive until dawn
 
 The Snuffer arrives at **15:00** while ordinary enemies keep spawning. Dodge its

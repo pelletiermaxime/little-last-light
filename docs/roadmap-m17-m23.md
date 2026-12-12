@@ -173,6 +173,11 @@ and victory cues. Leave a continuous score out of this milestone.
 | 15:00 | Snuffer, violet darkness and mounting tension |
 | Victory | Sunlight breaks through the canopy, birds return |
 
+Preview the lighting offline with `godot --path . res://tests/night_playtest.tscn`.
+The preview runs from dusk to dawn in 35 seconds. Press 1–6 to hold a stage,
+D to replay the sunrise with its musical cue, T to pause or resume the timeline,
+H to hide the controls and Escape to exit.
+
 Test transitions, pause and replay with surviving earlier bosses. Never obscure
 telegraphs or hide a hazard in darkness.
 

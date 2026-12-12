@@ -79,12 +79,16 @@ func show_results() -> void:
 		best.text = "%sFastest clear: %s · %d energy available" % ["New clear record!\n" if main.last_run.new_best else "", hud.format_time(main.version_clears.get(main.game_version, 0.0)), int(main.banked_energy)]
 		if is_instance_valid(dawn_tween):
 			dawn_tween.kill()
+		# The opaque card carries the text. Leave the sunrise visible around it.
+		var panel: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
+		panel.bg_color.a = 1.0
+		panel.border_color = Color("#c19259")
+		card.add_theme_stylebox_override("panel", panel)
+		overlay.color = Color.TRANSPARENT
 		if not get_node("/root/DisplaySettings").reduce_effects:
-			overlay.color = Color(0.75, 0.53, 0.30, 0.12)
 			overlay.modulate.a = 0.0
-			dawn_tween = create_tween().set_parallel()
-			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 0.68).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-			dawn_tween.tween_property(overlay, "color", normal_overlay_color, 1.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			dawn_tween = create_tween()
+			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	if main.last_run.get("assisted", false):
 		best.text = "Assisted run · no records or leaderboard submission\n%d energy available" % int(main.banked_energy)
 	hud.leaderboard.reparent(content)
@@ -108,6 +112,7 @@ func hide_results() -> void:
 	if is_instance_valid(dawn_tween):
 		dawn_tween.kill()
 	overlay.color = normal_overlay_color
+	card.remove_theme_stylebox_override("panel")
 	var hud = main.get_node("GameHUD")
 	hud.leaderboard.reparent(main.get_node("PreparationUI").records_host)
 	hud.scroll.show()

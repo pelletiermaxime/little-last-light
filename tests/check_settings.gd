@@ -33,6 +33,13 @@ func check() -> void:
 	audio.load_settings()
 	var display = root.get_node("DisplaySettings")
 	display.settings_path = "/tmp/lll-settings-%d.cfg" % OS.get_process_id()
+	display.load_settings()
+	expect(display.hdr_preferred, "New profiles prefer HDR on capable screens")
+	display.hdr_preferred = false
+	display.save_settings()
+	display.hdr_preferred = true
+	display.load_settings()
+	expect(not display.hdr_preferred, "An explicit HDR Off choice survives restart")
 	display.windowed_size = Vector2i.ZERO
 	expect(display.fitted_window_size(Vector2i(2560, 1440)) == Vector2i(2176, 1224), "Default window uses 85 percent of usable screen")
 	display.windowed_size = Vector2i(1500, 900)
@@ -46,6 +53,7 @@ func check() -> void:
 	legacy.set_value("display", "windowed_size", Vector2i(1280, 720))
 	legacy.save(display.settings_path)
 	display.load_settings()
+	expect(display.hdr_preferred, "Profiles created before HDR support default to On when available")
 	expect(display.windowed_size == Vector2i.ZERO, "Old fixed default migrates to adaptive sizing")
 	display.windowed_size = Vector2i(1280, 720)
 	display.save_settings()
@@ -108,6 +116,11 @@ func check() -> void:
 	var pause = scene.get_node("PauseScreen")
 	prep.settings_button.pressed.emit()
 	expect(settings.is_open() and not paused, "Settings opens from preparation")
+	var hdr: Button = settings.menu.hdr_button
+	if not display.hdr_available:
+		expect(hdr.disabled and hdr.text == "HDR: Off", "Unavailable HDR shows a disabled Off control")
+		hdr.pressed.emit()
+		expect(display.hdr_preferred and not display.hdr_enabled, "An SDR screen cannot overwrite the HDR preference")
 	var back: Button = settings.menu.get_node("BackButton")
 	for page in ["mix", "visual", "assistance", "reset"]:
 		match page:
@@ -126,7 +139,7 @@ func check() -> void:
 		for frame in range(6):
 			await process_frame
 		expect(back.get_global_rect().size.y >= 48 and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(back.get_global_rect()), "Back stays visible and thumb-sized")
-		for button in [settings.volume_button, settings.mute_button, settings.mix_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button]:
+		for button in [settings.volume_button, settings.mute_button, settings.mix_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, hdr, settings.assistance_button, settings.visual_button]:
 			expect(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(button.get_global_rect()), "Settings buttons fit small viewports")
 		settings.mix_button.pressed.emit()
 		for frame in range(4):

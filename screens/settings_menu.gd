@@ -9,12 +9,15 @@ var touch_layout := false
 @onready var display_mode_button: Button = $Center/Panel/Padding/Content/DisplayModeButton
 @onready var fps_button: Button = $Center/Panel/Padding/Content/FPSButton
 @onready var vsync_button: Button = $Center/Panel/Padding/Content/VSyncButton
+@onready var hdr_button: Button = $Center/Panel/Padding/Content/HDRButton
 
 func _ready() -> void:
 	if OS.has_feature("web"):
 		$Center/Panel/Padding/Content/DisplayNote.text = "Display mode and VSync follow your browser. FPS is also limited by your display's refresh rate."
 	GameAudio.settings_changed.connect(_refresh_audio_labels)
 	DisplaySettings.changed.connect(_refresh_display_labels)
+	DisplaySettings.hdr_changed.connect(_refresh_display_labels)
+	hdr_button.pressed.connect(DisplaySettings.toggle_hdr)
 	resized.connect(_fit_content)
 	$Center/Panel.minimum_size_changed.connect(_fit_content.call_deferred)
 	refresh()
@@ -23,6 +26,7 @@ func _ready() -> void:
 		volume_button.grab_focus()
 
 func refresh() -> void:
+	DisplaySettings.refresh_hdr()
 	_refresh_audio_labels()
 	_refresh_display_labels()
 	_fit_content.call_deferred()
@@ -91,6 +95,10 @@ func _refresh_display_labels() -> void:
 	var desktop := DisplaySettings.desktop_controls()
 	display_mode_button.disabled = not desktop
 	vsync_button.disabled = not desktop
+	hdr_button.text = "HDR: On" if DisplaySettings.hdr_enabled else "HDR: Off"
+	hdr_button.disabled = not DisplaySettings.hdr_available
+	if hdr_button.disabled and hdr_button.has_focus():
+		fps_button.grab_focus()
 	display_mode_button.text = "Display mode: %s" % DisplaySettings.display_mode if desktop else "Display mode: Browser controlled"
 	vsync_button.text = ("VSync: On" if DisplaySettings.vsync else "VSync: Off") if desktop else "VSync: Browser controlled"
 	var limit := DisplaySettings.fps_limit

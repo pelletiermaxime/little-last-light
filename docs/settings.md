@@ -20,6 +20,10 @@ to the menu that opened it; leaving Settings never resumes a paused run.
 - FPS limit: 60, 100, or Unlimited (`Engine.max_fps = 0`).
 - VSync: on/off. The display refresh rate and system compositor can impose
   additional limits regardless of the requested FPS setting.
+- HDR starts on when the current display and operating system support HDR
+  output. Turning it off saves that preference. On an unsupported display
+  the button shows Off and is disabled. Moving back restores your choice.
+  Web and X11 use SDR.
 
 Display preferences are in `user://display-settings.cfg`. Web builds offer
 audio and FPS controls; display mode and VSync are labeled browser-controlled

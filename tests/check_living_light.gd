@@ -33,6 +33,20 @@ func check() -> void:
 	var lantern = scene.lantern
 	var light = lantern.get_node("Light")
 	var mist = scene.get_node("Clearing")
+	var original_peak: float = display.hdr_peak
+	display.hdr_peak = 0.0
+	mist.set_stage(1.0)
+	var sdr_fog: Color = mist.banks[0].modulate
+	display.hdr_peak = 1.2
+	display.hdr_changed.emit()
+	expect(mist.banks[0].modulate.a < sdr_fog.a, "HDR softens mist even when the stage is still")
+	mist.set_stage(5.0)
+	expect(mist.banks[0].modulate.a > mist.MIST[5].a * 0.5, "Dawn retains more mist over bright ground")
+	display.hdr_peak = 0.0
+	display.hdr_changed.emit()
+	expect(mist.banks[0].modulate.is_equal_approx(mist.MIST[5]), "Switching HDR off restores the original mist")
+	display.hdr_peak = original_peak
+	mist.reset()
 	var ambience = lantern.get_node("Ambience")
 	var shade = scene.get_node("GameHUD").damage_shade
 	var can_play := AudioServer.get_driver_name() != "Dummy"
@@ -153,6 +167,33 @@ func check() -> void:
 	scene.end_run(true)
 	expect(not light.extinguished and not ambience.fire.playing, "Voluntary exit stops fire without death")
 	expect(not ambience.is_physics_processing() and ambience.flutter_left == 0.0 and ambience.crackle_left == 0.0, "End of run resets wick sounds")
+	scene.continue_to_preparation()
+	expect(mist.stage == 0.0 and mist.insects.visible, "Preparation returns to dusk")
+	for short_night in [false, true]:
+		scene.assists.short_night = short_night
+		scene.start_run()
+		var times := [0.0, 150.0, 300.0, 600.0, 900.0, 925.0]
+		for i in times.size():
+			lantern.elapsed = times[i] * scene.night_scale()
+			scene._process(0.0)
+			expect(mist.stage == mini(i, 4), "Forest follows encounter clock at %s" % times[i])
+			expect(mist.insects.visible == (i < 3), "Fireflies fade out by the Rainkeeper")
+		if short_night:
+			display.set_visual_option("reduce_effects", true)
+		scene.end_run(false, true)
+		var results = scene.get_node("ResultsScreen")
+		expect(results.overlay.color.a == 0.0 and results.card.get_theme_stylebox("panel").bg_color.a == 1.0, "Only the card covers the sunrise")
+		if short_night:
+			expect(mist.stage == 5.0 and not mist.is_processing() and not mist.pollen.visible, "Reduced victory shows a still dawn")
+		else:
+			mist.sunrise.custom_step(0.8)
+			expect(mist.stage > 4.0 and mist.stage < 5.0, "Dawn fades in after victory")
+			mist.sunrise.custom_step(mist.SUNRISE_SECONDS)
+			expect(mist.stage == 5.0 and mist.pollen.visible, "Pollen rises in full sunlight")
+		scene.continue_to_preparation()
+		await process_frame
+		expect(mist.stage == 0.0 and not mist.sunrise and not mist.pollen.visible, "Continue clears the sunrise")
+		expect(not results.card.has_theme_stylebox_override("panel"), "Victory card styling resets")
 	var achievements_path: String = scene.achievements.path
 	scene.free()
 	for file in [path + ".cfg", path + "-audio.cfg", path + ".json", achievements_path]:
