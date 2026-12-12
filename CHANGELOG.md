@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-12
+
 ### Added
 
 - Carry a flickering brass lantern through a moonlit forest, with drifting mist, trailing embers, wind and crackling fire. The glass and rim show where you can be hit. Taking damage lights up the glass and screen edges, and the flame sputters at low health before going dark on defeat.
