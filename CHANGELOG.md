@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- The lantern’s wick crackles occasionally at Low brightness and more often as you turn it up. It flutters when you start moving or turn sharply and sputters at 25% health or less.
+
 ## [0.1.4] - 2026-12-12
 
 ### Changed

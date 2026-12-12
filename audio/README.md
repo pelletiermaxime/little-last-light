@@ -32,8 +32,11 @@ appears. It does not loop and follows the same volume, mute, pause, and combat-s
 
 ## Run ambience
 
-The lantern owns two additional loops, wind through leaves and a crackling
-wick. They follow the scene pause state and the same volume and mute controls.
-Only the fire level and pitch change with brightness. Both loops stop on
-returning to results. Run `node scripts/render-ambience.mjs` with FFmpeg
-installed to regenerate the original synthesized OGG assets.
+The wind plays continuously during a run. The wick uses a separate texture
+loop. Only brief crackles get through at Low brightness. Medium and High
+add a faint flame underneath and shorten the gaps. Starting to move and
+sharp turns create a brief flutter. At 25% health or less the wick sputters
+as the flame catches again.
+Both loops follow pause, volume and mute controls and stop at results.
+Run `node scripts/render-ambience.mjs --wick-only` with FFmpeg installed
+to regenerate just the wick. Omit `--wick-only` to render both loops.

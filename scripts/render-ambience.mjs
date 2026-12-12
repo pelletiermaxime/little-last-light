@@ -9,7 +9,8 @@ function noise() {
   return seed / 2147483648 - 1
 }
 
-function render(name, seconds, sample) {
+function render(name, seconds, sample, peakLevel = 0.84) {
+  if (process.argv.includes('--wick-only') && name !== 'wick') return
   const length = seconds * rate
   const samples = new Float32Array(length)
   let peak = 0
@@ -21,7 +22,7 @@ function render(name, seconds, sample) {
     samples[j] += value * (i < length ? Math.sin(angle) : Math.cos(angle))
     peak = Math.max(peak, Math.abs(samples[j]))
   }
-  for (let i = 0; i < length; i++) samples[i] *= 0.84 / peak
+  for (let i = 0; i < length; i++) samples[i] *= peakLevel / peak
   const encoder = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(rate),
     '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4', 'audio/' + name + '.ogg'],
     { stdio: ['pipe', 'ignore', 'inherit'] })
@@ -39,18 +40,29 @@ render('night-wind', 23, t => {
   return gust * (air - rumble + 0.13 * rustle) + 0.45 * rumble
 })
 
-// Low flame flutter, a bed of fine crackles and occasional resonant wood pops.
-let flame = 0, crackle = 0, decay = 0, phase = 0, step = 0, hiss = 0
-render('wick', 13, t => {
-  const flutter = 0.65 + 0.2 * Math.sin(5.7 * t) + 0.15 * Math.sin(13.1 * t)
-  flame += 0.027 * (noise() - flame)
-  hiss += 0.36 * (noise() - hiss)
-  if (noise() > 1 - 28 * flutter / rate) {
-    crackle = 0.1 + 0.8 * noise() ** 4
-    decay = Math.exp(-(130 + 100 * noise()) / rate)
-    step = (1200 + 980 * noise()) * 2 * Math.PI / rate
+// Render dense, irregular groups of tiny dry fractures. The game lets only
+// short portions through, so each flutter catches a different set of sparks.
+seed = 18406
+let heat = 0, core = 0, bass = 0, grit = 0, dull = 0
+let burst = 0, spark = 0, decay = 0, next = 0
+render('wick', 19, () => {
+  // Short bursts of low, soft combustion give the sparks some body.
+  heat += 0.16 * (noise() - heat)
+  core += 0.16 * (heat - core)
+  bass += 0.042 * (core - bass)
+  if (--next <= 0) {
+    burst = 0.7 + 0.3 * noise()
+    next = Math.round(rate * (0.078 + 0.052 * noise()))
   }
-  crackle *= decay
-  phase += step
-  return flutter * (flame + 0.07 * hiss) + crackle * (0.55 * Math.sin(phase) + 0.45 * noise())
-})
+  burst *= 0.9989
+
+  // Use a fresh grain of filtered noise for each snap. No pitched tails.
+  grit += 0.65 * (noise() - grit)
+  dull += 0.32 * (grit - dull)
+  if (noise() > 1 - (32 + 180 * burst) / rate) {
+    spark = 0.55 + 0.38 * noise()
+    decay = Math.exp(-1 / (rate * (0.002 + 0.0013 * noise())))
+  }
+  spark *= decay
+  return (core - bass) * (0.055 + 0.94 * burst) + (grit - dull) * spark
+}, 0.72)

@@ -60,6 +60,40 @@ func check() -> void:
 	var medium: float = ambience.fire.volume_db
 	lantern.set_brightness(2)
 	expect(low < medium and medium < ambience.fire.volume_db and ambience.wind.volume_db == wind, "Brightness raises only fire")
+	var health: float = lantern.health
+	var elapsed: float = lantern.elapsed
+	var position: Vector2 = lantern.position
+	var high_wait: float = ambience.next_crackle
+	lantern.set_brightness(1)
+	var medium_wait: float = ambience.next_crackle
+	lantern.set_brightness(0)
+	expect(high_wait < medium_wait and medium_wait < ambience.next_crackle, "Brighter wicks crackle more often")
+	expect(ambience.fire.volume_linear == 0.0, "Only wind between Low crackles")
+	ambience._physics_process(ambience.next_crackle + 0.01)
+	expect(ambience.fire.volume_linear > 0.0 and ambience.next_crackle >= 2.0, "A short crackle followed by a long gap")
+	ambience._physics_process(0.25)
+	expect(ambience.fire.volume_linear == 0.0, "Low crackle fades to silence")
+	lantern.position.x += lantern.move_speed * 0.1
+	ambience._physics_process(0.1)
+	expect(ambience.fire.volume_linear > 0.0, "Starting to move flutters the wick")
+	for i in 5:
+		lantern.position.x += lantern.move_speed * 0.1
+		ambience._physics_process(0.1)
+	expect(ambience.fire.volume_linear == 0.0, "Steady movement lets the flame settle")
+	lantern.position.x -= lantern.move_speed * 0.1
+	ambience._physics_process(0.1)
+	expect(ambience.fire.volume_linear > 0.0, "Turning sharply catches another draft")
+	lantern.health = lantern.max_health * 0.25
+	lantern.elapsed = PI / 24.0
+	ambience._physics_process(0.4)
+	expect(ambience.fire.volume_linear == 0.0, "Critical dip goes quiet")
+	lantern.elapsed = PI / 12.0
+	ambience._physics_process(0.1)
+	expect(ambience.fire.volume_linear > 0.0 and ambience.wind.volume_db == wind, "Wick sputters as flame recovers, wind stays steady")
+	lantern.position = position
+	lantern.elapsed = elapsed
+	lantern.health = health
+	lantern.set_brightness(2)
 	for i in 50:
 		lantern.position.x += 1
 		light._process(0.07)
@@ -78,6 +112,7 @@ func check() -> void:
 	expect(remaining == lantern.hit_remaining, "Pause freezes the damage cue")
 	audio.set_muted(true)
 	expect(not ambience.wind.playing and not ambience.fire.playing, "Mute stops both loops")
+	expect(not ambience.is_physics_processing(), "Mute stops wick modulation")
 	audio.set_muted(false)
 	if can_play:
 		expect(ambience.wind.stream_paused and ambience.fire.stream_paused, "Unmuting during pause stays quiet")
@@ -117,6 +152,7 @@ func check() -> void:
 	expect(light.strength == 1 and light.sparks.is_empty() and not light.extinguished, "Early Continue relights without old effects")
 	scene.end_run(true)
 	expect(not light.extinguished and not ambience.fire.playing, "Voluntary exit stops fire without death")
+	expect(not ambience.is_physics_processing() and ambience.flutter_left == 0.0 and ambience.crackle_left == 0.0, "End of run resets wick sounds")
 	var achievements_path: String = scene.achievements.path
 	scene.free()
 	for file in [path + ".cfg", path + "-audio.cfg", path + ".json", achievements_path]:
