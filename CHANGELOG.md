@@ -14,10 +14,11 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Listen for a Charger's aim locking and the Rainkeeper marking a strike. Nearby combat sounds soften briefly so warnings stand out.
 - Each boss has its own arrival theme. A chime rings when a boss falls, the wind takes over when the lantern goes out, and a melody welcomes the dawn.
 - In Settings → Sound mix, adjust effects, music, ambience and interface sounds separately, even while paused.
-- Windows Setup installs Little Last Light for your account, keeps the launcher and game updated, and lets you manage Start menu and desktop shortcuts. Uninstalling from Installed apps keeps your saves. The portable ZIP is still available.
+- Windows Setup opens the launcher and waits for you to choose Play. The launcher keeps itself and the game updated and lets you manage Start menu and desktop shortcuts. Uninstalling from Installed apps keeps your saves. The portable ZIP is still available.
 
 ### Changed
 
+- The launcher’s fireflies now stay animated. The animation toggle has been removed from Settings.
 - The lantern crackles about 20% less often at full brightness.
 - The Rainkeeper’s fight now shows just the boss name and health bar.
 - Patch updates now keep your energy, turrets, upgrades, personal bests and pending scores. Switching back to an earlier patch in the same series uses that progress too.

@@ -6,7 +6,6 @@ const GOLD := Color("#f7c573")
 var title := FontVariation.new()
 var small := FontVariation.new()
 var time := 0.0
-var motion := true
 
 
 func _ready() -> void:
@@ -20,9 +19,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if motion:
-		time += delta
-		queue_redraw()
+	time += delta
+	queue_redraw()
 
 
 func _diamond(p: Vector2, r: float, color: Color) -> void:

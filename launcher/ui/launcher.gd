@@ -40,7 +40,7 @@ var current_notes := ""
 var poll_time := 0.0
 var boot := true
 var quick_left := 0.0
-var install_play := false
+var from_setup := false
 var shortcuts := ""
 var shortcut_buttons: Array[Button] = []
 
@@ -53,18 +53,17 @@ func _ready() -> void:
 		get_window().size = Vector2i(Vector2(1130,692)*minf(screen.size.x/1170.0,screen.size.y/750.0))
 		get_window().move_to_center()
 	settings.load(CONFIG)
-	forest.motion = _pref("motion", true)
 	add_child(forest)
 	var dev := _bin().path_join("development.txt")
 	if FileAccess.file_exists(dev):
 		dev_path = FileAccess.get_file_as_string(dev).strip_edges()
 	_make_controls()
 	var args := OS.get_cmdline_user_args()
-	install_play = args.has("--install-play")
-	if install_play:
+	from_setup = args.has("--from-setup")
+	if from_setup:
 		auto.button_pressed = args.has("--auto=1")
 		_save("auto",auto.button_pressed)
-	_start("check","auto" if auto.button_pressed and not install_play and not args.has("--updated") else "-")
+	_start("check","auto" if auto.button_pressed and not from_setup and not args.has("--updated") else "-")
 
 
 func _bin() -> String:
@@ -169,8 +168,6 @@ func _switch(parent: Node, title: String, key: String, y: int, default_on: bool)
 			_sync_shortcuts(key+("-on" if value else "-off"),b,value)
 			return
 		_save(key,value)
-		if key == "motion":
-			forest.motion = value
 	)
 	return b
 
@@ -223,17 +220,16 @@ func _make_controls() -> void:
 	if OS.has_feature("windows") and FileAccess.file_exists(_bin().path_join("Shortcuts.exe")):
 		shortcuts = _bin().path_join("Shortcuts.exe")
 		auto.tooltip_text = "Keep the launcher and game updated when you open Little Last Light"
-		shortcut_buttons.append(_switch(options,"Start menu shortcut","menu",510,false))
-		shortcut_buttons.append(_switch(options,"Desktop shortcut","desktop",557,false))
+		shortcut_buttons.append(_switch(options,"Start menu shortcut","menu",478,false))
+		shortcut_buttons.append(_switch(options,"Desktop shortcut","desktop",525,false))
 	_switch(options,"Quick play","quick",105,false)
 	_label(options,"Start the game automatically after a short countdown.",Rect2(678,147,425,28),14,DIM)
-	_switch(options,"Animated fireflies","motion",192,true)
-	_label(options,"Installation",Rect2(678,273,400,36),21,PALE)
-	rollback = _button(options,"No earlier version",Rect2(678,327,413,46),_rollback)
-	_label(options,"Switching versions pauses automatic updates.\nYour game saves stay in their original folder.",Rect2(678,385,420,58),14,DIM)
-	_button(options,"Open install folder",Rect2(678,465,413,44),func(): OS.shell_open(OS.get_user_data_dir()))
+	_label(options,"Installation",Rect2(678,213,400,36),21,PALE)
+	rollback = _button(options,"No earlier version",Rect2(678,267,413,46),_rollback)
+	_label(options,"Switching versions pauses automatic updates.\nYour game saves stay in their original folder.",Rect2(678,325,420,58),14,DIM)
+	_button(options,"Open install folder",Rect2(678,405,413,44),func(): OS.shell_open(OS.get_user_data_dir()))
 	if not dev_path.is_empty() and shortcuts.is_empty():
-		_button(options,"Launch development build",Rect2(678,523,413,44),_development)
+		_button(options,"Launch development build",Rect2(678,463,413,44),_development)
 	_button(options,"Back to release notes",Rect2(678,620,413,44),_toggle_options)
 	play = _button(self,"Checking…",Rect2(160,557,320,61),_primary,true)
 	play.draw.connect(_decorate_play)
@@ -366,17 +362,13 @@ func _process(delta: float) -> void:
 		auto.button_pressed = false
 		latest = {}
 		_toggle_options()
-	elif action=="check" and _available() and (auto.button_pressed or (install_play and installed.is_empty())):
+	elif action=="check" and _available() and (auto.button_pressed or (from_setup and installed.is_empty())):
 		_start("install",latest.Tag)
 		return
-	elif install_play and not installed.is_empty():
-		install_play = false
-		_launch()
-		return
-	elif boot and not installed.is_empty() and _pref("quick",false) and not _available():
+	elif boot and not from_setup and not installed.is_empty() and _pref("quick",false) and not _available():
 		quick_left = 3.0
 	boot = false
-	install_play = false
+	from_setup = false
 	_render()
 
 

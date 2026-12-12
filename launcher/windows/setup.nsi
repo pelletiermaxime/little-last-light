@@ -11,7 +11,7 @@ ManifestDPIAware true
 Name "${APP}"
 Caption "${APP} Setup"
 BrandingText "Little Last Light  ·  ${VERSION}"
-InstallButtonText "Install && Play"
+InstallButtonText "Install"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
 OutFile "${SETUP}"
@@ -62,9 +62,9 @@ Function TogglePortable
   EnableWindow $deskLink $0
   GetDlgItem $1 $HWNDPARENT 1
   ${If} $0 == 1
-    SendMessage $1 ${WM_SETTEXT} 0 "STR:Install && Play"
+    SendMessage $1 ${WM_SETTEXT} 0 "STR:Install"
   ${Else}
-    SendMessage $1 ${WM_SETTEXT} 0 "STR:Extract && Play"
+    SendMessage $1 ${WM_SETTEXT} 0 "STR:Extract"
   ${EndIf}
 FunctionEnd
 
@@ -75,7 +75,7 @@ Function Welcome
   Pop $0
   CreateFont $1 "Segoe UI" 12 600
   SendMessage $0 ${WM_SETFONT} $1 1
-  ${NSD_CreateLabel} 0 19u 100% 24u "Install for this Windows account. The launcher will download the game on first play. You'll need an internet connection."
+  ${NSD_CreateLabel} 0 19u 100% 24u "Setup opens the launcher and downloads the game if needed. Choose Play when you're ready."
   Pop $0
   ${NSD_CreateCheckbox} 6u 43u 96% 12u "Add Little Last Light to the Start menu"
   Pop $menu
@@ -223,7 +223,7 @@ Section
     ${EndIf}
   ${EndIf}
   IfSilent +2
-    Exec '"$INSTDIR\${APP}.exe" -- --install-play --auto=$auto'
+    Exec '"$INSTDIR\${APP}.exe" -- --from-setup --auto=$auto'
 SectionEnd
 
 Section Uninstall
