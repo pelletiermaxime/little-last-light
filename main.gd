@@ -343,7 +343,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	if victory:
 		clearing.show_dawn()
 		audio.play(&"collapse")
-		audio.play(&"dawn")
+		audio.play_dawn()
 	elif not voluntary:
 		audio.play(&"extinguish")
 	_set_turrets_active(false)

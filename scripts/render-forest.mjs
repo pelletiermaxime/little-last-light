@@ -14,21 +14,26 @@ function range(lo, hi) { return lo + (hi - lo) * (noise() + 1) / 2 }
 
 mkdirSync('audio/forest', { recursive: true })
 function render(name, seconds, id, make) {
+  if (process.argv.includes('--morning-only') && name !== 'morning') return
   seed = id
   samples = new Float32Array(rate * seconds)
-  make()
+  const channels = make() ?? [samples]
   // Diffuse, quiet returns from the far tree line. Fade the last reflection.
   let peak = 0
-  for (let i = 0; i < samples.length; i++) {
-    const tap = n => i >= n ? samples[i - n] : 0
-    samples[i] += 0.14 * tap(1459) - 0.11 * tap(2441) + 0.075 * tap(4153) + 0.05 * tap(6599)
-    samples[i] *= Math.min(1, (samples.length - i - 1) / (rate * 0.16))
-    peak = Math.max(peak, Math.abs(samples[i]))
+  const out = new Float32Array(samples.length * channels.length)
+  for (const [channel, data] of channels.entries()) {
+    for (let i = 0; i < data.length; i++) {
+      const tap = n => i >= n ? data[i - n] : 0
+      data[i] += 0.14 * tap(1459) - 0.11 * tap(2441) + 0.075 * tap(4153) + 0.05 * tap(6599)
+      data[i] *= Math.min(1, (data.length - i - 1) / (rate * 0.16))
+      peak = Math.max(peak, Math.abs(data[i]))
+      out[i * channels.length + channel] = data[i]
+    }
   }
-  for (let i = 0; i < samples.length; i++) samples[i] *= 0.73 / peak
+  for (let i = 0; i < out.length; i++) out[i] *= 0.73 / peak
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(rate),
-    '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', 'audio/forest/' + name + '.ogg'],
-  { input: Buffer.from(samples.buffer) })
+    '-ac', String(channels.length), '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', 'audio/forest/' + name + '.ogg'],
+  { input: Buffer.from(out.buffer) })
 }
 
 function layer(at, duration, gain, wave) {
@@ -124,4 +129,42 @@ render('twig', 1.4, 207, () => {
     fracture(at, range(543, 1038), strength)
   }
   foliage(0.29, 0.78, 0.19, 0.62)
+})
+
+// Dawn is a single stereo scene. Leave room for the collapse and first
+// notes, then let a higher call answer from the opposite side of the path.
+render('morning', 12, 208, () => {
+  const left = samples, right = new Float32Array(samples.length)
+  for (const side of [left, right]) {
+    samples = side
+    foliage(1.25, 10.5, 0.44, 0.075)
+    foliage(2.7, 6.2, 0.12, 0.36)
+  }
+  function chirp(at, duration, start, end, arc, gain, pan) {
+    let phase = 0, drift = 0
+    const offset = Math.round(at * rate)
+    for (let i = 0; i < duration * rate; i++) {
+      const u = i / (duration * rate)
+      drift += 0.025 * (noise() - drift)
+      const hz = start + (end - start) * u + arc * 4 * u * (1 - u) + 95 * drift
+      phase += tau * hz / rate
+      const voice = sin(phase) + 0.094 * sin(2 * phase) + 0.017 * noise()
+      const value = gain * sin(Math.PI * u) ** 1.45 * voice
+      left[offset + i] += value * Math.sqrt(1 - pan)
+      right[offset + i] += value * Math.sqrt(1 + pan)
+    }
+  }
+  for (const [at, pan, gain] of [[2.64, -0.53, 0.66], [7.83, -0.38, 0.49]]) {
+    chirp(at, 0.21, 1740, 2340, 175, gain, pan)
+    chirp(at + 0.26, 0.12, 2080, 1620, 310, gain * 0.76, pan)
+    chirp(at + 0.48, 0.27, 2280, 1540, -210, gain * 0.84, pan)
+  }
+  for (const [at, pan, gain] of [[4.13, 0.61, 0.46], [6.37, 0.18, 0.19], [9.6, 0.48, 0.29]]) {
+    const f = range(2470, 2940)
+    chirp(at, 0.16, f * 0.8, f, 270, gain, pan)
+    for (let i = 0; i < 5; i++) {
+      chirp(at + 0.32 + i * 0.094, 0.081, f + 250, f - 80 * i, 190, gain * (1 - i * 0.14), pan)
+    }
+  }
+  return [left, right]
 })

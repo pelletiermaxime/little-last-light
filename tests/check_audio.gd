@@ -17,7 +17,7 @@ func check() -> void:
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
-	expect(audio.players.size() == 30 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
+	expect(audio.players.size() == 31 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
 	for player in audio.players.values():
 		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
 	var rain_stream = audio.players[&"rain"].stream
@@ -127,6 +127,15 @@ func check() -> void:
 		expect(heard.count(cue) == 1, "Boss arrival plays once for %s" % cue)
 	scene.end_run(false, true)
 	expect(heard.has(&"collapse") and heard.has(&"dawn"), "Victory resolves after the final collapse")
+	expect(heard.count(&"morning") == 1 and audio.active.has(&"morning"), "Only victory brings back the birds")
+	audio.set_mix(&"music", 0.0)
+	expect(audio.active.has(&"morning") and not audio.active.has(&"dawn"), "Birds still call with music off")
+	scene.continue_to_preparation()
+	expect(not audio.active.has(&"morning"), "Continue stops birds immediately")
+	audio.set_mix(&"music", 1.0)
+	audio.set_mix(&"ambience", 0.0)
+	audio.play_dawn()
+	expect(audio.active.has(&"dawn") and not audio.active.has(&"morning"), "Ambience mute leaves the victory melody")
 	var path: String = scene.save_path
 	DirAccess.remove_absolute(scene.achievements.path)
 	scene.free()

@@ -116,6 +116,10 @@ func check() -> void:
 	expect(game.pickups.notice_remaining == 0 and fx.flare_left == 0, "No stray pickup notice or wave")
 	fx._process(0.19)
 	expect(fx.forest.position.length() <= 2, "Boss motion stays within two pixels")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	results._input(touch)
+	expect(results.overlay.modulate.a == 1.0 and game.phase == game.Phase.RESULTS, "A tap reveals the card without leaving victory")
 	game.continue_to_preparation()
 	expect(not fx.is_processing() and not fx.sky.visible and fx.forest.position == Vector2.ZERO, "Quick Continue clears all effects")
 	expect(results.overlay.modulate.a == 1 and results.overlay.color == results.normal_overlay_color, "Overlay restored")

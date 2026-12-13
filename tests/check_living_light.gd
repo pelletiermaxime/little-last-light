@@ -184,11 +184,17 @@ func check() -> void:
 		scene.end_run(false, true)
 		var results = scene.get_node("ResultsScreen")
 		expect(results.overlay.color.a == 0.0 and results.card.get_theme_stylebox("panel").bg_color.a == 1.0, "Only the card covers the sunrise")
+		expect(not mist.weather.visible and mist.weather.thunder_delay < 0.0 and not mist.weather.rainfall.playing, "No rain or late thunder at dawn")
 		if short_night:
 			expect(mist.stage == 5.0 and not mist.is_processing() and not mist.pollen.visible, "Reduced victory shows a still dawn")
+			expect(results.overlay.modulate.a == 1.0, "Reduced victory shows the summary immediately")
 		else:
+			results.dawn_tween.custom_step(1.25)
+			expect(results.overlay.modulate.a == 0.0 and results.continue_button.has_focus(), "Leave the first light clear with Continue ready")
 			mist.sunrise.custom_step(0.8)
 			expect(mist.stage > 4.0 and mist.stage < 5.0, "Dawn fades in after victory")
+			results.dawn_tween.custom_step(1.6)
+			expect(results.overlay.modulate.a == 1.0, "Results arrive before the sunrise ends")
 			mist.sunrise.custom_step(mist.SUNRISE_SECONDS)
 			expect(mist.stage == 5.0 and mist.pollen.visible, "Pollen rises in full sunlight")
 		scene.continue_to_preparation()

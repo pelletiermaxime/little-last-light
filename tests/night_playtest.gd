@@ -32,7 +32,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	layer = 18
-	get_window().title = "Little Last Light · M20.4 · A Changing Night"
+	get_window().title = "Little Last Light · M20.5 · A Changing Night"
 	controls.add_theme_constant_override("separation", 10)
 	add_child(controls)
 	var row := HBoxContainer.new()
@@ -112,6 +112,8 @@ func _layout() -> void:
 
 
 func _seek(index: int) -> void:
+	if not boss_preview and playhead >= DAWN_START:
+		get_node("/root/GameAudio").stop_combat()
 	if boss_preview:
 		_clear_preview()
 		if index in [2, 3, 4]:
@@ -182,7 +184,7 @@ func _process(delta: float) -> void:
 				4: game.encounters.update_final_encounter()
 	if playing:
 		if playhead < DAWN_START and playhead + delta >= DAWN_START:
-			get_node("/root/GameAudio").play(&"dawn")
+			get_node("/root/GameAudio").play_dawn()
 		playhead = minf(5.0 * SECONDS, playhead + delta)
 		playing = playhead < 5.0 * SECONDS
 		_apply()

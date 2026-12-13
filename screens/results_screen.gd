@@ -88,7 +88,10 @@ func show_results() -> void:
 		if not get_node("/root/DisplaySettings").reduce_effects:
 			overlay.modulate.a = 0.0
 			dawn_tween = create_tween()
-			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			# Let the shadow recede before the card fades in with the birds.
+			# Continue already has focus, so the player can leave at any time.
+			dawn_tween.tween_interval(1.45)
+			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 1.2).set_trans(Tween.TRANS_SINE)
 	if main.last_run.get("assisted", false):
 		best.text = "Assisted run · no records or leaderboard submission\n%d energy available" % int(main.banked_energy)
 	hud.leaderboard.reparent(content)
@@ -125,6 +128,18 @@ func _process(_delta: float) -> void:
 		save_notice.text = main.save_message
 		save_notice.visible = not main.save_message.is_empty()
 		_layout()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(dawn_tween) or not dawn_tween.is_running() or not event.is_pressed():
+		return
+	# Navigation can reveal results early. A tap during the sunrise must
+	# not activate an invisible button under the player's finger.
+	var hidden_button := overlay.modulate.a < 0.5
+	dawn_tween.kill()
+	overlay.modulate.a = 1.0
+	if hidden_button and (event is InputEventMouseButton or event is InputEventScreenTouch):
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -36,6 +36,7 @@ const SOUNDS := {
 	&"collapse": [preload("res://audio/night/collapse.ogg"), -9.0, 0.30],
 	&"extinguish": [preload("res://audio/night/extinguish.ogg"), -10.0, 0.00],
 	&"dawn": [preload("res://audio/night/dawn.ogg"), -9.0, 0.00],
+	&"morning": [preload("res://audio/forest/morning.ogg"), -20.0, 0.0],
 	&"owl": [preload("res://audio/forest/owl.ogg"), -19.0, 0.0],
 	&"reply": [preload("res://audio/forest/reply.ogg"), -22.0, 0.0],
 	&"crickets": [preload("res://audio/forest/crickets.ogg"), -23.0, 0.0],
@@ -118,7 +119,7 @@ func _group(cue: StringName) -> StringName:
 		return &"interface"
 	if cue in MUSIC:
 		return &"music"
-	return &"ambience" if cue == &"extinguish" or cue in FOREST else &"effects"
+	return &"ambience" if cue in [&"extinguish", &"morning"] or cue in FOREST else &"effects"
 
 
 func gain(group: StringName) -> float:
@@ -184,6 +185,12 @@ func play(cue: StringName, point := Vector2.INF, pitch := 1.0) -> bool:
 	active[cue] = player.stream.get_length() / player.pitch_scale
 	cue_played.emit(cue)
 	return true
+
+
+func play_dawn() -> void:
+	# The calls are already placed in stereo. Keep their mix independent of music.
+	play(&"dawn")
+	play(&"morning")
 
 
 func stop_combat() -> void:
