@@ -31,13 +31,17 @@ func check() -> void:
 		expect(schedule.period(base + 39.99) == "Pressure", "Full pressure duration")
 		expect(schedule.chargers_enabled(base + 40.0) == (base >= 300.0), "Recovery gains chargers only after five minutes")
 		expect(schedule.pursuer_rate_multiplier(base + 40.0) >= 0.25 and schedule.pursuer_rate_multiplier(base + 40.0) <= 0.5, "Recovery stays below pressure while escalating")
-	for time in [100.0, 299.0, 899.0]:
+	for time in [100.0, 299.0, 889.0, 900.0]:
 		scene.lantern.elapsed = time
 		var previous := INF
 		for brightness in range(3):
 			lantern.brightness = brightness
-			expect(scene.encounters.current_spawn_interval() < previous, "Brightness always increases pursuer pressure")
+			expect(scene.encounters.current_spawn_interval() < previous, "Brightness increases pressure while spawns are active")
 			previous = scene.encounters.current_spawn_interval()
+	expect(schedule.pursuer_rate_multiplier(888.0) < schedule.pursuer_rate_multiplier(885.0), "Pursuer pressure fades before the lull")
+	for time in [890.0, 899.0, 899.99]:
+		lantern.elapsed = time
+		expect(scene.encounters.current_spawn_interval() == INF and not schedule.chargers_enabled(time), "No new arrivals until the Snuffer")
 	scene._clear_enemies()
 	for time in [20.0, 40.0, 60.0, 80.0]:
 		lantern.elapsed = time

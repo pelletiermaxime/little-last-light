@@ -9,6 +9,7 @@ const FINAL_BOSS_TIME: float = 900.0
 const RAINKEEPER_SCRIPT = preload("res://bosses/rainkeeper.gd")
 const RAINKEEPER_TIME := 600.0
 const ENCOUNTER_SCHEDULE = preload("res://game/encounter_schedule.gd")
+const SHADOW_TIMELINE = preload("res://game/shadow_timeline.gd")
 const FIRST_CHARGER_TIME: float = 20.0
 const CHARGER_INTERVAL: float = 4.0
 const MIN_CHARGER_INTERVAL: float = 2.5
@@ -29,6 +30,7 @@ var final_boss_spawned: bool = false
 # Overridden only by isolated encounter launchers; normal runs use 15:00.
 var final_boss_time: float = FINAL_BOSS_TIME
 var rainkeeper_spawned := false
+var shadows := SHADOW_TIMELINE.new()
 var next_charger_time: float = FIRST_CHARGER_TIME
 
 
@@ -37,6 +39,7 @@ func reset() -> void:
 	boss_spawned = false
 	final_boss_spawned = false
 	rainkeeper_spawned = false
+	shadows = SHADOW_TIMELINE.new()
 	next_charger_time = FIRST_CHARGER_TIME * game.night_scale()
 
 
@@ -47,6 +50,11 @@ func update(delta: float) -> void:
 	update_rainkeeper_encounter()
 	if not boss_spawned and game.encounter_time() >= BOSS_TIME:
 		_spawn_boss()
+	if not final_boss_spawned:
+		shadows.update(game)
+		if not ENCOUNTER_SCHEDULE.ordinary_spawns_enabled(game.encounter_time()):
+			next_charger_time = lantern.elapsed + 1.0
+			return
 	spawn_progress += delta / current_spawn_interval()
 	if spawn_progress >= 1.0:
 		spawn_progress -= 1.0
@@ -110,6 +118,7 @@ func _spawn_rainkeeper() -> void:
 	rainkeeper_spawned = true
 	var boss := RAINKEEPER_SCRIPT.new()
 	boss.defeated.connect(game._on_rainkeeper_defeated)
+	boss.defeated.connect(func(): shadows.defeated_at = lantern.elapsed)
 	boss.target = lantern
 	boss.assist_movement_factor = game.enemy_movement_multiplier()
 	boss.position = _opposite_corner()

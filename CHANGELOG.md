@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Added
+
+- After the Rainkeeper falls, Shadow Strikes can start at 13:00. Dodge the violet marks as single strikes build to pairs and triples, then catch your breath before the Snuffer arrives.
+
 ### Changed
 
 - Pursuers have wispy violet mantles that grow horns as tougher enemies arrive. Chargers spread their ember-bright wings to aim, then fold them back as they dash.
