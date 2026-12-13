@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Added
+
+- Press Alt+Enter on desktop to switch between windowed and fullscreen play. The game remembers your choice.
+
 ### Fixed
 
 - The game and launcher now use a square lantern icon for Linux desktops running Wayland.

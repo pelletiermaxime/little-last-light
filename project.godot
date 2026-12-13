@@ -27,6 +27,7 @@ ControllerIcons="*res://addons/controller_icons/ControllerIcons.gd"
 
 display_server/driver.linuxbsd="wayland"
 window/size/mode=2
+window/size/enable_toggle_fullscreen_shortcut=false
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

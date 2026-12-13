@@ -57,6 +57,13 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	prompts._input(event)
+	# Route Godot's shortcut through Settings so the menu and saved window agree.
+	if event is InputEventKey and not OS.has_feature("web") and event.is_action(&"ui_toggle_fullscreen", true):
+		if event.pressed and not event.echo:
+			var windowed := DisplaySettings.display_mode == "Windowed"
+			DisplaySettings.set_display_mode("Borderless fullscreen" if windowed else "Windowed")
+		get_viewport().set_input_as_handled()
+		return
 	# Give dawn first refusal before a controller can activate a hidden menu item.
 	if main.phase == main.Phase.RESULTS and main.get_node("ResultsScreen").handle_dawn_input(event):
 		repeat_direction = 0

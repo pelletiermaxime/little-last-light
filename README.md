@@ -7,6 +7,7 @@ A small Godot learning project: defend a mobile lantern with fixed, automaticall
 Open `project.godot` in Godot and press F6 for the current scene or F5 for the project. Developed with Godot 4.8 using the Mobile renderer on desktop and Compatibility on the web.
 
 - WASD or arrow keys: move the lantern.
+- Alt+Enter on desktop: switch between windowed and borderless fullscreen.
 - Space: cycle brightness, energy generation, and enemy spawn rate.
 - During a run, click the small brightness indicator along the bottom to cycle Low / Medium / High. Its three segments and energy rate show the current setting.
 - The turret stays in place and shoots nearby enemies.

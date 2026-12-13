@@ -114,6 +114,24 @@ func check() -> void:
 	var settings = scene.get_node("SettingsScreen")
 	var controls = scene.get_node("Controls")
 	var pause = scene.get_node("PauseScreen")
+	expect(not ProjectSettings.get_setting("display/window/size/enable_toggle_fullscreen_shortcut"), "Only the game handles the fullscreen shortcut")
+	var shortcut := InputEventKey.new()
+	shortcut.keycode = KEY_ENTER
+	shortcut.alt_pressed = true
+	shortcut.pressed = true
+	root.push_input(shortcut)
+	expect(display.display_mode == "Windowed" and scene.phase == scene.Phase.PREPARATION, "Alt+Enter leaves fullscreen without starting a run")
+	shortcut.echo = true
+	root.push_input(shortcut)
+	expect(display.display_mode == "Windowed", "Holding Alt+Enter does not toggle twice")
+	shortcut.echo = false
+	root.push_input(shortcut)
+	expect(display.display_mode == "Borderless fullscreen", "Alt+Enter restores fullscreen")
+	shortcut.pressed = false
+	root.push_input(shortcut)
+	display.display_mode = "Windowed"
+	display.load_settings()
+	expect(display.display_mode == "Borderless fullscreen", "Fullscreen shortcut saves the selected mode")
 	prep.settings_button.pressed.emit()
 	expect(settings.is_open() and not paused, "Settings opens from preparation")
 	root.size = Vector2i(1280, 720)
