@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - Each boss changes the forest. Turquoise light follows the Drencher, the Rainkeeper sends down torrents that splash into foaming pools, and the forest falls still before the Snuffer draws in the lantern’s glow.
