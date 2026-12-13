@@ -151,6 +151,77 @@ func TestRelease(t *testing.T) {
 	}
 }
 
+func TestLauncherRelease(t *testing.T) {
+	game := fmt.Sprintf(`{"name":%q,"state":"uploaded","size":77,"digest":"sha256:%s"}`, archive, strings.Repeat("a", 64))
+	setup := fmt.Sprintf(`{"name":%q,"state":"uploaded","size":3,"digest":"sha256:%s"}`, setupAsset, strings.Repeat("b", 64))
+	parse := func(asset string) *Release {
+		raw := fmt.Sprintf(`{"tag_name":"v1.2.3","published_at":"2026-01-01T00:00:00Z","assets":[%s,%s]}`, asset, game)
+		r, err := parseRelease([]byte(raw))
+		if err != nil || r.Size != 77 {
+			t.Fatal("lost game asset", err)
+		}
+		return r
+	}
+	r := parse(setup)
+	if !needsSetup(r, "v1.2.2") || needsSetup(r, "v1.2.3") || needsSetup(r, "v2.0.0") || needsSetup(r, "") {
+		t.Fatal("incorrect launcher version check")
+	}
+	for _, invalid := range []string{"{}", strings.Replace(setup, "uploaded", "pending", 1),
+		strings.Replace(setup, setupAsset, "other.exe", 1), strings.Replace(setup, "sha256:", "", 1)} {
+		if needsSetup(parse(invalid), "v1.2.2") {
+			t.Fatal("accepted invalid setup")
+		}
+	}
+	t.Chdir(t.TempDir())
+	mockGitHub(t, func(req *http.Request) (*http.Response, error) {
+		if req.URL.String() != "https://github.com/"+repo+"/releases/download/v1.2.3/"+setupAsset {
+			t.Fatal(req.URL)
+		}
+		return response(200, "bad"), nil
+	})
+	var e Event
+	err := e.updateLauncher(r.setup, func() {})
+	if err == nil || !strings.Contains(err.Error(), "checksum") || e.Restart {
+		t.Fatal("unverified setup", err)
+	}
+	if entries, err := os.ReadDir("."); err != nil || len(entries) != 0 {
+		t.Fatal("left setup on disk")
+	}
+}
+
+func TestRemoveBuilds(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("APPDATA", root)
+	t.Setenv("XDG_CONFIG_HOME", root)
+	dir := filepath.Join(root, "Godot", "app_userdata", "Little Last Light Launcher")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	var s State
+	for _, tag := range []string{"v1.2.3", "v1.2.4"} {
+		r, path := fixture(t, runtime.GOOS == "windows", tag, "")
+		if err := s.install(r, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep := filepath.Join(s.Current.Folder, "personal.txt")
+	if err := os.WriteFile(keep, []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := removeBuilds(); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"installed.json", filepath.Join(s.Current.Folder, binary), s.Previous.Folder} {
+		if _, err := os.Stat(name); !os.IsNotExist(err) {
+			t.Fatal("left behind", name)
+		}
+	}
+	if _, err := os.Stat(keep); err != nil {
+		t.Fatal("removed user file")
+	}
+}
+
 type transportFunc func(*http.Request) (*http.Response, error)
 
 func (f transportFunc) RoundTrip(req *http.Request) (*http.Response, error) {

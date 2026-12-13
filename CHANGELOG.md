@@ -8,6 +8,18 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Added
+
+- Windows Setup installs Little Last Light for your account. The launcher keeps itself and the game up to date, lets you manage Start menu and desktop shortcuts, and waits for you to choose Play. Uninstalling keeps your saves. The portable ZIP remains available.
+
+### Changed
+
+- The launcher's fireflies now stay animated. The animation toggle has been removed from Settings.
+
+### Fixed
+
+- The Windows launcher and game now show the lantern icon in File Explorer and on the taskbar.
+
 ## [0.3.0] - 2026-12-13
 
 ### Changed

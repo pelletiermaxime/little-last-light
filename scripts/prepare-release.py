@@ -193,7 +193,10 @@ def main():
         f"Built from commit `{commit}`.\n\n"
         "## Changes\n\n" + changes + "\n\n" + overview +
         "## Downloads\n\n"
-        "**Automatic updates** — Extract the entire launcher archive for your platform. "
+        "**Windows setup** — Run `little-last-light-setup-windows-x86_64.exe` and choose **Install**. "
+        "The launcher opens so you can read the release notes and choose **Play** when ready. "
+        "Open **Little Last Light** from Start to update the launcher and game.\n\n"
+        "**Portable launcher** — Extract the entire launcher archive for your platform. "
         "On Windows run `Little Last Light.exe` and keep `keeper.exe` beside it. "
         "On Linux run `'./Little Last Light'` and keep `keeper` beside it.\n\n"
         "**Game only** — Extract the regular Windows ZIP and run `little-last-light.exe`, "

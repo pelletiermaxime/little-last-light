@@ -54,4 +54,5 @@ tar -czf export/downloads/little-last-light-linux-x86_64.tar.gz -C export/linux 
 bash launcher/build.sh windows
 bash launcher/build.sh linux
 cp export/launcher/little-last-light-launcher-{windows-x86_64.zip,linux-x86_64.tar.gz} export/downloads/
-(cd export/downloads && sha256sum ./*.zip ./*.tar.gz > SHA256SUMS.txt)
+cp export/launcher/little-last-light-setup-windows-x86_64.exe export/downloads/
+(cd export/downloads && sha256sum ./*.zip ./*.tar.gz ./*.exe > SHA256SUMS.txt)

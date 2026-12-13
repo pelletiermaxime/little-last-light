@@ -22,6 +22,8 @@ type State struct {
 }
 type Event struct {
 	State
+	Restart           bool
+	SetupSize         int64
 	Latest            *Release
 	Phase, Error, Exe string
 	Received          int64
@@ -153,6 +155,13 @@ func (e *Event) run(action, expected string, emit func()) error {
 	}
 	r := e.Latest
 	if action == "check" {
+		if managedInstall() {
+			// A previous installer may still be exiting. Retry cleanup on the next check.
+			os.Remove(setupAsset)
+			if expected == "auto" && needsSetup(r, launcherTag) {
+				return e.updateLauncher(r.setup, emit)
+			}
+		}
 		return nil
 	}
 	if expected != r.Tag {
@@ -190,6 +199,12 @@ func (e *Event) run(action, expected string, emit func()) error {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--remove-builds" && managedInstall() {
+		if err := removeBuilds(); err != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) != 5 || !regexp.MustCompile("^[0-9]+$").MatchString(os.Args[2]) {
 		os.Exit(2)
 	}

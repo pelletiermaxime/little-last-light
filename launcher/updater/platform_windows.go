@@ -2,8 +2,20 @@ package main
 
 import (
 	"os"
+	"path/filepath"
+	"strings"
 	"syscall"
 )
+
+func managedInstall() bool {
+	exe, err := os.Executable()
+	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "Little Last Light")
+	if err != nil || !strings.EqualFold(filepath.Dir(exe), dir) {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(dir, "Uninstall.exe"))
+	return err == nil
+}
 
 func lock(path string) (*os.File, error) {
 	name, err := syscall.UTF16PtrFromString(path)

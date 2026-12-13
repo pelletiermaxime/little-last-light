@@ -14,7 +14,8 @@ config/name="Little Last Light"
 config/version="0.3.0"
 run/main_scene="uid://cnjhfdvymo7wv"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://art/lantern.svg"
+config/windows_native_icon="res://art/lantern.ico"
 
 [autoload]
 

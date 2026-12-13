@@ -17,8 +17,11 @@ mkdir -p "$out" "$work/ui"
 touch export/.gdignore
 # The isolated project never imports the game's scenes, scripts or saves.
 cp -R launcher/ui/. "$work/ui/"
-cp art/lantern.svg art/glow.svg "$work/ui/"
+cp art/lantern.svg art/lantern.ico art/glow.svg "$work/ui/"
 cp art/refuge.png "$work/ui/forest.png"
+version=$(awk -F'"' '/^config\/version=/{print $2}' project.godot)
+[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+flags+=" -X main.launcherTag=v$version"
 if [[ "$platform" == windows && -n "${WINDOWS_TEMPLATE:-}" ]]; then
   cp "$WINDOWS_TEMPLATE" "$work/template.exe"
   printf '\ncustom_template/release="%s/template.exe"\n' "$work" >> "$work/ui/export_presets.cfg"
@@ -36,6 +39,12 @@ if [[ "$platform" == windows ]]; then
   package="$name.zip"
   (cd "$out" && zip -q "$work/$package" "${files[@]}")
   unzip -tq "$work/$package"
+  setup=little-last-light-setup-windows-x86_64.exe
+  makensis -V2 -WX -DOUT="$work" -DICON="$PWD/art/lantern.ico" launcher/windows/shortcuts.nsi
+  makensis -V2 -WX -DOUT="$work" -DICON="$PWD/art/lantern.ico" -DSOURCE="$out" \
+    -DVERSION="$version" -DSETUP="$work/$setup" launcher/windows/setup.nsi
+  mv "$work/$setup" "$out/../$setup"
+  echo "Built export/launcher/$setup"
 else
   package="$name.tar.gz"
   tar -czf "$work/$package" -C "$out" "${files[@]}"
