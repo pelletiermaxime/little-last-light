@@ -4,7 +4,7 @@ A small Godot learning project: defend a mobile lantern with fixed, automaticall
 
 ## Run the project
 
-Open `project.godot` in Godot and press F6 for the current scene or F5 for the project. Developed with Godot 4.7.2 using the Compatibility renderer.
+Open `project.godot` in Godot and press F6 for the current scene or F5 for the project. Developed with Godot 4.8 using the Mobile renderer on desktop and Compatibility on the web.
 
 - WASD or arrow keys: move the lantern.
 - Space: cycle brightness, energy generation, and enemy spawn rate.
@@ -85,13 +85,13 @@ The launcher verifies each platform archive against GitHub's SHA-256 digest, che
 
 Enable **Quick play** to launch automatically after a three-second countdown. Press Escape to cancel. The Linux menu installation also lets you open your local Godot checkout from Settings.
 
-Build on Linux with Go 1.24 or newer, a C compiler for the Linux helper, Godot 4.7.2 and matching export templates. The Windows build also needs NSIS 3 (`makensis`). Run `bash launcher/build.sh linux` or `bash launcher/build.sh windows`. The Windows installer and portable ZIP appear in `export/launcher/`. Keep the launcher and its `keeper` helper together in `export/launcher/<platform>/`. For the Linux application menu run `bash launcher/install-linux.sh`. Run updater tests with `(cd launcher/updater && go test ./...)`. The game and Web exports exclude the launcher project.
+Build on Linux with Go 1.24 or newer, a C compiler for the Linux helper, Godot 4.8 and matching export templates. The Windows build also needs NSIS 3 (`makensis`). Run `bash launcher/build.sh linux` or `bash launcher/build.sh windows`. The Windows installer and portable ZIP appear in `export/launcher/`. Keep the launcher and its `keeper` helper together in `export/launcher/<platform>/`. For the Linux application menu run `bash launcher/install-linux.sh`. Run updater tests with `(cd launcher/updater && go test ./...)`. The game and Web exports exclude the launcher project.
 
 The updater uses the public GitHub release API and downloads the archive for the selected tag. Linux uses the system copy of `curl` when available. Windows and Linux systems without it use the built-in HTTPS client.
 
 ## Export
 
-Linux, Windows, and Web presets are included in `export_presets.cfg`. Install matching Godot 4.7.2 export templates and create the `export` folder before exporting through Project → Export. Generated builds and Godot caches are excluded from Git.
+Linux, Windows, and Web presets are included in `export_presets.cfg`. Install matching Godot 4.8 export templates and create the `export` folder before exporting through Project → Export. Generated builds and Godot caches are excluded from Git.
 
 Game exports exclude the scenes and scripts under `tests/`. The accompanying source archive keeps them. The benchmark runner enables them in its temporary project.
 
@@ -151,6 +151,6 @@ The Pages job publishes the public repository commit. Final site deployment runs
 
 The Web preset has threads disabled, allowing it to run on Pages without custom cross-origin isolation headers. Desktop downloads are unsigned. Extract the Windows zip and run `little-last-light.exe`; extract the Linux tarball and run `./little-last-light.x86_64` (the archive preserves executable permissions).
 
-To reproduce the build locally on Linux, install Godot 4.7.2, its matching export templates, Go 1.24 or newer, a C compiler, Python 3, `zip`, `unzip` and `tar`, then run `bash scripts/build-release.sh`. Fetch the repository tags first to calculate the current version. Set `GODOT_BIN` if the executable has another name. The script imports assets before exporting and writes the site to `export/web`, separate game and launcher archives to `export/downloads`, and version/changelog metadata to `export/release`. When upgrading Godot, update `GODOT_VERSION` in the workflow and use matching local templates.
+To reproduce the build locally on Linux, install Godot 4.8, its matching export templates, Go 1.24 or newer, a C compiler, NSIS 3, Python 3, `zip`, `unzip` and `tar`, then run `bash scripts/build-release.sh`. Fetch the repository tags first to calculate the current version. Set `GODOT_BIN` if the executable has another name. The script imports assets before exporting and writes the site to `export/web`, separate game and launcher archives to `export/downloads`, and version/changelog metadata to `export/release`. When upgrading Godot, update `GODOT_VERSION` in the workflow and use matching local templates.
 
 **Lantern health:** start with 25 HP. Preparation offers four permanent +15 HP upgrades (40, 80, 160, 320 energy), up to 85 HP. Buy with the Lantern HP button, H, or controller R3. Every run starts at your upgraded maximum; resetting the turret layout preserves health upgrades.

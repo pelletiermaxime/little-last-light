@@ -59,7 +59,7 @@ Use the [benchmark runner](../scripts/benchmark.py) to compare any two
 builds. It stages a disposable project, overlays the current benchmark on
 each revision and starts offline with separate preferences and progress.
 The default runs a 1280 × 720 desktop release with VSync off and audio on.
-Use Python 3.12+, Godot 4.7.2 and matching export templates. Run from the
+Use Python 3.12+, Godot 4.8 and matching export templates. Run from the
 repository root. Set `GODOT_BIN` if the editor isn't on your PATH.
 
 ```sh
@@ -70,6 +70,9 @@ python3 -B scripts/benchmark.py compare export/benchmarks/m17.json export/benchm
 
 Open `export/benchmarks/comparison.html` directly in a browser to switch
 between quality levels and measurements. Omit `--html` for just the table.
+When testing an engine upgrade, run each version with its matching templates
+and add `--compare-engines` to the comparison command. Both engine versions
+appear in the report. The other environment and workload checks still apply.
 Omit `--ref` to include local edits. Choose different output names to keep
 older results. The default sweeps Low, Medium and High. Use `--quality high`
 for one preset or `--quality reduced` for High with reduced effects. Older
