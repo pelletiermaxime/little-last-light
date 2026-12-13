@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
 ### Changed
 
 - Every boss now has a color-coded health bar overhead and an HP counter with a fading damage trail at the top of the screen. The Snuffer’s bars turn orange at one-third health, and its attack patterns no longer have text instructions.
