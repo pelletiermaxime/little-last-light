@@ -114,19 +114,26 @@ def number(value, digits):
     return "-" if value is None else f"{value:.{digits}f}"
 
 
-def show(report, baseline=None, html=None, labels=("Before", "After")):
+def show(report, baseline=None, html=None, labels=("Before", "After"), *, compare_engines=False):
     env = report["environment"]
     current = summarize(report)
     if baseline:
         before = summarize(baseline)
         other = baseline["environment"]
         ignored = {"revision", "qualities"}
+        if compare_engines:
+            if not other.get("godot") or not env.get("godot"):
+                raise ValueError("Engine comparison requires both Godot versions")
+            ignored.add("godot")
+            labels = (f'{labels[0]} (Godot {other["godot"]})', f'{labels[1]} (Godot {env["godot"]})')
         differences = sorted(k for k in env.keys() | other.keys() if k not in ignored
                              and env.get(k) != other.get(k))
         if differences:
             raise ValueError("Incompatible runs. Different " + ", ".join(differences))
         if other["qualities"] != ["legacy"] and not set(env["qualities"]) <= set(other["qualities"]):
             raise ValueError("Choose matching quality levels")
+        if compare_engines:
+            print(f'Godot {other["godot"]} → {env["godot"]}')
         print(f'Baseline {other["revision"]} ({len(baseline["runs"])} runs)')
     print(f'{env["mode"]}  {env["revision"]}  {env["window"]}  {env["gpu"] or env["cpu"]}')
     if env["frames"] < 360:
@@ -212,6 +219,8 @@ def main():
     compare.add_argument("before", type=Path)
     compare.add_argument("after", type=Path)
     compare.add_argument("--html", type=Path, help="Write a standalone interactive comparison")
+    compare.add_argument("--compare-engines", action="store_true",
+                         help="Allow different Godot versions while checking all other conditions")
     args = parser.parse_args()
     try:
         if args.action == "run":
@@ -222,7 +231,7 @@ def main():
             collect(args)
         else:
             show(json.loads(args.after.read_text()), json.loads(args.before.read_text()), args.html,
-                 (args.before.stem, args.after.stem))
+                 (args.before.stem, args.after.stem), compare_engines=args.compare_engines)
     except (OSError, ValueError, RuntimeError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Benchmark failed: {exc}\n")
 

@@ -64,6 +64,24 @@ class BenchmarkTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             show(report(), report("low"))
 
+    def test_engine_comparison_is_explicit_and_still_checks_conditions(self):
+        old, new = report(), report()
+        old["environment"]["godot"] = "4.7.2"
+        with self.assertRaisesRegex(ValueError, "both Godot versions"):
+            show(new, old, compare_engines=True)
+        new["environment"]["godot"] = "4.8"
+        with self.assertRaisesRegex(ValueError, "godot"):
+            show(new, old)
+        with tempfile.TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()) as output:
+            html = Path(tmp) / "result.html"
+            show(new, old, html, compare_engines=True)
+            self.assertIn("Godot 4.7.2 → 4.8", output.getvalue())
+            self.assertIn("Before (Godot 4.7.2)", html.read_text())
+            self.assertIn("After (Godot 4.8)", html.read_text())
+        new["environment"]["harness"] = "other"
+        with self.assertRaisesRegex(ValueError, "harness"):
+            show(new, old, compare_engines=True)
+
     def test_pre_quality_baseline_and_signed_delta(self):
         old = report("legacy")
         old["runs"][0][0]["median_ms"] = 3
