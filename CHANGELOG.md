@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-13
+
 ### Added
 
 - After the Rainkeeper falls, Shadow Strikes can start at 13:00. Dodge the violet marks as single strikes build to pairs and triples, then catch your breath before the Snuffer arrives.
