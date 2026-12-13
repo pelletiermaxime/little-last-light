@@ -23,6 +23,7 @@ class Burst:
 	var travel: float
 	var target: Node2D
 	var phase: float
+	var ember_shell := false
 
 @onready var display := get_node("/root/DisplaySettings")
 @onready var audio := get_node("/root/GameAudio")
@@ -75,8 +76,11 @@ func on_damage(enemy: Node2D) -> void:
 		if enemy.is_in_group("bosses"):
 			get_node("../MajorEffects").collapse(enemy)
 			return
-		if deaths < MAX_DEATHS and _add(Kind.SMOKE, enemy.global_position, 0.49):
-			deaths += 1
+		if deaths < MAX_DEATHS:
+			var smoke := _add(Kind.SMOKE, enemy.global_position, 0.49)
+			if smoke:
+				smoke.ember_shell = enemy.is_in_group("chargers")
+				deaths += 1
 		return
 	var id := enemy.get_instance_id()
 	if flashes.size() < MAX_FLASHES or flashes.has(id):
@@ -219,17 +223,19 @@ func _strike(b: Burst, t: float) -> void:
 
 func _smoke(b: Burst, t: float) -> void:
 	var fade := 1.0 - t
+	var glow := Color("#ff662e" if b.ember_shell else "#8357be", fade * 0.58)
+	var flecks := Color("#ffdf87" if b.ember_shell else "#d1aeff", fade)
 	var shards := PackedVector2Array()
 	for i in 4:
 		var angle := b.phase + i * 2.4
 		var drift := Vector2.from_angle(angle + t * 1.2) * (4 + 12 * t)
 		var point := b.point + drift + Vector2.UP * t * (14 + i * 3)
-		_glow(point + Vector2.UP * 3, 17 + t * 12, Color("#8357be", fade * 0.58))
+		_glow(point + Vector2.UP * 3, 17 + t * 12, glow)
 		_glow(point, 18 + t * 13, Color("#060321", fade))
 		var shard := b.point + Vector2.from_angle(angle) * (5 + 25 * sqrt(t)) + Vector2.UP * t * 11
 		shards.append(shard)
 		shards.append(shard + drift.normalized() * 4 * fade)
-	draw_multiline(shards, Color("#d1aeff", fade), 2, true)
+	draw_multiline(shards, flecks, 2, true)
 
 
 func _embers(b: Burst, t: float) -> void:

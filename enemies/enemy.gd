@@ -5,7 +5,9 @@ var assist_movement_factor := 1.0
 const CONTACT_DISTANCE: float = 20.0
 const CONTACT_TOLERANCE: float = 0.1
 const PURSUER_ATLAS: Texture2D = preload("res://enemies/pursuer_atlas.svg")
-const BODY_REGION := Rect2(0, 0, 80, 80)
+# Each 40-unit tile faces right. Keep the face centered on the original
+# contact point, cropping the unused margins around the trailing wisps.
+const BODY_REGIONS := [Rect2(4, 152, 128, 112), Rect2(164, 152, 128, 112), Rect2(324, 152, 128, 112)]
 # Sample inside the white swatch to avoid texture filtering at its edges.
 const BAR_REGION := Rect2(86, 6, 4, 4)
 const ICE_REGION := Rect2(96, 0, 128, 128)
@@ -149,13 +151,18 @@ func health_bar_visible() -> bool:
 	return health > 0.0 and health < max_health
 
 
+func _mantle() -> int:
+	# Spawn toughness reaches 6 at the mist and 11 at the Drencher.
+	return 2 if max_health >= 11.0 else (1 if max_health >= 6.0 else 0)
+
+
 func _draw_body() -> void:
 	var tint := Color.WHITE
 	if frozen:
 		tint = Color(0.52, 1.18, 1.20)
 	elif slow_remaining > 0.0:
 		tint = Color(0.54, 1.67, 0.92)
-	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-10, -10, 20, 20), BODY_REGION, tint)
+	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-19, -14, 32, 28), BODY_REGIONS[_mantle()], tint)
 
 
 func _first_contact_fraction(movement: Vector2) -> float:
@@ -186,6 +193,8 @@ func set_hit_flash(active: bool) -> void:
 	if body:
 		# Leave slow tint, health bars and attack warnings alone.
 		body.self_modulate = Color(2.1, 2.0, 1.5) if active else Color.WHITE
+		if not is_in_group("bosses"):
+			body.scale = Vector2(0.82, 1.09) if active and not frozen else Vector2.ONE
 	else:
 		queue_redraw()
 

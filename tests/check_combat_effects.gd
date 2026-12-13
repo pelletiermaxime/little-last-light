@@ -36,11 +36,16 @@ func check() -> void:
 	enemy.position = lamp.position + Vector2(60, 0)
 	enemy.health = 50
 	enemy.max_health = 50
+	for strength in [1, 5, 6, 10, 11, 50]:
+		enemy.max_health = strength
+		var expected := 0 if strength < 6 else (1 if strength < 11 else 2)
+		expect(enemy._mantle() == expected, "Pursuer outline follows spawn strength at %d HP" % strength)
 	enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	enemy.apply_slow(0.5, 1.0)
 	var slow_time: float = enemy.slow_remaining
 	lamp._process(0.0)
 	expect(enemy.hit_flash and enemy.body.self_modulate != Color.WHITE, "Hit lights up the frozen body")
+	expect(enemy.body.scale.x < 1.0 and enemy.contact_distance == 20.0, "Hit compresses only the artwork")
 	expect(fx.bursts.size() == 1 and fx.bursts[0].kind == fx.Kind.GOLD, "Lamp hit creates gold sparks")
 	paused = true
 	await process_frame
@@ -49,6 +54,7 @@ func check() -> void:
 	paused = false
 	fx._process(0.1)
 	expect(not enemy.hit_flash and enemy.body.self_modulate == Color.WHITE and enemy.slow_remaining == slow_time, "Flash expires while disabled without clearing the slow")
+	expect(enemy.body.scale == Vector2.ONE, "Hit pose clears with the flash")
 	for kind in ["sniper", "pulse", "ember"]:
 		var tower = game.turret_scene(kind).instantiate()
 		tower.position = lamp.position
@@ -90,6 +96,12 @@ func check() -> void:
 	fx.ripple(lamp.position, enemy, 175, 0.45)
 	enemy.take_damage(1000)
 	expect(enemy.is_queued_for_deletion() and fx.deaths == 1, "Death is immediate and leaves smoke")
+	expect(not fx.bursts.back().ember_shell, "Pursuers leave violet wisps")
+	var charger = game.encounters.CHARGER_SCENE.instantiate()
+	charger.target = game.lantern
+	game.add_child(charger)
+	charger.take_damage(100)
+	expect(fx.bursts.back().ember_shell and fx.deaths == 2, "Chargers use the shared smoke budget for embers")
 	await process_frame
 	await process_frame
 	fx._process(0.1)

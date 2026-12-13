@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Pursuers have wispy violet mantles that grow horns as tougher enemies arrive. Chargers spread their ember-bright wings to aim, then fold them back as they dash.
+
 ## [0.2.1] - 2026-12-13
 
 ### Changed

@@ -1,7 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="352" height="128" viewBox="0 0 88 32">
-  <circle cx="10" cy="10" r="10" fill="#826caa"/>
-  <circle cx="14" cy="13" r="2" fill="#ffe0a3"/>
-  <circle cx="14" cy="7" r="2" fill="#ffe0a3"/>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="288" viewBox="0 0 160 72">
+  <defs>
+    <linearGradient id="veil" x1="0" y1="0" x2=".22" y2="1">
+      <stop stop-color="#f6d9ff"/><stop offset=".2" stop-color="#c58aff"/>
+      <stop offset=".48" stop-color="#8052cc"/><stop offset=".8" stop-color="#522f9a"/><stop offset="1" stop-color="#ac78ff"/>
+    </linearGradient>
+    <linearGradient id="wisp" x2="1" y2=".18">
+      <stop stop-color="#a367ff" stop-opacity=".2"/><stop offset=".39" stop-color="#995ff5"/>
+      <stop offset="1" stop-color="#352052"/>
+    </linearGradient>
+    <linearGradient id="shell" x2="0" y2="1">
+      <stop stop-color="#fff4a5"/><stop offset=".25" stop-color="#ffab39"/>
+      <stop offset=".56" stop-color="#ff641d"/><stop offset=".83" stop-color="#a52b26"/><stop offset="1" stop-color="#ff9c47"/>
+    </linearGradient>
+    <radialGradient id="ember">
+      <stop stop-color="#fff4a0"/><stop offset=".44" stop-color="#ff861b" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#ff3023" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ink">
+      <stop stop-color="#0c031a"/><stop offset=".62" stop-color="#09031a" stop-opacity=".89"/>
+      <stop offset="1" stop-color="#160723" stop-opacity="0"/>
+    </radialGradient>
+    <g id="hood">
+      <path d="M-15 -9Q-11 -6 -5 -8C3 -12 9 -7 10 -1Q11 7 3 9C-3 11 -7 6 -13 9Q-12 6 -9 4Q-13 4 -17 1Q-11 1 -9 -3Q-13 -4 -15 -9Z"
+            fill="url(#veil)" stroke="#130c29" stroke-width="1.6"/>
+      <path d="M-14 -8Q-8 -4 -4 -7Q-7 -1 -13 -1L-8 -1Q-9 3 -14 2Q-8 6 -4 2L-8 6Q-3 4 0 8L4 6L-2 -5Z" fill="#482578"/>
+      <path d="M-11 -6Q-6 -5 -2 -8Q4 -10 7 -5Q3 -7 -1 -5Q-6 -3 -11 -6" fill="#f2caff"/>
+      <path d="M8 -5Q11 1 7 5Q4 8 -2 7Q-5 6 -7 3L-3 3Q-7 -1 -4 -4Q-4 -1 -1 -3Q5 -8 8 -5" fill="#19102f"/>
+      <path d="M-1 -1Q5 -7 8 -3Q11 2 6 5Q1 7 -1 2L-4 2Z" fill="#09071c"/>
+      <path d="M-7 6Q-4 6 -1 8L-5 7M-1 -5L1 -8L4 -8Z" fill="#ead2ff"/>
+    </g>
+    <g id="eyes">
+      <ellipse cx="4.5" cy="0" rx="5.6" ry="6.5" fill="url(#ember)" opacity=".54"/>
+      <path d="M1 -5Q3.5 -1 7 -.9Q8 -5 1 -5M.7 5Q4 1 7 1Q8 5 .7 5" fill="#ffac53"/>
+      <path d="M2 -4.5Q5 -1 6.8 -1.5Q6.8 -4.8 2 -4.5M2 4.6Q5 1 6.8 1.5Q6.8 4.8 2 4.6" fill="#fffdd2"/>
+    </g>
+    <g id="horn">
+      <path d="M5 -6Q-2 -7 -6 -13Q-6 -9 -5 -8L-11 -10Q-7 -3 -1 -3Z" fill="url(#veil)" stroke="#180e31" stroke-width="1.2"/>
+      <path d="M-5 -11Q-2 -8 3 -6L-1 -6Z" fill="#fff0ff"/>
+    </g>
+  </defs>
   <rect x="21" y="1" width="2" height="2" fill="#ffffff"/>
   <!-- Two 32-unit status tiles share the body and health-bar texture. -->
   <g transform="translate(40 16)" stroke-linejoin="round">
@@ -14,5 +51,54 @@
   <g transform="translate(72 16)" fill="#86ffd2">
     <path d="M-15 -5Q-10 -14 1 -12Q-7 -11 -10 -6Z M-15 5Q-10 14 1 12Q-7 11 -10 6Z"/>
     <path d="M-16 0L-9 -2V2Z" opacity=".75"/>
+  </g>
+  <!-- The charger's two hinged wing cases, and a coal-black mask facing right. -->
+  <g transform="translate(112 14)" stroke-linejoin="round">
+    <path d="M2 0Q-5 -11 -15 -12L-11 -7L-15 -7Q-10 -2 -4 -2L-2 0Z" fill="url(#shell)" stroke="#290f22" stroke-width="1.6"/>
+    <path d="M-14 -11L-6 -6L-2 -2L-10 -6Z" fill="#963126"/>
+    <path d="M-13 -11Q-6 -9 -2 -4L-9 -8Z" fill="#fffbc7"/>
+  </g>
+  <g transform="translate(141 16)" stroke-linejoin="round">
+    <ellipse rx="16" ry="13" fill="url(#ink)"/>
+    <path d="M-13 0L-6 -6L0 -7L7 -4L15 0L7 4L0 7L-6 6Z" stroke="#170c23" stroke-width="2" fill="url(#shell)"/>
+    <path d="M-11 0L-6 -4L-4 0L-6 4Z" fill="#631d2c"/>
+    <path d="M-8 0L-4 -5L1 -6L8 0L1 6L-4 5Z" fill="#200f25"/>
+    <path d="M-8 -6Q0 -11 10 -2L3 -4L-1 -1L-3 -4Z M-8 6Q0 11 10 2L3 4L-1 1L-3 4Z" fill="url(#shell)" stroke="#2f1228" stroke-width="1.1"/>
+    <path d="M-5 -6Q1 -9 6 -4L1 -5L-1 -4Z M6 -2L14 0L7 0Z M-4 6L2 5L0 6Z" fill="#fff3ae"/>
+    <path d="M-7 0L-2 -3L1 0L-2 3Z" fill="#ff6320"/>
+    <circle cx="4" cy="0" r="5.5" fill="url(#ember)"/>
+    <path d="M.4 0L4 -2.5L8 0L4 2.5Z" fill="#ffffcd"/>
+  </g>
+  <!-- Three strengths. The mask and eye spacing stay fixed as the mantle grows. -->
+  <g transform="translate(20 52)" stroke-linejoin="round">
+    <ellipse cx="-2" rx="15" ry="13" fill="url(#ink)"/>
+    <path d="M-18 3Q-13 -1 -16 -6Q-8 3 -2 -2Q-5 6 -18 3" fill="url(#wisp)"/>
+    <use xlink:href="#hood"/>
+    <use xlink:href="#eyes"/>
+  </g>
+  <g transform="translate(60 52)" stroke-linejoin="round">
+    <ellipse cx="-2" rx="16" ry="14" fill="url(#ink)"/>
+    <path d="M-18 -2L-10 -5L-5 2L-18 8L-13 1Z" fill="url(#wisp)"/>
+    <use xlink:href="#hood"/>
+    <use xlink:href="#horn"/>
+    <use xlink:href="#horn" transform="scale(1 -1)"/>
+    <use xlink:href="#eyes"/>
+  </g>
+  <g transform="translate(100 52)" stroke-linejoin="round">
+    <ellipse cx="-2" rx="16" ry="14" fill="url(#ink)"/>
+    <path d="M-18 -2L-10 -5L-5 2L-18 8L-13 1Z" fill="url(#wisp)"/>
+    <use xlink:href="#hood"/>
+    <use xlink:href="#horn"/>
+    <use xlink:href="#horn" transform="scale(1 -1)"/>
+    <path d="M-16 0L-7 -3L-10 -7L0 -4L3 0L0 4L-10 7L-7 3Z" stroke="#251332" stroke-width="1.2" fill="url(#veil)"/>
+    <path d="M-12 0L-5 -2L0 0L-5 2Z" fill="#fa96ff"/>
+    <path d="M-7 0L-4 -1L-1 0L-4 1Z" fill="#fff5da"/>
+    <path d="M2 -6L6 -10L7 -5ZM2 6L6 10L7 5Z" stroke="#32133e" fill="#ff9af5"/>
+    <use xlink:href="#eyes"/>
+  </g>
+  <g transform="translate(140 52)">
+    <path d="M-18 0L5 -5L-2 -2L17 0L-4 3L3 5Z" fill="#ff4809" opacity=".7"/>
+    <path d="M-12 0L10 -2L16 0L8 2Z" fill="#ffda65"/>
+    <path d="M-3 0L13 -1L16 0L13 1Z" fill="#fffad2"/>
   </g>
 </svg>

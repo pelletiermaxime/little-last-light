@@ -1,6 +1,9 @@
 extends "res://enemies/enemy.gd"
 
 enum State { APPROACH, WARNING, CHARGING, RECOVERY }
+const WING := Rect2(384, 0, 80, 64)
+const CARAPACE := Rect2(496, 0, 136, 128)
+const PLUME := Rect2(480, 168, 160, 80)
 
 @export var approach_speed: float = 60.0
 @export var trigger_distance: float = 190.0
@@ -17,7 +20,7 @@ var state_remaining: float = 0.0
 
 
 func _create_body() -> void:
-	# Chargers draw their own animated warning and diamond, not the basic body.
+	# Wing hinges, eyes and the warning lane all follow the same aim.
 	pass
 
 
@@ -89,7 +92,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var forward := heading if not heading.is_zero_approx() else Vector2.DOWN
 	var side := forward.orthogonal()
-	var color := Color("#ffad62")
+	var color := Color.WHITE
+	var sweep := 0.06
 	if state == State.WARNING:
 		var progress := 1.0 - state_remaining / maxf(warning_duration, 0.001)
 		var end := forward * charge_speed * assist_movement_factor * charge_duration
@@ -105,21 +109,30 @@ func _draw() -> void:
 		else:
 			draw_dashed_line(forward * 18.0, end, Color("#ffd78c"), 2.0, 9.0)
 		draw_arc(Vector2.ZERO, 19.0, -PI / 2.0, -PI / 2.0 + TAU * progress, 48, Color("#ffe6ac"), 3.0, true)
-		color = color.lerp(Color("#fff1cb"), progress)
+		sweep = lerpf(sweep, 0.50, smoothstep(0.0, 1.0, progress))
+		color = color.lerp(Color(1.45, 1.6, 1.9), progress)
 	elif state == State.CHARGING:
-		draw_line(-forward * 30.0, Vector2.ZERO, Color("#ffcf7a"), 5.0, true)
+		sweep = -0.43
+		draw_set_transform(-forward * 16.0, forward.angle())
+		draw_texture_rect_region(PURSUER_ATLAS, Rect2(-17, -10, 34, 20), PLUME)
+		draw_set_transform(Vector2.ZERO)
 	elif state == State.RECOVERY:
-		color = Color("#846951")
-	# A pointed diamond is distinct from the round purple basic enemies.
+		sweep = -0.32
+		color = Color(0.62, 0.59, 0.67)
 	_draw_status(self, 39.0)
 	if hit_flash:
-		color = Color("#fffad8")
+		color = Color(2.1, 2.0, 1.5)
 	elif frozen:
-		color = Color("#a9e4ff")
+		color = Color(0.55, 1.15, 1.9)
 	elif slow_remaining > 0.0:
-		color = Color("#8cebc0")
-	draw_colored_polygon(PackedVector2Array([forward * 15.0, side * 11.0, -forward * 12.0, -side * 11.0]), color)
-	draw_circle(forward * 5.0, 3.0, Color("#362939"))
+		color = Color(0.66, 1.45, 1.2)
+	var angle := forward.angle()
+	for sign_y in [-1.0, 1.0]:
+		draw_set_transform(forward * 2.0, angle + sign_y * sweep, Vector2(0.86, 0.86 * sign_y))
+		draw_texture_rect_region(PURSUER_ATLAS, Rect2(-16, -14, 20, 16), WING, color)
+	draw_set_transform(Vector2.ZERO, angle)
+	draw_texture_rect_region(PURSUER_ATLAS, Rect2(-17, -16, 34, 32), CARAPACE, color)
+	draw_set_transform(Vector2.ZERO)
 	if health_bar_visible():
 		draw_rect(Rect2(-12, -26, 24, 3), Color("#35414e"))
 		draw_rect(Rect2(-12, -26, 24 * health / max_health, 3), Color("#ffcf7a"))
