@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func check() -> void:
 	var scene = load("res://main.tscn").instantiate()
-	var path := "/tmp/lll-boss-test-%d.json" % OS.get_process_id()
+	var path := "user://lll-boss-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	scene.save_path = path
 	root.add_child(scene)
 	scene.start_run()
@@ -40,7 +40,12 @@ func check() -> void:
 	hud.refresh()
 	await process_frame
 	assert(not hud.boss_card.visible and hud.boss_status.visible and hud.boss_bar.visible, "Combat replaces the card with an unboxed health display")
-	assert(hud.boss_status.size.y <= 32 and not hud.boss_text.text.contains("\n"), "Combat status stays one line and a thin bar")
+	assert(hud.boss_status.size.y <= 54 and hud.boss_text.text == "THE DRENCHER")
+	assert(hud.boss_hp.text == "700 / 700" and hud.boss_bar.tint == hud.boss_bar.DRENCHER)
+	hud._process(0.31)
+	assert(hud.boss_bar.fill > 0.0 and hud.boss_bar.fill < 1.0)
+	hud._process(0.4)
+	assert(hud.boss_bar.fill == 1.0)
 	# Test water timing without incidental movement/contact.
 	var trail = boss.trail
 	trail.puddles.clear()
@@ -68,6 +73,10 @@ func check() -> void:
 	turret.position = boss.position + Vector2(60, 0)
 	turret._process(0.01)
 	assert(is_equal_approx(boss.health, 698.5))
+	hud.refresh()
+	assert(hud.boss_hp.text == "699 / 700" and hud.boss_bar.trail > hud.boss_bar.fraction)
+	hud._process(0.3)
+	assert(hud.boss_bar.trail == hud.boss_bar.fraction)
 	scene.get_node("PauseScreen").pause()
 	var age: float = trail.puddles[0].age
 	boss.set_process(true)
@@ -84,9 +93,11 @@ func check() -> void:
 	scene._process(0.01)
 	assert(get_nodes_in_group("bosses").is_empty() and scene.encounters.boss_spawned)
 	hud.refresh()
-	assert(hud.boss_status.visible and not hud.boss_card.visible and not hud.boss_bar.visible, "Victory shows text without a card or health bar")
+	assert(hud.boss_status.visible and not hud.boss_card.visible and hud.boss_bar.fraction == 0.0)
+	assert(hud.boss_hp.text == "0 / 700")
 	assert(hud.boss_text.text == "THE DRENCHER DEFEATED")
 	hud._process(2.5)
+	assert(not hud.boss_bar.visible and not hud.boss_hp.visible, "Health fades before victory text")
 	assert(hud.boss_status.visible and is_equal_approx(hud.boss_text.modulate.a, 0.5), "Victory fades during its final second")
 	hud._process(0.6)
 	hud.refresh()
@@ -104,12 +115,22 @@ func check() -> void:
 	assert(get_nodes_in_group("bosses").size() == 1)
 	hud.refresh()
 	assert(hud.boss_card.visible, "A new boss shows its arrival warning again")
+	var display = root.get_node("DisplaySettings")
+	display.reduce_effects = true
+	boss = get_first_node_in_group("bosses")
+	boss._process(3.1)
+	boss.take_damage(175)
+	hud.refresh()
+	assert(hud.boss_bar.fill == 1.0 and hud.boss_bar.trail == 0.75, "Reduced effects show current HP immediately")
+	display.reduce_effects = false
 	scene.get_node("PauseScreen").pause()
 	scene.get_node("PauseScreen").end_run()
 	assert(not paused and get_nodes_in_group("bosses").is_empty() and get_nodes_in_group("hazards").is_empty())
 	hud.refresh()
 	assert(hud.boss_victory_remaining == 0.0 and not hud.boss_status.visible, "Ending a run does not announce a boss victory")
+	var achievements_path: String = scene.achievements.path
 	scene.free()
+	DirAccess.remove_absolute(achievements_path)
 	DirAccess.remove_absolute(path)
 	print("PASS: timed boss, arrival, trail, damage, expiry, large contact, turret hits, pause, death and restart")
 	quit()

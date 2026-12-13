@@ -31,21 +31,27 @@ func check() -> void:
 	assert(is_equal_approx(normal_distance, 21.25))
 	boss.take_damage(799)
 	assert(boss.health == 401 and boss.enraged and not boss.desperate)
+	var hud = scene.get_node("GameHUD")
+	hud.refresh()
+	assert(hud.boss_bar.tint == hud.boss_bar.SNUFFER and hud.boss_hp.text == "401 / 1200")
 	boss.take_damage(1)
 	assert(boss.health == 400 and boss.desperate and boss.remaining == 1.2)
-	assert(boss.attack_caption().contains("DESPERATION"))
+	hud.refresh()
+	assert(hud.boss_bar.tint == hud.boss_bar.DESPERATE and hud.boss_hp.text == "400 / 1200")
+	assert(hud.boss_text.text == "THE SNUFFER")
 	var before: Vector2 = boss.position
 	boss._process(0.25)
 	assert(is_equal_approx(boss.position.distance_to(before), normal_distance * 2.5))
-	var announcement: float = boss.desperation_announcement
 	boss.take_damage(1)
-	assert(boss.desperation_announcement == announcement, "Later hits do not restart the phase announcement")
+	hud.refresh()
+	assert(hud.boss_bar.tint == hud.boss_bar.DESPERATE)
+	var trail: float = hud.boss_bar.trail
 	scene.get_node("PauseScreen").pause()
 	boss.set_process(true)
 	before = boss.position
 	await process_frame
 	await process_frame
-	assert(boss.position == before and boss.desperation_announcement == announcement)
+	assert(boss.position == before and hud.boss_bar.trail == trail)
 	scene.get_node("PauseScreen").resume()
 	boss.set_process(false)
 	boss.volley_next = true
@@ -66,14 +72,15 @@ func check() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/lll-desperation.png")
 	boss._process(3.0)
-	assert(not boss.attack_caption().contains("DESPERATION"), "Attack instructions return after the announcement")
+	hud.refresh()
+	assert(hud.boss_text.text == "THE SNUFFER" and hud.boss_hp.text == "399 / 1200")
 	scene.end_run()
 	scene.continue_to_preparation()
 	scene.start_run()
 	scene.lantern.elapsed = 900
 	scene.encounters.update_final_encounter()
 	boss = get_nodes_in_group("final_bosses")[0]
-	assert(not boss.desperate and boss.desperation_announcement == 0.0)
+	assert(not boss.desperate and hud.boss_bar.tint == hud.boss_bar.SNUFFER)
 	boss._process(3.0)
 	boss._begin_recovery()
 	boss.position = Vector2(100, 200)
@@ -90,5 +97,5 @@ func check() -> void:
 	scene.free()
 	await process_frame
 	DirAccess.remove_absolute(path)
-	print("PASS: exact third-health threshold, 2.5x movement, recovery timing, one-time announcement, pause, full warnings, stationary shooting, unchanged bullet speed, reset and death")
+	print("PASS: exact third-health threshold, 2.5x movement, recovery timing, bar color, pause, full warnings, stationary shooting, unchanged bullet speed, reset and death")
 	quit()

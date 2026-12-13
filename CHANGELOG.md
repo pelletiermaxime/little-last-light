@@ -8,6 +8,14 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Every boss now has a color-coded health bar overhead and an HP counter with a fading damage trail at the top of the screen. The Snuffer’s bars turn orange at one-third health, and its attack patterns no longer have text instructions.
+- Defeating the Drencher brings a brief spell of moonlight, golden fireflies and dripping leaves. Defeating the Rainkeeper ends the storm, leaving cold moonlight on still puddles.
+- Each pickup has a distinct icon, a matching color for its name and countdown, and a one-sentence hint the first time it appears in a run.
+- Deeper shadows and lighter mist make the lantern stand out in the first minutes of the night.
+- In HDR, the lantern starts bright on High and settles into a softer amber glow after a few seconds.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

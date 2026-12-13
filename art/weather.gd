@@ -19,6 +19,10 @@ var drift_speed := 1.0
 var clock := 0.0
 var gust := 0.0
 var storm := 0.0
+var rest := 0.0
+var hush := 0.0
+var ending_storm := false
+var rain_clock := 0.0
 var next_drip := 1.2
 var next_flash := 3.5
 var flash_age := INF
@@ -83,6 +87,7 @@ func finish() -> void:
 	# Leave the wet ground under the ending, without another flash or sound.
 	intensity = 0.0
 	storm = 0.0
+	ending_storm = false
 	thunder_delay = -1.0
 	flash_age = INF
 	burst = Vector4.ZERO
@@ -109,19 +114,25 @@ func _update_density() -> void:
 	visible = count > 0
 
 
-func set_stage(stage: float) -> void:
+func set_stage(stage: float, break_strength := 0.0, silence := 0.0) -> void:
 	# Stage 2 is the Drencher, 3 the Rainkeeper, 3.9 the last half-minute.
 	var before := wet
+	rest = break_strength
+	hush = silence
+	if stage < 3.0 or stage >= 3.9:
+		ending_storm = false
 	intensity = (0.04 * smoothstep(0.85, 1.45, stage) + 0.22 * smoothstep(1.45, 2.1, stage)
 		+ 0.74 * smoothstep(2.05, 3.0, stage)) * (1.0 - smoothstep(3.24, 3.9, stage))
+	intensity *= 1.0 - maxf(rest, hush)
 	storm = smoothstep(2.28, 2.98, stage) * (1.0 - smoothstep(3.26, 3.72, stage))
-	wind_gain = 1.0 - smoothstep(3.72, 3.9, stage)
+	storm *= 1.0 - maxf(rest, hush)
+	wind_gain = (1.0 - smoothstep(3.72, 3.9, stage)) * (1.0 - 0.78 * rest) * (1.0 - hush)
 	# The forest holds still before the last arrival. Let dawn stir it again.
 	drift_speed = wind_gain + smoothstep(4.0, 4.8, stage)
 	wet = smoothstep(1.48, 2.72, stage) * (1.0 - 0.32 * smoothstep(3.42, 4.0, stage))
 	if before == 0.0 and wet > 0.0:
 		_cache_lights()
-	if storm == 0.0:
+	if storm == 0.0 and not ending_storm:
 		flash_age = INF
 		next_flash = 3.5
 		thunder_delay = -1.0
@@ -129,6 +140,7 @@ func set_stage(stage: float) -> void:
 		sky.set_shader_parameter("lightning", Vector2.ZERO)
 	if stage == 0.0:
 		clock = 0.0
+		rain_clock = 0.0
 		gust = 0.0
 		next_drip = 1.2
 		burst = Vector4.ZERO
@@ -142,20 +154,30 @@ func set_stage(stage: float) -> void:
 
 func _mix() -> void:
 	var gain: float = audio.gain(&"ambience") if lantern.running else 0.0
-	if gain == 0.0 or intensity == 0.0:
+	if gain == 0.0:
 		rainfall.stop()
 		thunder.stop()
 		return
 	var level := gain * (0.5 if audio.duck_left > 0.0 else 1.0)
-	rainfall.volume_linear = level * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
 	thunder.volume_linear = level * lerpf(0.82, 0.42, distance)
+	if intensity == 0.0:
+		rainfall.stop()
+		return
+	rainfall.volume_linear = level * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
 	if not rainfall.playing and AudioServer.get_driver_name() != "Dummy":
 		rainfall.play()
 		rainfall.stream_paused = get_tree().paused
 
 
+func last_strike() -> void:
+	# Reuse an overlapping flash and its delayed thunder instead of doubling it.
+	if storm > 0.0 and not ending_storm:
+		strike()
+		ending_storm = true
+
+
 func strike(source_x := -1.0) -> void:
-	if storm <= 0.0 or flash_age < 3.0 or thunder_delay >= 0.0:
+	if ending_storm or storm <= 0.0 or flash_age < 3.0 or thunder_delay >= 0.0:
 		return
 	distance = clampf(rng.randf_range(0.08, 0.83) + 1.0 - storm, 0.0, 1.0)
 	flash_side = rng.randf_range(0.06, 0.94) if source_x < 0.0 else clampf(source_x, 0.06, 0.94)
@@ -165,9 +187,10 @@ func strike(source_x := -1.0) -> void:
 
 
 func _advance_storm(delta: float) -> void:
-	next_flash -= delta
-	if next_flash <= 0.0 and audio.duck_left <= 0.0:
-		strike()
+	if not ending_storm:
+		next_flash -= delta
+		if next_flash <= 0.0 and audio.duck_left <= 0.0:
+			strike()
 	flash_age += delta
 	if thunder_delay >= 0.0:
 		thunder_delay -= delta
@@ -185,11 +208,14 @@ func _advance_storm(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	clock += delta * drift_speed
-	gust = (sin(clock * 0.63) * 0.29 + sin(clock * 1.07) * 0.16 - 0.14) * intensity
-	if storm > 0.0:
+	# Falling rain keeps its speed as the water below settles.
+	rain_clock += delta
+	gust = (sin(rain_clock * 0.63) * 0.29 + sin(rain_clock * 1.07) * 0.16 - 0.14) * intensity
+	if storm > 0.0 or thunder_delay >= 0.0:
 		_advance_storm(delta)
-	if intensity > 0.0:
+	if intensity > 0.0 or thunder.playing:
 		_mix()
+	if intensity > 0.0 or rest > 0.0:
 		next_drip -= delta
 		if next_drip <= 0.0:
 			next_drip = rng.randf_range(1.2, 4.7)
@@ -199,7 +225,7 @@ func _process(delta: float) -> void:
 		return
 	var light := Vector3(lantern.position.x, lantern.position.y, 0.68 + lantern.brightness * 0.16)
 	if visible:
-		rain.set_shader_parameter("seconds", clock)
+		rain.set_shader_parameter("seconds", rain_clock)
 		rain.set_shader_parameter("gust", gust)
 		rain.set_shader_parameter("wick", light)
 	if wet > 0.0:

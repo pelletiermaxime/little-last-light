@@ -125,7 +125,7 @@ func set_brightness(level: int) -> void:
 	$Ambience.refresh()
 	get_node("/root/GameAudio").play(&"brightness")
 	_update_status()
-	$Light.queue_redraw()
+	$Light.brightness_changed()
 
 
 func _update_status() -> void:

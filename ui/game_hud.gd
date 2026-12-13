@@ -13,7 +13,9 @@ var health_text: Label
 var boost_text: Label
 var health_bar: ProgressBar
 var boss_text: Label
-var boss_bar: ProgressBar
+var boss_bar := preload("res://ui/boss_health.gd").new()
+var boss_hp: Label
+@onready var display := get_node("/root/DisplaySettings")
 var earnings: Label
 var schedule_text: Label
 var detail: Label
@@ -27,7 +29,8 @@ var timer_group: Control
 var boss_card: PanelContainer
 var boss_status: Control
 var boss_warning: Label
-var boss_was_alive := false
+var boss_id := 0
+var boss_max_hp := 0
 var last_boss_name := "THE DRENCHER"
 var boss_victory_remaining := 0.0
 var refresh_elapsed := 0.0
@@ -67,21 +70,28 @@ func _ready() -> void:
 	schedule_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	timer_group.add_child(schedule_text)
 	boss_card = _card()
-	boss_warning = STYLE.label("THE DRENCHER\nIncoming!", 15, Color("#82e2ec"))
+	boss_warning = STYLE.label("", 17)
+	boss_warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	boss_warning.autowrap_mode = TextServer.AUTOWRAP_OFF
 	boss_card.add_child(boss_warning)
 	boss_status = Control.new()
 	boss_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scroll.add_child(boss_status)
+	# Let the final bar empty during the first moment of dawn.
+	add_child(boss_status)
 	boss_text = STYLE.label("", 15, Color("#82e2ec"))
 	boss_text.autowrap_mode = TextServer.AUTOWRAP_OFF
 	boss_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_status.add_child(boss_text)
-	boss_bar = _bar(boss_status, Color("#82e2ec"))
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_status.add_child(boss_bar)
+	boss_hp = STYLE.label("", 14)
+	boss_hp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_status.add_child(boss_hp)
 	brightness_indicator = preload("res://ui/brightness_indicator.gd").new()
 	scroll.add_child(brightness_indicator)
 	brightness_indicator.pressed.connect(func(): lantern.set_brightness((lantern.brightness + 1) % 3))
-	for label in [health_text, boost_text, subheading, earnings, schedule_text, boss_text]:
+	for label in [health_text, boost_text, subheading, earnings, schedule_text, boss_text, boss_hp]:
 		label.autowrap_mode = TextServer.AUTOWRAP_OFF
 		label.add_theme_color_override("font_outline_color", Color("#08112bd9"))
 		label.add_theme_constant_override("outline_size", 3)
@@ -176,13 +186,15 @@ func _layout() -> void:
 	earnings.size = Vector2(160, 20)
 	schedule_text.position = Vector2(0, 60)
 	schedule_text.size = Vector2(160, 20)
-	boss_card.size = Vector2(minf(360, size.x - 32), 72)
+	boss_card.size = Vector2(minf(252, size.x - 32), 50)
 	boss_card.position = Vector2((size.x - boss_card.size.x) / 2, 94 if size.x >= 700 else 150)
-	boss_status.size = Vector2(minf(260, size.x - 32), 28)
+	boss_status.size = Vector2(minf(300, size.x - 32), 54)
 	boss_status.position = Vector2((size.x - boss_status.size.x) / 2, boss_card.position.y)
 	boss_text.size = Vector2(boss_status.size.x, 22)
-	boss_bar.position = Vector2(0, 24)
-	boss_bar.size = Vector2(boss_status.size.x, 4)
+	boss_bar.position = Vector2(0, 21)
+	boss_bar.size = Vector2(boss_status.size.x, 12)
+	boss_hp.position = Vector2(0, 34)
+	boss_hp.size = Vector2(boss_status.size.x, 20)
 	brightness_indicator.size = Vector2(190, 30)
 	brightness_indicator.position = Vector2((size.x - 190) / 2, size.y - 46)
 	save_notice.position = Vector2(16, size.y - 88)
@@ -191,11 +203,17 @@ func _layout() -> void:
 
 func _process(delta: float) -> void:
 	_update_damage_shade()
-	boss_victory_remaining = maxf(0.0, boss_victory_remaining - delta)
 	if boss_victory_remaining > 0.0:
+		boss_victory_remaining = maxf(0.0, boss_victory_remaining - delta)
+		if boss_bar.visible:
+			boss_bar.drain(BOSS_VICTORY_DURATION - boss_victory_remaining, delta, display.reduce_effects)
+			boss_hp.modulate.a = boss_bar.modulate.a
+			boss_hp.visible = boss_bar.visible
 		boss_text.modulate.a = minf(1.0, boss_victory_remaining / BOSS_VICTORY_FADE)
-	elif not boss_was_alive:
-		boss_status.hide()
+		if boss_victory_remaining <= 0.0 or (not lantern.running and not boss_bar.visible):
+			boss_status.hide()
+	elif boss_status.visible:
+		boss_bar.advance(delta, display.reduce_effects)
 	refresh_elapsed += delta
 	if refresh_elapsed >= 0.1:
 		refresh_elapsed = 0
@@ -213,6 +231,54 @@ func _boss_priority(boss: Node) -> int:
 	return 0
 
 
+func _refresh_boss(running: bool) -> void:
+	var dawn: bool = main.phase == main.Phase.RESULTS and main.last_run.get("victory", false)
+	if not running and not dawn:
+		boss_id = 0
+		boss_victory_remaining = 0.0
+		boss_card.hide()
+		boss_status.hide()
+		return
+	var bosses := get_tree().get_nodes_in_group("bosses").filter(func(boss: Node): return not boss.is_queued_for_deletion())
+	# Show the latest encounter even when an earlier boss survives.
+	bosses.sort_custom(func(a: Node, b: Node): return _boss_priority(a) > _boss_priority(b))
+	if bosses.is_empty():
+		if boss_id == 0:
+			return
+		boss_id = 0
+		boss_victory_remaining = BOSS_VICTORY_DURATION
+		boss_card.hide()
+		boss_status.show()
+		boss_text.text = last_boss_name + " DEFEATED"
+		boss_hp.text = "0 / %d" % boss_max_hp
+		boss_bar.drain(0.0, 0.0, display.reduce_effects)
+		boss_hp.visible = boss_bar.visible
+		return
+	var boss = bosses[0]
+	var fresh: bool = boss_id != boss.get_instance_id()
+	if fresh:
+		boss_id = boss.get_instance_id()
+		boss_victory_remaining = 0.0
+		last_boss_name = "THE SNUFFER" if boss.is_in_group("final_bosses") else "THE DRENCHER"
+		if boss.has_method("boss_title"):
+			last_boss_name = boss.boss_title()
+		boss_warning.text = last_boss_name
+		boss_text.text = last_boss_name
+		boss_text.modulate.a = 1.0
+		boss_hp.modulate.a = 1.0
+		boss_max_hp = int(boss.max_health)
+		boss_bar.show()
+		boss_hp.show()
+	boss_card.visible = boss.arrival_remaining > 0.0
+	boss_status.visible = not boss_card.visible
+	var previous := boss_bar.tint
+	boss_bar.track(boss, fresh, display.reduce_effects)
+	if fresh or previous != boss_bar.tint:
+		boss_warning.add_theme_color_override("font_color", boss_bar.tint)
+		boss_text.add_theme_color_override("font_color", boss_bar.tint)
+	boss_hp.text = "%d / %d" % [ceili(boss.health), boss_max_hp]
+
+
 func refresh() -> void:
 	var running: bool = lantern.running
 	if not running:
@@ -224,52 +290,7 @@ func refresh() -> void:
 	health_bar.visible = running
 	var touch := main.get_node_or_null("TouchLayer/TouchControls")
 	brightness_indicator.visible = running and not (touch != null and touch.enabled)
-	var bosses := get_tree().get_nodes_in_group("bosses").filter(func(boss: Node): return not boss.is_queued_for_deletion())
-	# Show the latest encounter even when an earlier boss survives.
-	bosses.sort_custom(func(a: Node, b: Node): return _boss_priority(a) > _boss_priority(b))
-	if not running:
-		boss_was_alive = false
-		boss_victory_remaining = 0.0
-	elif not bosses.is_empty():
-		boss_was_alive = true
-		boss_victory_remaining = 0.0
-	elif boss_was_alive:
-		boss_was_alive = false
-		boss_victory_remaining = BOSS_VICTORY_DURATION
-	boss_card.hide()
-	boss_status.hide()
-	boss_bar.visible = running and not bosses.is_empty()
-	boss_text.modulate.a = 1.0
-	if running and not bosses.is_empty():
-		var boss = bosses[0]
-		var final_boss: bool = boss.is_in_group("final_bosses")
-		var boss_name := "THE SNUFFER" if final_boss else "THE DRENCHER"
-		if boss.has_method("boss_title"):
-			boss_name = boss.boss_title()
-		last_boss_name = boss_name
-		if boss.is_in_group("rainkeepers"):
-			boss_warning.text = boss_name
-			boss_text.text = boss_name
-		else:
-			boss_warning.text = boss_name + ("\nIncoming! The fight continues." if final_boss else "\nIncoming!")
-			boss_text.text = "%s · %d / %d" % [boss_name, int(ceil(boss.health)), int(boss.max_health)]
-		boss_card.visible = boss.arrival_remaining > 0
-		boss_status.visible = not boss_card.visible
-		if boss.has_method("attack_caption"):
-			boss_text.text += "\n" + boss.attack_caption()
-			boss_status.size.y = 52
-			boss_text.size.y = 44
-			boss_bar.position.y = 48
-		else:
-			boss_status.size.y = 28
-			boss_text.size.y = 22
-			boss_bar.position.y = 24
-		boss_bar.max_value = boss.max_health
-		boss_bar.value = boss.health
-	elif running and boss_victory_remaining > 0.0:
-		boss_status.show()
-		boss_text.text = last_boss_name + " DEFEATED"
-		boss_text.modulate.a = minf(1.0, boss_victory_remaining / BOSS_VICTORY_FADE)
+	_refresh_boss(running)
 	save_notice.text = ("ASSISTED · Leaderboards disabled\n" if main.run_assisted else "") + main.save_message
 	save_notice.visible = not save_notice.text.is_empty()
 	health_bar.max_value = lantern.max_health

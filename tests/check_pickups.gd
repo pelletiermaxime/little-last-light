@@ -33,19 +33,30 @@ func check() -> void:
 	pickups._process(0.1)
 	expect(pickups.active and pickups.remaining == 18.0, "First marker gets its full lifetime")
 	expect(pickups.pickup_position.distance_to(scene.lantern.position) >= 160.0, "Marker requires movement")
-	expect(pickups.status.text.contains("Walk into"), "HUD explains collection")
+	expect(pickups.status.visible, "First pickup shows its effect")
 	pickups.reset()
+	var hints := {
+		pickups.Kind.KINDLING: "Double your energy generation for 12 seconds.",
+		pickups.Kind.FLARE: "Damage all nearby enemies.",
+		pickups.Kind.SENTINEL: "Summon a powerful turret for 15 seconds.",
+		pickups.Kind.STILLNESS: "Freeze all enemies for 5 seconds.",
+	}
+	var colors := []
+	expect(pickups.ICONS.get_width() == pickups.ICONS.get_height() * hints.size(), "A square icon for each pickup")
 	for kind in pickups.Kind.values():
 		pickups._spawn()
 		pickups.kind = kind
 		pickups._refresh_status()
-		expect(pickups.status.text.contains("Walk into"), "First offer of each type explains its effect")
+		expect(pickups.status.text == pickups.NAMES[kind].to_upper() and pickups.description.text == hints[kind], "First offer shows the pickup name and one short effect")
+		var color: Color = pickups.status.get_theme_color("font_color")
+		expect(color == pickups.COLORS[kind] and not colors.has(color), "Pickup names share their marker's distinct color")
+		colors.append(color)
 		pickups._refresh_status()
-		expect(pickups.status.visible, "Explanation stays visible on its first marker")
+		expect(pickups.status.visible and pickups.description.visible, "Explanation stays visible on its first marker")
 		pickups._spawn()
 		pickups.kind = kind
 		pickups._refresh_status()
-		expect(not pickups.status.visible, "Repeated offers do not repeat the large explanation")
+		expect(not pickups.status.visible and not pickups.description.visible, "Repeated offers skip the hint")
 	for attempt in range(100):
 		pickups._spawn()
 		expect(pickups._spawn_rect().has_point(pickups.pickup_position), "Spawn remains inside safe arena")
@@ -150,7 +161,10 @@ func check() -> void:
 	newcomer.take_damage(1.0)
 	expect(newcomer.health_bar_visible() and newcomer.frozen, "Damaged pursuer shows health while frozen")
 	pickups._process(0.7)
-	expect(not pickups.frost_wave.visible and pickups.timers.visible and pickups.timers.text.contains("Stillness"), "Wave ends before countdown and ice")
+	expect(not pickups.frost_wave.visible and pickups.timers.visible, "Wave ends before countdown and ice")
+	for effect in [pickups.Kind.STILLNESS, pickups.Kind.SENTINEL]:
+		var timer: Label = pickups.timer_labels[effect]
+		expect(timer.visible and timer.text.contains(pickups.NAMES[effect]) and timer.get_theme_color("font_color") == pickups.COLORS[effect], "Overlapping timers keep their pickup colors")
 	await process_frame
 	await process_frame
 	newcomer.body.draw.connect(func(): freeze_redraws += 1)

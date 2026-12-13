@@ -409,7 +409,7 @@ func _process(delta: float) -> void:
 	if autosave_elapsed >= 5.0:
 		autosave_elapsed = 0.0
 		save_progress()
-	clearing.set_night(encounter_time())
+	clearing.set_night(encounter_time(), night_scale())
 	encounters.update(delta)
 
 
@@ -424,6 +424,8 @@ func _on_drencher_defeated() -> void:
 	if phase != Phase.RUNNING or lantern.health <= 0.0 or boss_reward_earned:
 		return
 	boss_reward_earned = true
+	if not encounters.rainkeeper_spawned and not encounters.final_boss_spawned:
+		clearing.drencher_defeated(encounter_time())
 	achievements.unlock("defeat_drencher")
 	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
 	boss_reward_notice_until = lantern.elapsed + 5.0
@@ -435,6 +437,8 @@ func _on_drencher_defeated() -> void:
 
 func _on_rainkeeper_defeated() -> void:
 	if phase == Phase.RUNNING and lantern.health > 0.0:
+		if not encounters.final_boss_spawned:
+			clearing.rainkeeper_defeated(encounter_time())
 		achievements.unlock("defeat_rainkeeper")
 		get_node("/root/GameAudio").play(&"collapse")
 

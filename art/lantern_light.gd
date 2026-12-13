@@ -9,6 +9,8 @@ const COLORS := [Color("#ff8f32"), Color("#ffb538"), Color("#ffda72")]
 const OUT_TIME := 0.48
 const SPARK_INTERVAL := 0.065
 const TOP_MARGIN := 28.0
+const HIGH_HOLD := 1.5
+const HIGH_SETTLED := 7.0
 # The glass matches droplets. The brass rim adds the two pixels used by water
 # and contact with a 10 px pursuer. Neither changes with the flame or glow.
 const GLASS_RADIUS := preload("res://hazards/enemy_droplet.gd").PLAYER_HIT_RADIUS
@@ -17,6 +19,7 @@ const RIM_RADIUS := 10.0
 @onready var lantern := get_parent()
 @onready var display := get_node("/root/DisplaySettings")
 var time := 0.0
+var high_seconds := 0.0
 var previous_position := Vector2.ZERO
 var lean := 0.0
 var strength := 1.0
@@ -39,6 +42,7 @@ func _ready() -> void:
 		halo.z_index = -3
 		add_child(halo)
 	display.changed.connect(_refresh)
+	display.hdr_changed.connect(queue_redraw)
 	reset()
 
 
@@ -46,6 +50,8 @@ func reset() -> void:
 	var game := lantern.get_parent()
 	extinguished = game.phase == game.Phase.RESULTS and lantern.health <= 0.0
 	time = 0.0
+	if not extinguished:
+		high_seconds = 0.0
 	strength = 1.0
 	update_ray_direction()
 	_refresh()
@@ -66,8 +72,21 @@ func _refresh() -> void:
 	if display.reduce_effects and extinguished:
 		strength = 0.0
 	var animated: bool = lantern.running and display.quality != display.Quality.LOW
+	if lantern.running and lantern.brightness == 2 and (not animated or display.reduce_effects):
+		high_seconds = HIGH_SETTLED
 	set_process(not display.reduce_effects and (animated or (extinguished and strength > 0)))
 	queue_redraw()
+
+
+func brightness_changed() -> void:
+	high_seconds = 0.0 if is_processing() else HIGH_SETTLED
+	queue_redraw()
+
+
+func _high_settle(level: int) -> float:
+	if level != 2 or display.hdr_peak <= 0.0:
+		return 0.0
+	return smoothstep(HIGH_HOLD, HIGH_SETTLED, high_seconds)
 
 
 func _process(delta: float) -> void:
@@ -77,6 +96,8 @@ func _process(delta: float) -> void:
 		if strength == 0:
 			set_process(false)
 	else:
+		if lantern.brightness == 2:
+			high_seconds = minf(high_seconds + delta, HIGH_SETTLED)
 		var speed := (global_position.x - previous_position.x) / maxf(delta, 0.001)
 		lean = lerpf(lean, clampf(-speed / maxf(1, lantern.move_speed), -1, 1), 1.0 - exp(-10.0 * delta))
 		previous_position = global_position
@@ -121,28 +142,32 @@ func _draw() -> void:
 	var radius: float = RADII[level] * light * lantern.get_parent().clearing.atmosphere.halo
 	if not motion:
 		radius *= 0.74
+	var settle := _high_settle(level)
+	# Warm the white highlights as the halo fades. Leave damage cues at full contrast.
+	var warmth := Color.WHITE.lerp(Color("#efbf87"), settle)
 	pool.visible = light > 0
-	pool.modulate = Color(color, 0.43 * strength)
+	pool.modulate = Color(color, lerpf(0.43, 0.22, settle) * strength)
 	pool.scale = Vector2.ONE * (radius * 2 / GLOW.get_width())
 	inner_glow.visible = light > 0 and motion and display.quality == display.Quality.HIGH
-	inner_glow.modulate = Color(1, 0.56, 0.1, 0.67 * strength)
+	inner_glow.modulate = Color(1, 0.56, 0.1, lerpf(0.67, 0.38, settle) * strength)
 	inner_glow.scale = Vector2.ONE * (104 * light / GLOW.get_width())
 	_draw_sparks()
 
 	var tint := Color("#373348").lerp(Color.WHITE, strength)
-	draw_texture_rect(FRAME, Rect2(-16, -18, 32, 36), false, tint)
+	draw_texture_rect(FRAME, Rect2(-16, -18, 32, 36), false, tint * warmth)
 	var hit: float = lantern.hit_flash
 	draw_circle(Vector2.ZERO, RIM_RADIUS, Color("#251624"), true, -1, true)
-	draw_circle(Vector2.ZERO, GLASS_RADIUS, Color("#ff972b").lerp(Color("#fff8db"), hit) * tint, true, -1, true)
-	draw_arc(Vector2.ZERO, GLASS_RADIUS, 0, TAU, 36, Color("#fff6ba") * tint, 1.4, true)
+	var glass := (Color("#ff972b") * warmth).lerp(Color("#fff8db"), hit)
+	draw_circle(Vector2.ZERO, GLASS_RADIUS, glass * tint, true, -1, true)
+	draw_arc(Vector2.ZERO, GLASS_RADIUS, 0, TAU, 36, Color("#fff6ba") * tint * warmth, 1.4, true)
 	if light > 0:
 		var bend := 2.4 * lean + 0.85 * sin(time * 11) if motion else 0.0
-		_draw_flame(light, level, bend)
+		_draw_flame(light, level, bend, warmth)
 	if lantern.running:
 		var up := PI / 2 if rays_below else -PI / 2
 		for i in range(level + 1):
 			var ray := Vector2.from_angle(up + (i - level / 2.0) * 0.45)
-			draw_line(ray * 20, ray * 26, Color("#ffeed1"), 2.4, true)
+			draw_line(ray * 20, ray * 26, Color("#ffeed1") * warmth, 2.4, true)
 		if critical:
 			draw_arc(Vector2.ZERO, RIM_RADIUS, 0, TAU, 36, Color("#ff563e"), 2, true)
 		if lantern.hit_remaining > 0:
@@ -165,13 +190,13 @@ func _draw_hit(hit: float) -> void:
 		draw_polyline(points, Color(1, 0.95, 0.81, amount), 1.5, true)
 
 
-func _draw_flame(light: float, level: int, bend: float) -> void:
+func _draw_flame(light: float, level: int, bend: float, warmth: Color) -> void:
 	var height := (8.0 + 1.7 * level) * light
 	draw_set_transform(Vector2(0, 5), 0, Vector2((0.77 + 0.12 * level) * strength, 1))
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-2, 0), Vector2(-4, -height * 0.24), Vector2(-4, -height * 0.56),
 		Vector2(-2, -height * 0.47), Vector2(bend, -height), Vector2(3, -height * 0.58),
 		Vector2(4, -height * 0.31), Vector2(3, -height * 0.09), Vector2(1, 0)
-	]), Color("#ffed77"))
-	draw_circle(Vector2(0, -height * 0.26), minf(2.2 + level * 0.5, height * 0.28), Color("#fffce1"))
+	]), Color("#ffed77") * warmth)
+	draw_circle(Vector2(0, -height * 0.26), minf(2.2 + level * 0.5, height * 0.28), Color("#fffce1") * warmth)
 	draw_set_transform(Vector2.ZERO)

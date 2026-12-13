@@ -17,7 +17,7 @@ func check() -> void:
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
-	expect(audio.players.size() == 31 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
+	expect(audio.players.size() == 32 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
 	for player in audio.players.values():
 		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
 	var rain_stream = audio.players[&"rain"].stream

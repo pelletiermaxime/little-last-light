@@ -5,6 +5,7 @@ signal defeated
 enum Attack { ARRIVAL, RECOVERY, WARNING, ACTIVE }
 
 const POOL_RADIUS := 100.0
+const HEALTH = preload("res://ui/boss_health.gd")
 const POOL_WARNING := 0.85
 const POOL_DURATION := 3.0
 const POOL_DPS := 8.0
@@ -138,3 +139,4 @@ func _draw() -> void:
 		draw_circle(Vector2(eye * 10, 13), 3, Color("#e2f7bd"))
 	if attack == Attack.ARRIVAL:
 		draw_arc(Vector2.ZERO, 46, 0, TAU, 64, pale, 3.0, true)
+	HEALTH.draw_overhead(self, 53.0)

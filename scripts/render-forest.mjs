@@ -15,6 +15,7 @@ function range(lo, hi) { return lo + (hi - lo) * (noise() + 1) / 2 }
 mkdirSync('audio/forest', { recursive: true })
 function render(name, seconds, id, make) {
   if (process.argv.includes('--morning-only') && name !== 'morning') return
+  if (process.argv.includes('--moonlight-only') && name !== 'moonlight') return
   seed = id
   samples = new Float32Array(rate * seconds)
   const channels = make() ?? [samples]
@@ -129,6 +130,23 @@ render('twig', 1.4, 207, () => {
     fracture(at, range(543, 1038), strength)
   }
   foliage(0.29, 0.78, 0.19, 0.62)
+})
+
+// A soft glass resonance blooms out of the Drencher's collapse. Keep
+// the body centered and let the upper partials drift apart in stereo.
+render('moonlight', 5.5, 209, () => {
+  const stereo = [samples, new Float32Array(samples.length)]
+  for (const [i, channel] of stereo.entries()) {
+    samples = channel
+    const side = i * 2 - 1
+    foliage(0.36, 4.6, 0.53, 0.11)
+    for (const [hz, gain, delay] of [[293.66, 1, 0], [588, 0.41, 0.12], [881, 0.24, 0.32], [1472, 0.10, 0.49]]) {
+      const f = hz + (hz > 500 ? side * 0.22 : 0)
+      layer(0.65 + delay, 4.32, gain, (t, u) =>
+        sin(tau * f * t) * (1 - Math.exp(-2.7 * t)) * (1 - u) ** 2.8)
+    }
+  }
+  return stereo
 })
 
 // Dawn is a single stereo scene. Leave room for the collapse and first

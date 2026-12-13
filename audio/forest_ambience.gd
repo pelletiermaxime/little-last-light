@@ -44,7 +44,8 @@ func advance(delta: float) -> void:
 		wait = INF
 		return
 	var arrival: bool = audio.active.has(&"drencher") or audio.active.has(&"rainkeeper")
-	if arrival or audio.duck_left > 0.0 or director.ENCOUNTER_SCHEDULE.period(time) == "Pressure":
+	var weather = game.clearing.weather
+	if weather.hush > 0.0 or weather.rest > 0.2 or arrival or audio.duck_left > 0.0 or director.ENCOUNTER_SCHEDULE.period(time) == "Pressure":
 		answer = false
 		wait = rng.randf_range(3.0, 6.0)
 		return

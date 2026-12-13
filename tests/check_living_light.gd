@@ -108,10 +108,22 @@ func check() -> void:
 	lantern.elapsed = elapsed
 	lantern.health = health
 	lantern.set_brightness(2)
+	display.hdr_peak = 2.0
+	expect(light._high_settle(2) == 0.0, "High opens at full brightness")
 	for i in 50:
 		lantern.position.x += 1
 		light._process(0.07)
 	expect(light.lean < 0 and light.sparks.size() == 22, "Flame leans against motion and sparks stay bounded")
+	expect(light._high_settle(2) > 0.0 and light._high_settle(2) < 1.0, "The HDR lantern eases gradually")
+	light._process(6.0)
+	expect(light._high_settle(2) == 1.0 and light.strength == 1.0, "Sustained High settles without extinguishing")
+	expect(light._high_settle(1) == 0.0 and light._high_settle(0) == 0.0, "Other levels stay unchanged")
+	display.hdr_peak = 0.0
+	expect(light._high_settle(2) == 0.0, "SDR never softens")
+	display.hdr_peak = original_peak
+	lantern.set_brightness(0)
+	lantern.set_brightness(2)
+	expect(light.high_seconds == 0.0, "Returning to High starts fresh")
 	var pause = scene.get_node("PauseScreen")
 	lantern.take_damage(1)
 	await process_frame
@@ -119,10 +131,10 @@ func check() -> void:
 	expect(shade.visible and shade.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Damage edges leave controls usable")
 	pause.pause()
 	var remaining: float = lantern.hit_remaining
-	var frozen := [light.time, mist.time, light.sparks.duplicate()]
+	var frozen := [light.time, mist.time, light.sparks.duplicate(), light.high_seconds]
 	await process_frame
 	await process_frame
-	expect(frozen == [light.time, mist.time, light.sparks], "Visuals freeze during pause")
+	expect(frozen == [light.time, mist.time, light.sparks, light.high_seconds], "Visuals freeze during pause")
 	expect(remaining == lantern.hit_remaining, "Pause freezes the damage cue")
 	audio.set_muted(true)
 	expect(not ambience.wind.playing and not ambience.fire.playing, "Mute stops both loops")
@@ -145,6 +157,7 @@ func check() -> void:
 	display.set_visual_option("reduce_effects", true)
 	expect(not shade.visible and lantern.hit_flash == 0 and lantern.hit_remaining > 0, "Reduced effects keeps only static marks, even mid-hit")
 	expect(not light.is_processing() and light.sparks.is_empty() and not mist.is_processing(), "Reduce Effects overrides High")
+	expect(light.high_seconds == light.HIGH_SETTLED, "Static High uses the settled glow immediately")
 	expect(scene.leaderboard_eligible(), "Graphics options preserve eligibility")
 	settings.close()
 	settings.close()
@@ -165,6 +178,7 @@ func check() -> void:
 	scene.start_run()
 	expect(light.strength == 1 and light.sparks.is_empty() and not light.extinguished, "Early Continue relights without old effects")
 	await check_weather(scene, display, audio, can_play)
+	check_boss_weather(scene, audio)
 	scene.end_run(true)
 	expect(not light.extinguished and not ambience.fire.playing, "Voluntary exit stops fire without death")
 	expect(not ambience.is_physics_processing() and ambience.flutter_left == 0.0 and ambience.crackle_left == 0.0, "End of run resets wick sounds")
@@ -263,3 +277,59 @@ func check_weather(scene, display, audio, can_play: bool) -> void:
 	forest.reset()
 	scene.get_node("CombatEffects").reset()
 	expect(weather.wet == 0.0 and not weather.is_processing(), "Next run starts dry")
+
+
+func check_boss_weather(scene, audio) -> void:
+	var forest = scene.clearing
+	var weather = forest.weather
+	var lantern = scene.lantern
+	lantern.elapsed = 335.0
+	forest.set_night(lantern.elapsed)
+	var rain: float = weather.intensity
+	scene.encounters._spawn_boss()
+	get_first_node_in_group("bosses").take_damage(2000)
+	expect(audio.active.has(&"moonlight"), "Drencher collapse gives way to the glass resonance")
+	forest.set_night(337.0)
+	expect(weather.intensity > 0.0 and weather.intensity < rain, "Rain eases over several seconds")
+	forest.set_night(370.0)
+	expect(weather.intensity == 0.0 and weather.wet > 0.0 and weather.wind_gain < 0.3, "Wet and calm after the Drencher")
+	expect(forest.moonlight.x == 1.0 and forest.firefly_strength > 0.8, "Warm light and fireflies return")
+	audio.stop_combat()
+	weather.next_drip = 0.01
+	weather._process(0.1)
+	expect(audio.active.has(&"drip"), "Drops still fall from the trees")
+	forest.set_night(436.0)
+	expect(weather.intensity > rain and forest.moonlight == Vector2.ZERO, "The next storm builds again")
+	lantern.elapsed = 630.0
+	forest.set_night(lantern.elapsed)
+	scene.encounters.update_rainkeeper_encounter()
+	var keeper = get_first_node_in_group("rainkeepers")
+	keeper._process(3.1)
+	weather._process(4.0)
+	keeper.take_damage(2000)
+	expect(weather.ending_storm and weather.thunder_delay > 0, "One last flash at the Rainkeeper's defeat")
+	weather._process(0.16)
+	expect(forest.sky.get_shader_parameter("lightning").y > 0.0, "Final flash illuminates the canopy")
+	weather._process(4.0)
+	forest.set_night(638.0)
+	expect(weather.intensity == 0.0 and weather.wet == 1.0 and forest.moonlight.y == 1.0, "Cold moonlight on wet ground")
+	var still: float = weather.clock
+	weather._process(2.0)
+	expect(weather.clock == still and weather.thunder_delay < 0.0, "Still water and no further strikes")
+	forest.set_night(715.0)
+	expect(forest.moonlight == Vector2.ZERO and weather.wind_gain == 0.0 and weather.intensity == 0.0, "The light recedes without more rain")
+	forest.reset()
+	forest.set_night(600.0)
+	expect(not weather.ending_storm and weather.intensity == 1.0, "Reset restores the full storm")
+	forest.drencher_defeated(581.0)
+	forest.set_night(600.0)
+	expect(weather.intensity == 1.0, "A late Drencher cannot steal the Rainkeeper's arrival")
+	forest.reset()
+	forest.drencher_defeated(320.0)
+	forest.set_night(390.0, 0.5)
+	expect(weather.rest == 1.0, "Short nights keep the full real-time break")
+	forest.set_night(870.0, 0.5)
+	forest.rainkeeper_defeated(872.0)
+	forest.set_night(889.0, 0.5)
+	expect(forest.moonlight == Vector2.ZERO and weather.thunder_delay < 0.0, "Late defeats respect the Snuffer's silence")
+	forest.reset()

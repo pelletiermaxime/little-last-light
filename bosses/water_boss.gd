@@ -3,6 +3,7 @@ extends "res://enemies/enemy.gd"
 signal defeated
 
 const TRAIL_SCRIPT = preload("res://hazards/water_trail.gd")
+const HEALTH = preload("res://ui/boss_health.gd")
 const TRAIL_SPACING: float = 24.0
 const ARRIVAL_TIME: float = 3.0
 
@@ -39,6 +40,7 @@ func _process(delta: float) -> void:
 		if delta <= 0.0:
 			return
 	super._process(delta)
+	queue_redraw()
 	if is_queued_for_deletion() or not is_instance_valid(trail) or trail.is_queued_for_deletion():
 		return
 	# Space puddles by distance so a stationary boss cannot stack a lethal pool.
@@ -73,7 +75,6 @@ func _draw_body() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-38, -47, 76, 5), Color("#193344"))
-	draw_rect(Rect2(-38, -47, 76 * health / max_health, 5), Color("#82e2ec"))
 	if arrival_remaining > 0:
 		draw_arc(Vector2.ZERO, 46, 0, TAU, 48, Color("#9be8ff"), 3, true)
+	HEALTH.draw_overhead(self, 53.0)

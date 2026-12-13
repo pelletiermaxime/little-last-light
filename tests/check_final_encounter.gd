@@ -94,6 +94,10 @@ func check() -> void:
 	scene.lantern.energy = 123
 	boss.take_damage(1000)
 	assert(scene.phase == scene.Phase.RESULTS and scene.last_run.victory)
+	hud.refresh()
+	assert(hud.boss_hp.text == "0 / 1200" and hud.boss_status.visible, "The final bar empties at victory")
+	hud._process(0.75)
+	assert(not hud.boss_status.visible, "The final bar leaves the sunrise clear")
 	assert(scene.banked_energy == 123 and scene.lantern.energy == 0)
 	assert(scene.version_clears[scene.game_version] == 942.125)
 	assert(scene.leaderboard_profile.pending.clearTimeMs == 942125)

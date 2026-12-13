@@ -8,7 +8,7 @@ uniform vec2 lights[12];
 
 // Water collects in low patches between the roots. The mask is stationary.
 // Only the reflections move, so the banks stay anchored as the wind turns.
-vec3 rainwater(vec2 p, vec3 ground, float light, float grain) {
+vec3 rainwater(vec2 p, vec3 ground, float light, float grain, vec3 moon) {
 	float edge = shoreline(p, grain);
 	float mask = smoothstep(-0.015, 0.018, edge);
 	vec2 from_flash = p - vec2(lightning.x, -0.18);
@@ -25,6 +25,7 @@ vec3 rainwater(vec2 p, vec3 ground, float light, float grain) {
 		vec2 point = p * arena + vec2((wave - 0.5) * 28.0, (grain - 0.5) * 8.0);
 		vec3 surface = ground * 0.53 + vec3(0.04, 0.12, 0.19) * (0.63 + wave * 0.68);
 		surface += vec3(0.54, 0.78, 1.0) * (0.16 * glimmer + flash * (0.65 + wave));
+		surface += moon * (0.08 + 0.46 * glimmer) * (0.52 + ground.g);
 		vec2 trail = (point - wick.xy - vec2(0.0, 33.0)) / vec2(28.0, 54.0);
 		float flame = wick.z * (0.20 + wave + glimmer) * smoothstep(-1.45, -0.25, trail.y) / (1.0 + dot(trail, trail));
 		surface += vec3(1.0, 0.58, 0.13) * flame * (1.32 + 0.07 * sin(water_time * 11.0));

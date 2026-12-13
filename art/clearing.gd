@@ -23,7 +23,7 @@ const SHAFTS := [
 	Vector3(0.024, 0.036, 0.047), Vector3(0.09, 0.02, 0.14), Vector3.ZERO,
 ]
 const MIST := [
-	Color(0.46, 0.74, 1.0, 0.075), Color(0.56, 0.72, 0.98, 0.22), Color(0.36, 0.86, 0.83, 0.14),
+	Color(0.46, 0.74, 1.0, 0.022), Color(0.56, 0.72, 0.98, 0.13), Color(0.36, 0.86, 0.83, 0.14),
 	Color(0.64, 0.75, 0.88, 0.17), Color(0.63, 0.28, 0.88, 0.12), Color(1.0, 0.76, 0.37, 0.15),
 ]
 const DESATURATE := [0.0, 0.12, 0.34, 0.74, 0.13, 0.13]
@@ -42,6 +42,9 @@ var lights: Array[Vector2] = []
 var firefly_strength := 0.0
 var stage := -1.0
 var sunrise: Tween
+var drencher_end := INF
+var rainkeeper_end := INF
+var moonlight := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -92,20 +95,48 @@ func _refresh() -> void:
 	queue_redraw()
 
 
-func set_night(seconds: float) -> void:
+func drencher_defeated(seconds: float) -> void:
+	if seconds >= 600.0:
+		return
+	drencher_end = seconds
+	if seconds < 590.0:
+		get_node("/root/GameAudio").play(&"moonlight")
+
+
+func rainkeeper_defeated(seconds: float) -> void:
+	if seconds >= 870.0:
+		return
+	rainkeeper_end = seconds
+	weather.last_strike()
+
+
+func set_night(seconds: float, scale_factor := 1.0) -> void:
 	# Twice as fast on short nights via the game's existing encounter clock.
 	var index := seconds / 150.0 if seconds < 300.0 else 2.0 + (seconds - 300.0) / 300.0
-	set_stage(minf(index, 4.0))
+	# Keep the fades in real seconds. A late win yields to the next arrival.
+	var rest := 0.0
+	var hush := 0.0
+	var cold := 0.0
+	if seconds >= drencher_end and seconds < 600.0:
+		var age := (seconds - drencher_end) * scale_factor
+		rest = smoothstep(0.0, 3.8, age) * (1.0 - smoothstep(40.0, 76.0, age))
+		rest *= 1.0 - smoothstep(548.0, 600.0, seconds)
+	if seconds >= rainkeeper_end:
+		var age := (seconds - rainkeeper_end) * scale_factor
+		hush = smoothstep(0.0, 6.0, age)
+		cold = hush * (1.0 - smoothstep(11.0, 39.0, age)) * (1.0 - smoothstep(820.0, 870.0, seconds))
+	set_stage(minf(index, 4.0), Vector2(rest, cold), hush)
 
 
-func set_stage(value: float) -> void:
+func set_stage(value: float, light := Vector2.ZERO, hush := 0.0) -> void:
 	# Changing light over several minutes needs far fewer updates than motion.
-	if absf(stage - value) < 0.001 and value != floorf(value):
-		return
-	if stage == value:
+	var unchanged := stage == value or (absf(stage - value) < 0.001 and value != floorf(value))
+	if unchanged and moonlight == light and weather.hush == hush:
 		return
 	stage = value
-	weather.set_stage(value)
+	moonlight = light
+	weather.set_stage(value, light.x, hush)
+	sky.set_shader_parameter("moonlight", light)
 	var i := mini(floori(value), 4)
 	var blend := smoothstep(0.0, 1.0, value - i)
 	sky.set_shader_parameter("tint", TINT[i].lerp(TINT[i + 1], blend))
@@ -114,9 +145,10 @@ func set_stage(value: float) -> void:
 	sky.set_shader_parameter("damp", lerpf(DAMP[i], DAMP[i + 1], blend))
 	sky.set_shader_parameter("desaturate", lerpf(DESATURATE[i], DESATURATE[i + 1], blend))
 	sky.set_shader_parameter("shadow", lerpf(SHADOW[i], SHADOW[i + 1], blend))
+	sky.set_shader_parameter("dusk", 1.0 - smoothstep(1.0, 2.0, stage))
 	sky.set_shader_parameter("dawn", maxf(0.0, stage - 4.0))
 	_refresh_mist()
-	firefly_strength = lerpf(FIREFLIES[i], FIREFLIES[i + 1], blend)
+	firefly_strength = lerpf(lerpf(FIREFLIES[i], FIREFLIES[i + 1], blend), 0.86, light.x)
 	insects.visible = banks[0].visible and firefly_strength > 0.0
 	pollen.visible = banks[0].visible and stage > 4.0
 
@@ -125,6 +157,7 @@ func _refresh_mist() -> void:
 	var i := mini(floori(stage), 4)
 	var blend := smoothstep(0.0, 1.0, stage - i)
 	var fog: Color = MIST[i].lerp(MIST[i + 1], blend)
+	fog.a *= 1.0 - 0.72 * (moonlight.x + moonlight.y)
 	sky.set_shader_parameter("veil", Vector3(fog.r, fog.g, fog.b) * fog.a * 0.56)
 	# Linear blending makes pale fog much brighter over dark trees. Ease
 	# the correction at sunrise as the ground approaches the fog's color.
@@ -144,6 +177,8 @@ func show_dawn() -> void:
 
 func reset() -> void:
 	atmosphere.reset()
+	drencher_end = INF
+	rainkeeper_end = INF
 	if sunrise:
 		sunrise.kill()
 		sunrise = null
@@ -174,9 +209,10 @@ func _draw_fireflies() -> void:
 		if amount < 0.03:
 			continue
 		var point := lights[i] * size + Vector2(12 * cos(t), 7 * sin(1.4 * t))
-		var glow := Color(0.79, 1.0, 0.42, amount * 0.53)
+		var glow := Color(0.79, 1.0, 0.42).lerp(Color("#ffad38"), moonlight.x)
+		glow.a = amount * 0.53
 		insects.draw_texture_rect(HAZE, Rect2(point - Vector2.ONE * 15, Vector2.ONE * 30), false, glow)
-		insects.draw_circle(point, 1.22, Color(1.0, 1.0, 0.68, amount))
+		insects.draw_circle(point, 1.22 + 0.38 * moonlight.x, Color(1.0, 1.0 - 0.12 * moonlight.x, 0.68 - 0.29 * moonlight.x, amount))
 
 
 func _draw_pollen() -> void:

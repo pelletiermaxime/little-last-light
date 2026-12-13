@@ -13,7 +13,10 @@ uniform float damp;
 uniform float shadow;
 uniform float drift;
 uniform bool detail;
+uniform float dusk;
 uniform float dawn;
+// Warm break after the Drencher, cold light after the Rainkeeper.
+uniform vec2 moonlight;
 #include "res://art/puddles.gdshaderinc"
 #include "res://art/rainwater.gdshaderinc"
 #include "res://art/boss_atmosphere.gdshaderinc"
@@ -83,7 +86,26 @@ void fragment() {
 		ground += sunlight * (0.18 + shafts * 0.82) * (1.0 - p.y) * (0.38 + cloud);
 		ground += veil * smoothstep(0.30, 0.84, cloud) * (0.15 + rim);
 	}
+	// Deepen the unlit soil without losing the moonlit edges of the leaves.
+	// Work in the painted palette so SDR and HDR share the same shadows.
+	float shade = 1.0 - smoothstep(0.09, 0.35, light);
+	ground *= 1.0 - 0.58 * dusk * shade;
 	float highlight = 0.0;
+	vec3 moon = vec3(0.98, 0.91, 0.62) * moonlight.x + vec3(0.43, 0.72, 1.0) * moonlight.y;
+	if (moonlight.x + moonlight.y > 0.0) {
+		// Light fans out from the gap in the canopy, leaving the edges dark.
+		vec2 forest = SCREEN_PIXEL_SIZE.x > SCREEN_PIXEL_SIZE.y ? vec2(p.y, 1.0 - p.x) : p;
+		float ray = (forest.x - 0.31) / (forest.y + 0.14);
+		float opening = 1.0 - smoothstep(0.08, 0.78, abs(ray - 0.29));
+		float beam = 0.48;
+		if (detail) {
+			float leaves = texture(canopy, vec2(ray * 1.7 + drift * 0.12, 0.42)).r;
+			float gaps = texture(canopy, vec2(ray * 5.4 - drift * 0.12, 0.63)).r;
+			beam = smoothstep(0.28, 0.81, leaves * 0.76 + gaps * 0.24);
+		}
+		float shaft = opening * (0.15 + beam) * (1.0 - forest.y);
+		ground += moon * (shaft * 0.34 + smoothstep(0.14, 0.41, light) * (0.19 + shaft));
+	}
 	if (dawn > 0.0) {
 		// Follow the painted canopy when the artwork rotates for portrait.
 		float aspect = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
@@ -91,7 +113,7 @@ void fragment() {
 		ground = sunrise(forest, ground, light, max(aspect, 1.0 / aspect));
 	}
 	if (detail && wet > 0.0) {
-		ground = rainwater(p, ground, light, grain);
+		ground = rainwater(p, ground, light, grain, moon);
 	}
 	if (detail) {
 		vec2 point = p * arena;

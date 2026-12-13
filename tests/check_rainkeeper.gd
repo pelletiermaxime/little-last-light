@@ -51,7 +51,8 @@ func check() -> void:
 	rain._process(3.0)
 	hud.refresh()
 	assert(hud.boss_text.text == "THE RAINKEEPER" and hud.boss_bar.is_visible_in_tree())
-	assert(hud.boss_status.size.y <= 32, "The name and health bar use the compact layout")
+	assert(hud.boss_status.size.y <= 54 and hud.boss_hp.text == "900 / 900")
+	assert(hud.boss_bar.tint == hud.boss_bar.RAINKEEPER and hud.boss_bar.trail == 1.0)
 	assert(rain_cues.is_empty(), "No splash before impact")
 	var locked: Vector2 = rain.mark
 	var hp: float = scene.lantern.health

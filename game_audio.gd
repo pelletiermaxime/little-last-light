@@ -37,6 +37,7 @@ const SOUNDS := {
 	&"extinguish": [preload("res://audio/night/extinguish.ogg"), -10.0, 0.00],
 	&"dawn": [preload("res://audio/night/dawn.ogg"), -9.0, 0.00],
 	&"morning": [preload("res://audio/forest/morning.ogg"), -20.0, 0.0],
+	&"moonlight": [preload("res://audio/forest/moonlight.ogg"), -21.0, 0.0],
 	&"owl": [preload("res://audio/forest/owl.ogg"), -19.0, 0.0],
 	&"reply": [preload("res://audio/forest/reply.ogg"), -22.0, 0.0],
 	&"crickets": [preload("res://audio/forest/crickets.ogg"), -23.0, 0.0],
@@ -119,7 +120,7 @@ func _group(cue: StringName) -> StringName:
 		return &"interface"
 	if cue in MUSIC:
 		return &"music"
-	return &"ambience" if cue in [&"extinguish", &"morning"] or cue in FOREST else &"effects"
+	return &"ambience" if cue in [&"extinguish", &"morning", &"moonlight"] or cue in FOREST else &"effects"
 
 
 func gain(group: StringName) -> float:

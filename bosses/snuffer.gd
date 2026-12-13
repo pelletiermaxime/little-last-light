@@ -4,6 +4,7 @@ signal defeated
 
 enum Attack { ARRIVAL, VOLLEY_WARNING, VOLLEY, RING_WARNING, RINGS, RECOVERY }
 const DROPLET = preload("res://hazards/enemy_droplet.gd")
+const HEALTH = preload("res://ui/boss_health.gd")
 const VOLLEY_INTERVAL := 0.32
 const VOLLEY_COUNT := 8
 const RING_COUNT := 36
@@ -18,7 +19,6 @@ var remaining := 3.0
 var arrival_remaining := 3.0
 var enraged := false
 var desperate := false
-var desperation_announcement := 0.0
 var volley_next := true
 var shots_fired := 0
 var ring_angle := 0.0
@@ -39,7 +39,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if delta <= 0.0 or health <= 0.0 or is_queued_for_deletion() or not is_instance_valid(target) or not target.running:
 		return
-	desperation_announcement = maxf(0.0, desperation_announcement - delta)
 	while delta > 0.0 and health > 0.0 and target.running:
 		var step := minf(delta, remaining)
 		var movement_time := _consume_slow(step)
@@ -134,25 +133,12 @@ func take_damage(amount: float) -> void:
 		body.queue_redraw()
 	if not desperate and health > 0.0 and health <= max_health / 3.0:
 		desperate = true
-		desperation_announcement = 3.0
 		# Preserve any active warning/volley. Only recovery is accelerated.
 		if attack == Attack.RECOVERY:
 			remaining = minf(remaining, DESPERATION_RECOVERY_TIME)
 		body.queue_redraw()
 	if health <= 0.0:
 		defeated.emit()
-
-
-func attack_caption() -> String:
-	if desperation_announcement > 0.0:
-		return "DESPERATION · faster!"
-	match attack:
-		Attack.ARRIVAL: return "Drawn to the last light"
-		Attack.VOLLEY_WARNING: return "VOLLEY · get ready"
-		Attack.VOLLEY: return "VOLLEY · keep moving"
-		Attack.RING_WARNING: return "RINGS · spread out"
-		Attack.RINGS: return "RINGS · weave through"
-		_: return "RECOVERY · reposition"
 
 
 func _draw_body() -> void:
@@ -190,3 +176,4 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 52, 0, TAU, 48, Color("#90e6ff"), 3.0, true)
 	elif attack == Attack.RECOVERY:
 		draw_arc(Vector2.ZERO, 44, 0, TAU, 48, Color("#b2d8bc"), 2.0, true)
+	HEALTH.draw_overhead(self, 71.0)
