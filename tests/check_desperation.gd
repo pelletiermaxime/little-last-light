@@ -7,6 +7,9 @@ func _initialize() -> void:
 
 func check() -> void:
 	root.get_node("GameAudio").muted = true
+	var display = root.get_node("DisplaySettings")
+	display.quality = display.Quality.HIGH
+	display.reduce_effects = false
 	var scene = load("res://main.tscn").instantiate()
 	var path := "/tmp/lll-desperation-%d.json" % OS.get_process_id()
 	scene.save_path = path
@@ -22,6 +25,11 @@ func check() -> void:
 	var boss = get_nodes_in_group("final_bosses")[0]
 	boss.set_process(false)
 	boss._process(3.0)
+	assert(boss.body == boss.eclipse and boss.eclipse.focus == 0.0)
+	boss._process(0.8)
+	assert(boss.eclipse.focus > 0.95 and boss.eclipse.spread == 0.0)
+	assert(boss.eclipse.gaze.is_equal_approx(boss.global_position.direction_to(scene.lantern.global_position)))
+	assert(not has_group("enemy_projectiles"), "The eye focuses before any projectiles appear")
 	boss._begin_recovery()
 	boss.position = Vector2(100, 200)
 	boss.drift_destination = Vector2(800, 200)
@@ -49,9 +57,10 @@ func check() -> void:
 	scene.get_node("PauseScreen").pause()
 	boss.set_process(true)
 	before = boss.position
+	var halo: float = boss.eclipse.turn
 	await process_frame
 	await process_frame
-	assert(boss.position == before and hud.boss_bar.trail == trail)
+	assert(boss.position == before and hud.boss_bar.trail == trail and boss.eclipse.turn == halo)
 	scene.get_node("PauseScreen").resume()
 	boss.set_process(false)
 	boss.volley_next = true
@@ -62,6 +71,7 @@ func check() -> void:
 	assert(boss.position == before, "Still stationary while warning")
 	boss._process(0.5)
 	assert(boss.attack == boss.Attack.VOLLEY and get_nodes_in_group("enemy_projectiles").size() == 5)
+	assert(boss.eclipse.gaze == boss.heading and boss.eclipse.pulse == 1.0)
 	assert(boss.position == before and is_equal_approx(get_nodes_in_group("enemy_projectiles")[2].velocity.length(), 215.0), "Bullet speed is unchanged")
 	boss._begin_recovery()
 	assert(boss.remaining == 1.2)
@@ -71,7 +81,21 @@ func check() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/lll-desperation.png")
-	boss._process(3.0)
+	boss._process(boss.remaining + 0.95)
+	assert(boss.attack == boss.Attack.RING_WARNING and boss.eclipse.gaze == Vector2.ZERO)
+	assert(boss.eclipse.spread == 1.0 and boss.eclipse.focus == 0.0, "The shell opens around a centered eye for rings")
+	for i in 3:
+		boss._process(boss.remaining)
+		assert(boss.eclipse.pulse == 1.0 and boss.shots_fired == i + 1)
+		assert(get_nodes_in_group("enemy_projectiles").size() == 5 + (i + 1) * 36)
+		assert(boss.remaining == 0.85, "Original ring spacing is preserved")
+	display.reduce_effects = true
+	display.changed.emit()
+	boss._process(0.1)
+	assert(boss.eclipse.clock == 0.0 and boss.eclipse.turn == 0.0 and boss.eclipse.pulse == 0.0)
+	assert(boss.eclipse.spread == 1.0, "Reduced effects retain the ring pose")
+	display.reduce_effects = false
+	display.changed.emit()
 	hud.refresh()
 	assert(hud.boss_text.text == "THE SNUFFER" and hud.boss_hp.text == "399 / 1200")
 	scene.end_run()

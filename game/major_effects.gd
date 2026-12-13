@@ -6,19 +6,21 @@ const PARTS := preload("res://art/impact_parts.svg")
 const GLOW := preload("res://art/glow.svg")
 const END_SHADER := preload("res://art/night_end.gdshader")
 const WATER = preload("res://art/drencher.gd")
+const KEEPER = preload("res://art/rainkeeper.gd")
+const ECLIPSE = preload("res://art/snuffer.gd")
 const SPLASH := preload("res://art/splash.svg")
 const FLARE_TIME := 0.57
 const COLLAPSE_TIME := 0.9
-const DAWN_TIME := 1.65
+const DAWN_TIME := 2.8
 const DARK_TIME := 0.76
 const KICK_TIME := 0.16
 enum Tile { FIRE, WATER, SHELL, STAR, SPARK }
+enum Boss { DRENCHER, RAINKEEPER, SNUFFER }
 
 class Collapse:
 	var point: Vector2
 	var age := 0.0
-	var final := false
-	var drencher := false
+	var kind := Boss.DRENCHER
 	var tint: Color
 
 @onready var display := get_node("/root/DisplaySettings")
@@ -100,9 +102,11 @@ func collapse(boss: Node2D) -> void:
 		return
 	var burst := Collapse.new()
 	burst.point = to_local(boss.global_position)
-	burst.final = boss.is_in_group("final_bosses")
-	burst.drencher = not burst.final and not boss.is_in_group("rainkeepers")
-	burst.tint = Color("#c9a3ff") if burst.final else Color("#85efff")
+	if boss.is_in_group("final_bosses"):
+		burst.kind = Boss.SNUFFER
+	elif boss.is_in_group("rainkeepers"):
+		burst.kind = Boss.RAINKEEPER
+	burst.tint = Color("#c9a3ff") if burst.kind == Boss.SNUFFER else Color("#85efff")
 	if collapses.size() == 3:
 		collapses.pop_front()
 	collapses.append(burst)
@@ -117,9 +121,8 @@ func finish(victory: bool, voluntary: bool, at: Vector2) -> void:
 	flare_left = 0.0
 	kick_left = 0.0
 	forest.position = Vector2.ZERO
-	# Keep the final shell breaking apart even though banking and cleanup
-	# have already completed. The results buttons work throughout.
-	collapses = collapses.filter(func(b: Collapse): return victory and b.final)
+	# Keep the final shell breaking apart after banking and cleanup.
+	collapses = collapses.filter(func(b: Collapse): return victory and b.kind == Boss.SNUFFER)
 	dawn = victory
 	ending_time = DAWN_TIME if victory else DARK_TIME
 	ending_left = ending_time
@@ -210,22 +213,25 @@ func _draw_collapse(b: Collapse) -> void:
 	var fade := 1.0 - t
 	var core := 34.0 - 25.0 * pull * pull
 	var point := b.point
+	if b.kind == Boss.RAINKEEPER:
+		_sink_crown(point, pull, t)
+		return
 	_glow(point, 105 * fade, Color(b.tint, 0.72 * fade))
-	if b.drencher:
+	if b.kind == Boss.DRENCHER:
 		_break_heart(point, pull, t)
 	else:
-		draw_circle(point, core * fade, Color("#15132a", fade))
+		_split_eclipse(point, pull, t)
 	draw_arc(point, core + 85 * (1 - fade * fade), 0, TAU, 48, Color(b.tint, fade * fade), 2.5, true)
 	var count: int = [6, 14, 24][display.quality]
 	for i in count:
 		var angle := TAU * i / count
 		var axis := Vector2.from_angle(angle + 0.36 * pull)
 		var reach := (82.0 + 34.0 * sin(i * 2.4)) * (1 - fade * fade)
-		var fall := 43 * t * t if not b.final else -22 * t
+		var fall := 43 * t * t if b.kind == Boss.DRENCHER else -22 * t
 		var tip := point + axis * (core + reach) + Vector2.DOWN * fall
 		var size := (13 + 7 * cos(i * 3.1)) * sqrt(fade)
 		var spin := angle + t * (2 + 4 * sin(i * 2.7))
-		if b.final or i % 3 == 0:
+		if b.kind == Boss.SNUFFER or i % 3 == 0:
 			_stamp(Tile.SHELL, tip, spin, Vector2(size * 1.6, size * 1.2), Color(Color.WHITE, fade))
 		else:
 			_stamp(Tile.WATER, tip, angle + t * sin(angle), Vector2(28, 18) * fade, Color(Color.WHITE, fade))
@@ -234,6 +240,45 @@ func _draw_collapse(b: Collapse) -> void:
 			_stamp(Tile.STAR, spark, spin, Vector2(18, 24) * fade, Color("#ffdf91", fade))
 	if t > 0.0:
 		_stamp(Tile.STAR, point, 0.0, Vector2(150, 90) * fade * fade, Color("#fff3c4", fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _split_eclipse(point: Vector2, pull: float, t: float) -> void:
+	# The eye closes into a single line of dawn. Only the two shell halves remain.
+	var rect := Rect2(-48, -48, 96, 96)
+	if t == 0.0:
+		draw_set_transform(point, 0, Vector2.ONE * (1.0 - 0.73 * pull))
+		draw_texture_rect_region(ECLIPSE.ATLAS, rect, ECLIPSE.CORE)
+		draw_set_transform(point, 0, Vector2(1 + pull, 1.0 - 0.9 * pull))
+		draw_texture_rect_region(ECLIPSE.ATLAS, rect, ECLIPSE.EYE, Color("#ffdb9c"))
+	for side in [-1.0, 1.0]:
+		var offset := Vector2(side * (67.0 * t - 6.0 * pull), 48 * t * t - 9 * t)
+		draw_set_transform(point + offset, side * t * 1.7, Vector2(-side, 1) * (1.0 - 0.5 * t))
+		draw_texture_rect_region(ECLIPSE.ATLAS, rect, ECLIPSE.SHELL, Color(1, 1, 1, 1.0 - t))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _sink_crown(point: Vector2, pull: float, t: float) -> void:
+	# The cloak drains away first. The crown hangs for a beat, then hits the water.
+	var drop := minf(1.0, t / 0.56)
+	var ripple := maxf(0.0, (t - 0.56) / 0.44)
+	var surface := point + Vector2.DOWN * 22
+	_glow(point, 88.0, Color(0.42, 0.77, 1, (1.0 - t) * 0.58))
+	if pull < 1.0:
+		draw_set_transform(point + Vector2.DOWN * (22 * pull), 0, Vector2(1, 1.0 - pull))
+		draw_texture_rect_region(KEEPER.ATLAS, Rect2(-48, -48, 96, 96), KEEPER.HOOD)
+	var count := 6 if display.quality == display.Quality.LOW else 14
+	for i in count:
+		var age := clampf(t * 2.0 - 0.25 * sin(i * 7.5), 0.0, 1.0)
+		var start := surface + Vector2(34 * cos(i * 2.4), -(32 + 17 * sin(i * 4.1)) * (1.0 - age * age))
+		_stamp(Tile.WATER, start, PI / 2, Vector2(12, 5), Color(0.7, 0.9, 1, pull * (1.0 - age)))
+	if ripple < 0.45:
+		var y := -20.0 - 9.0 * pull + 51.0 * drop * drop
+		draw_set_transform(point + Vector2.DOWN * y, drop * 0.22, Vector2(0.92, 0.92 - 2.0 * ripple))
+		draw_texture_rect_region(KEEPER.ATLAS, Rect2(-48, -48, 96, 96), KEEPER.CROWN)
+	if ripple > 0.0:
+		draw_set_transform(surface, 0, Vector2(1, 0.36))
+		draw_arc(Vector2.ZERO, 18 + 52 * sqrt(ripple), 0, TAU, 48, Color(0.78, 0.94, 1, 1.0 - ripple), 3.0, true)
 	draw_set_transform(Vector2.ZERO)
 
 

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="768" viewBox="0 0 288 192">
+  <defs>
+    <radialGradient id="night" cx=".5" cy=".57" r=".59">
+      <stop stop-color="#030210"/><stop offset=".64" stop-color="#0b081f"/>
+      <stop offset=".88" stop-color="#26194a"/><stop offset="1" stop-color="#604d86"/>
+    </radialGradient>
+    <linearGradient id="glass" x1=".03" y1="0" x2=".6" y2=".75">
+      <stop stop-color="#9381b9"/><stop offset=".25" stop-color="#534279"/>
+      <stop offset=".55" stop-color="#23183f"/><stop offset="1" stop-color="#060419"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".2" y2="1">
+      <stop stop-color="#fffaff"/><stop offset=".58" stop-color="#ab90ee"/>
+      <stop offset="1" stop-color="#5d42a7" stop-opacity=".2"/>
+    </linearGradient>
+    <radialGradient id="shine">
+      <stop stop-color="white"/><stop offset=".36" stop-color="white" stop-opacity=".82"/>
+      <stop offset=".7" stop-color="white" stop-opacity=".22"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ray" x2="0" y2="1">
+      <stop stop-color="white" stop-opacity=".12"/><stop offset=".55" stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity=".1"/>
+    </linearGradient>
+  </defs>
+  <!-- The two sides of the obsidian shell open around this dark center. -->
+  <g transform="translate(48 48)">
+    <path d="M0 -28C11 -21 26 -24 26 -3C26 17 7 18 0 34C-7 18 -26 17 -26 -3C-26 -24 -11 -21 0 -28Z" stroke="#05031a" stroke-width="2" fill="url(#night)"/>
+    <path d="M-15 -19Q-4 -24 0 -28Q4 -24 15 -19Q4 -21 0 -14Q-4 -21 -15 -19" fill="url(#rim)"/>
+    <path d="M-12 14Q-3 20 0 26Q3 20 12 14L0 33Z" fill="url(#glass)"/>
+  </g>
+  <g transform="translate(144 48)" stroke-linejoin="round">
+    <path d="M-30 -35C-29 -16 -14 -18 -6 -11Q-16 -10 -21 -5Q-27 8 -6 22L-2 36C-14 22 -34 22 -32 -4Q-30 -1 -27 -1C-34 -10 -36 -22 -30 -35Z" stroke="#07051c" stroke-width="1.8" fill="url(#glass)"/>
+    <path d="M-30 -35Q-31 -20 -23 -12Q-29 -13 -31 -19Q-31 -6 -25 -2C-35 -9 -36 -24 -30 -35M-32 -4C-31 16 -17 20 -6 29C-21 22 -35 15 -32 -4" fill="url(#rim)"/>
+    <path d="M-29 -27C-25 -19 -16 -19 -6 -11Q-16 -14 -21 -11Q-28 -17 -29 -27" fill="#130e2a"/>
+    <path d="M-20 8Q-12 17 -6 19L-3 30Q-6 23 -15 18Z" fill="#453566"/>
+  </g>
+  <!-- Color the light independently of the shell and pupil. -->
+  <g transform="translate(240 48)">
+    <ellipse rx="29" ry="22" fill="url(#shine)" opacity=".34"/>
+    <path d="M-21 0C-7 -16 7 -16 21 0C7 16 -7 16 -21 0" fill="#fff" opacity=".42"/>
+    <path d="M-20 0Q0 -19 20 0Q0 19 -20 0" fill="white"/>
+  </g>
+  <g transform="translate(48 144)">
+    <path d="M0 -10Q-10 0 0 10Q10 0 0 -10" fill="#070318"/>
+    <path d="M0 -5L1 0L0 4L-1 0Z" fill="white"/>
+  </g>
+  <!-- One broken arc of the eclipse and one ray of the final corona. -->
+  <g transform="translate(144 144)">
+    <path d="M-15 -33Q0 -41 15 -33Q0 -35 -15 -33" fill="white"/>
+    <path d="M-13 -31Q0 -36 13 -31Q0 -33 -13 -31" fill="white" opacity=".4"/>
+  </g>
+  <g transform="translate(240 144)">
+    <path d="M0 -47C0 -39 5 -36 2 -29L0 -22Q-4 -30 -3 -34C-2 -38 0 -41 0 -47" fill="url(#ray)"/>
+    <path d="M0 -42L1 -32L0 -26L-1 -32Z" fill="white"/>
+  </g>
+</svg>

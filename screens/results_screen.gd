@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 const STYLE = preload("res://ui/ui_style.gd")
+const FULL_SUN_HOLD := 3.4
+const RESULTS_FADE := 1.2
 var main: Node2D
 var overlay: ColorRect
 var card: PanelContainer
@@ -88,10 +90,9 @@ func show_results() -> void:
 		if not get_node("/root/DisplaySettings").reduce_effects:
 			overlay.modulate.a = 0.0
 			dawn_tween = create_tween()
-			# Let the shadow recede before the card fades in with the birds.
-			# Continue already has focus, so the player can leave at any time.
-			dawn_tween.tween_interval(1.45)
-			dawn_tween.tween_property(overlay, "modulate:a", 1.0, 1.2).set_trans(Tween.TRANS_SINE)
+			# Leave the full sun and drifting pollen in view after the last dawn note.
+			dawn_tween.tween_interval(main.clearing.SUNRISE_SECONDS + FULL_SUN_HOLD)
+			dawn_tween.tween_property(overlay, "modulate:a", 1.0, RESULTS_FADE).set_trans(Tween.TRANS_SINE)
 	if main.last_run.get("assisted", false):
 		best.text = "Assisted run · no records or leaderboard submission\n%d energy available" % int(main.banked_energy)
 	hud.leaderboard.reparent(content)
@@ -130,16 +131,19 @@ func _process(_delta: float) -> void:
 		_layout()
 
 
-func _input(event: InputEvent) -> void:
-	if not is_instance_valid(dawn_tween) or not dawn_tween.is_running() or not event.is_pressed():
-		return
-	# Navigation can reveal results early. A tap during the sunrise must
-	# not activate an invisible button under the player's finger.
+func handle_dawn_input(event: InputEvent) -> bool:
+	if not is_instance_valid(dawn_tween) or not dawn_tween.is_running():
+		return false
+	# Movement held through the final dodge shouldn't cut the sunrise short.
+	if event.is_echo() or event is InputEventJoypadMotion:
+		return true
+	if not event.is_pressed():
+		return false
+	# A skip should never activate an invisible Continue or Leaderboard button.
 	var hidden_button := overlay.modulate.a < 0.5
 	dawn_tween.kill()
 	overlay.modulate.a = 1.0
-	if hidden_button and (event is InputEventMouseButton or event is InputEventScreenTouch):
-		get_viewport().set_input_as_handled()
+	return hidden_button
 
 
 func _unhandled_input(event: InputEvent) -> void:

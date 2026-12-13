@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="768" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="silk" x2=".2" y2="1">
+      <stop stop-color="#78bded"/><stop offset=".27" stop-color="#305b94"/>
+      <stop offset=".61" stop-color="#152952"/><stop offset="1" stop-color="#070e25"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#e2f9ff"/><stop offset=".48" stop-color="#82ceff"/>
+      <stop offset="1" stop-color="#62baff" stop-opacity=".12"/>
+    </linearGradient>
+    <linearGradient id="shade" x2=".04" y2="1">
+      <stop stop-color="#04091a"/><stop offset=".48" stop-color="#080f27"/>
+      <stop offset=".85" stop-color="#132953"/><stop offset="1" stop-color="#386699"/>
+    </linearGradient>
+    <linearGradient id="silver" x2=".1" y2="1">
+      <stop stop-color="#efffff"/><stop offset=".6" stop-color="#89cbfa"/>
+      <stop offset="1" stop-color="#3466a3"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#bcefff"/><stop offset=".3" stop-color="#83deff" stop-opacity=".55"/>
+      <stop offset=".7" stop-color="#389aff" stop-opacity=".13"/><stop offset="1" stop-color="#308eff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- A single hood flows down into the two long ends of the robe. -->
+  <g transform="translate(48 48)" stroke-linejoin="round">
+    <path d="M0 -29C15 -24 21 -14 22 -1C22 12 16 22 23 34Q15 32 12 25Q13 32 8 37Q9 29 3 25L0 35C-4 30 -9 27 -9 19Q-15 28 -13 38C-22 32 -22 20 -20 10C-30 -9 -16 -24 0 -29Z" fill="url(#silk)" stroke="#040b1f" stroke-width="2"/>
+    <path d="M0 -25C-9 -21 -20 -10 -17 3C-15 15 -4 15 -1 26C2 16 13 16 17 4C21 -7 11 -21 0 -25Z" fill="url(#shade)"/>
+    <path d="M-20 9C-25 -8 -16 -22 0 -28C-13 -19 -20 -6 -20 9M1 -26C19 -19 25 -4 17 11C21 -6 12 -18 1 -26" fill="url(#edge)"/>
+    <path d="M-15 11Q-6 15 -2 20Q-4 24 0 32Q-8 23 -8 19ZM16 10C11 20 14 26 20 31C15 29 10 22 10 17Z" fill="#305282" opacity=".64"/>
+  </g>
+  <!-- Left sleeve, pivoting at the shoulder. The right uses the same tile. -->
+  <g transform="translate(144 48)" stroke-linejoin="round">
+    <path d="M6 -8C-15 -11 -19 2 -21 15Q-22 25 -28 31Q-21 31 -17 25Q-18 34 -13 41C-10 30 -2 31 -1 22Q2 28 7 29Q2 21 9 8Z" fill="url(#silk)" stroke="#050d22" stroke-width="1.8"/>
+    <path d="M4 -8Q-17 -10 -18 10Q-11 -3 4 -2Z" fill="url(#edge)"/>
+    <path d="M-20 10Q-15 1 -8 1C-17 7 -14 23 -26 29Q-21 21 -20 10" fill="url(#edge)" opacity=".76"/>
+    <path d="M-13 36C-13 24 -4 16 -7 6Q1 13 -3 23C-5 29 -10 29 -13 36" fill="#080f26" opacity=".76"/>
+  </g>
+  <!-- A shallow silver crescent cups a suspended drop of rain. -->
+  <g transform="translate(48 144)" stroke-linejoin="round">
+    <path d="M-29 -13Q-18 -2 -9 -4L0 1L9 -4Q18 -2 29 -13Q26 4 13 5Q5 6 0 12Q-6 6 -13 5Q-26 4 -29 -13Z" fill="url(#silver)" stroke="#081731" stroke-width="1.6"/>
+    <path d="M-26 -8Q-21 2 -12 2L0 9L12 2Q21 2 26 -8Q18 0 10 -1L0 4L-10 -1Q-18 0 -26 -8" fill="#2e578a"/>
+    <path d="M0 -17C0 -14 -4 -10 -4 -7a4 4 0 0 0 8 0C4 -10 0 -14 0 -17" fill="url(#silver)"/>
+  </g>
+  <g transform="translate(144 144)">
+    <ellipse cx="-8" rx="12" ry="15" fill="url(#light)" opacity=".58"/>
+    <ellipse cx="8" rx="12" ry="15" fill="url(#light)" opacity=".58"/>
+    <path d="M-12 -5Q-3 -4 -7 7Q-13 3 -12 -5M12 -5Q3 -4 7 7Q13 3 12 -5" fill="#e8ffff"/>
+  </g>
+</svg>

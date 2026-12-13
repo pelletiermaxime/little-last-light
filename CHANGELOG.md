@@ -16,6 +16,9 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 - Pursuers have wispy violet mantles that grow horns as tougher enemies arrive. Chargers spread their ember-bright wings to aim, then fold them back as they dash.
 - The Drencher now surges through the forest as a dark wave with glowing eyes. Water spills from its shoulders into swirling pools, and its heart breaks apart in a final splash.
+- The Rainkeeper’s eyes lock onto each marked spot and its cloak rises before the rain crashes down. Its silver crown sinks into the water as the storm clears.
+- The Snuffer’s eye narrows before aimed volleys and its shell opens before ring attacks. Its halo burns orange at one-third health, and the shell splits apart as dawn breaks.
+- Victory now gives you seven seconds to enjoy the sunrise before the results fade in. Tap, click, or press a button to see the summary early.
 
 ## [0.2.1] - 2026-12-13
 

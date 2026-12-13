@@ -98,6 +98,29 @@ func check() -> void:
 		printerr("FAIL: Reloading rankings must recover focus when paging controls disappear")
 	press(JOY_BUTTON_B)
 	expect_focus(results.page_button, "Leaving results leaderboard restores its entry button")
+	scene.continue_to_preparation()
+	root.get_node("DisplaySettings").reduce_effects = false
+	scene.start_run()
+	scene.end_run(false, true)
+	var held := InputEventKey.new()
+	held.keycode = KEY_W
+	held.pressed = true
+	held.echo = true
+	root.push_input(held)
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_Y
+	stick.axis_value = 1.0
+	root.push_input(stick)
+	expect_focus(results.continue_button, "A held stick leaves the hidden menu alone")
+	if results.overlay.modulate.a != 0.0:
+		failures += 1
+		printerr("FAIL: Held movement interrupted dawn")
+	press(JOY_BUTTON_A)
+	if scene.phase != scene.Phase.RESULTS or results.overlay.modulate.a != 1.0:
+		failures += 1
+		printerr("FAIL: The first press must reveal the summary and stay there")
+	press(JOY_BUTTON_A)
+	expect_focus(build.start_button, "The next press continues to preparation")
 	scene.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:

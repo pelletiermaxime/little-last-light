@@ -57,6 +57,13 @@ func _exit_tree() -> void:
 
 func _input(event: InputEvent) -> void:
 	prompts._input(event)
+	# Give dawn first refusal before a controller can activate a hidden menu item.
+	if main.phase == main.Phase.RESULTS and main.get_node("ResultsScreen").handle_dawn_input(event):
+		repeat_direction = 0
+		menu_stick = Vector2.ZERO
+		menu_axis = -1
+		get_viewport().set_input_as_handled()
+		return
 	var settings = main.get_node("SettingsScreen")
 	if settings.is_open() and event is InputEventKey:
 		if not event.is_echo() and (event.is_action_pressed("cancel_placement") or event.is_action_pressed("pause_run")):

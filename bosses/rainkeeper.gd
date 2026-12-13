@@ -20,6 +20,7 @@ var mark := Vector2.ZERO
 var rain_strikes := 0
 var rain_pools: Array[Dictionary] = []
 var water := preload("res://art/rain_strike.gd").new()
+var keeper := preload("res://art/rainkeeper.gd").new()
 
 
 func _ready() -> void:
@@ -36,8 +37,8 @@ func _ready() -> void:
 
 
 func _create_body() -> void:
-	# Animated silhouette and world-space tells share one redraw.
-	pass
+	body = keeper
+	add_child(body)
 
 
 func boss_title() -> String:
@@ -60,6 +61,7 @@ func _process(delta: float) -> void:
 		if remaining <= 0.000001:
 			_advance()
 	arrival_remaining = remaining if attack == Attack.ARRIVAL else 0.0
+	keeper.advance(delta)
 	water.refresh()
 	queue_redraw()
 
@@ -120,10 +122,6 @@ func take_damage(amount: float) -> void:
 
 func _draw() -> void:
 	var pale := Color("#a6ebee")
-	_draw_status(self, 86.0)
-	draw_circle(Vector2.ZERO, 32, Color("#246780"))
-	draw_circle(Vector2(-8, -6), 23, Color("#a6ebee") if hit_flash else Color("#388fa3"))
-	draw_circle(Vector2(-12, -13), 8, pale)
 	var strong: bool = get_node("/root/DisplaySettings").strong_danger_cues
 	for pool in rain_pools:
 		var point := to_local(pool.point)
@@ -134,9 +132,8 @@ func _draw() -> void:
 		draw_arc(point, POOL_RADIUS, 0, TAU, 80, Color("#0a2238"), 7.0 if strong else 5.0, true)
 		draw_arc(point, POOL_RADIUS, 0, TAU, 80, Color.WHITE if strong else pale, 4.0 if strong else 2.5, true)
 		draw_arc(point, POOL_RADIUS * remaining / POOL_WARNING, 0, TAU, 64, pale, 2.0, true)
-		draw_dashed_line(Vector2.ZERO, point, Color(pale, 0.45), 1.5, 10.0)
-	for eye in [-1, 1]:
-		draw_circle(Vector2(eye * 10, 13), 3, Color("#e2f7bd"))
+		if point.length() > 36.0:
+			draw_dashed_line(point.normalized() * 36.0, point, Color(pale, 0.45), 1.5, 10.0)
 	if attack == Attack.ARRIVAL:
 		draw_arc(Vector2.ZERO, 46, 0, TAU, 64, pale, 3.0, true)
 	HEALTH.draw_overhead(self, 53.0)

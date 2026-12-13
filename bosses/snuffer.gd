@@ -8,6 +8,7 @@ const HEALTH = preload("res://ui/boss_health.gd")
 const VOLLEY_INTERVAL := 0.32
 const VOLLEY_COUNT := 8
 const RING_COUNT := 36
+const RING_INTERVAL := 0.85
 const MAX_PROJECTILES := 180
 const DRIFT_SPEED := 85.0
 const DESPERATION_SPEED_MULTIPLIER := 2.5
@@ -25,6 +26,12 @@ var ring_angle := 0.0
 var rings_this_pattern := 1
 var drift_step := 0
 var drift_destination := Vector2.ZERO
+var eclipse := preload("res://art/snuffer.gd").new()
+
+
+func _create_body() -> void:
+	body = eclipse
+	add_child(body)
 
 
 func _ready() -> void:
@@ -39,6 +46,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if delta <= 0.0 or health <= 0.0 or is_queued_for_deletion() or not is_instance_valid(target) or not target.running:
 		return
+	var elapsed := delta
 	while delta > 0.0 and health > 0.0 and target.running:
 		var step := minf(delta, remaining)
 		var movement_time := _consume_slow(step)
@@ -53,6 +61,7 @@ func _process(delta: float) -> void:
 		arrival_remaining = remaining if attack == Attack.ARRIVAL else 0.0
 		if remaining <= 0.0 and target.running:
 			_advance_attack()
+	eclipse.advance(elapsed)
 	queue_redraw()
 
 
@@ -84,7 +93,7 @@ func _advance_attack() -> void:
 				# Offset the next full ring by half a droplet spacing.
 				if shots_fired < rings_this_pattern:
 					ring_angle += PI / RING_COUNT
-				remaining = 0.85
+				remaining = RING_INTERVAL
 			else:
 				_begin_recovery()
 
@@ -139,24 +148,6 @@ func take_damage(amount: float) -> void:
 		body.queue_redraw()
 	if health <= 0.0:
 		defeated.emit()
-
-
-func _draw_body() -> void:
-	# A floating shell with a luminous reservoir and visible firing ports.
-	body.draw_circle(Vector2.ZERO, 35, Color("#333b5e"))
-	body.draw_arc(Vector2.ZERO, 34, 0, TAU, 48, Color("#d8b6ed") if enraged else Color("#8fbbd4"), 3.0, true)
-	if desperate:
-		# Permanent bright corona distinguishes phase three after the announcement.
-		body.draw_arc(Vector2.ZERO, 39, 0, TAU, 48, Color("#ffb47d"), 3.0, true)
-		for index in range(8):
-			var ray := Vector2.from_angle(TAU * index / 8.0)
-			body.draw_line(ray * 38, ray * 48, Color("#ffb47d"), 2.0, true)
-	for index in range(6):
-		var point := Vector2.from_angle(TAU * index / 6.0) * 30
-		body.draw_circle(point, 8, Color("#516b91"))
-		body.draw_circle(point, 3, Color("#b7eeff"))
-	body.draw_circle(Vector2.ZERO, 19, Color("#457eab"))
-	body.draw_circle(Vector2(-4, -4), 10, Color("#c0efff"))
 
 
 func _draw() -> void:

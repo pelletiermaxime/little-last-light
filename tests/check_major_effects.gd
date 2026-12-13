@@ -78,7 +78,7 @@ func check() -> void:
 	game.encounters._spawn_boss()
 	var drencher = get_first_node_in_group("bosses")
 	drencher.take_damage(2000)
-	expect(fx.collapses.size() == 1 and fx.collapses[0].drencher and not fx.collapses[0].final, "Drencher leaves a breaking heart and splash")
+	expect(fx.collapses.size() == 1 and fx.collapses[0].kind == fx.Boss.DRENCHER, "Drencher leaves a breaking heart and splash")
 	for i in 8:
 		fx.collapse(drencher)
 	expect(fx.collapses.size() == 3, "Concurrent collapses are bounded")
@@ -103,6 +103,8 @@ func check() -> void:
 	game.continue_to_preparation()
 	display.quality = display.Quality.HIGH
 	display.changed.emit()
+	var toast = game.get_node("AchievementToasts")
+	toast._process(5.0) # Let the earlier Drencher notification expire.
 	start()
 	game.lantern.elapsed = game.night_duration()
 	game.encounters.update_final_encounter()
@@ -112,20 +114,31 @@ func check() -> void:
 	snuffer.health = 1.0
 	flare()
 	expect(game.last_run.victory and results.continue_button.has_focus(), "Killing Flare immediately completes the run")
-	expect(fx.dawn and fx.sky.visible and fx.collapses.size() == 1 and fx.collapses[0].final, "Final collapse survives run cleanup")
+	toast._process(0.1)
+	expect(not toast.panel.visible and toast.queue.has("defeat_snuffer"), "First win queues the achievement without covering dawn")
+	expect(fx.dawn and fx.sky.visible and fx.collapses.size() == 1 and fx.collapses[0].kind == fx.Boss.SNUFFER, "Final collapse survives run cleanup")
 	expect(game.pickups.notice_remaining == 0 and fx.flare_left == 0, "No stray pickup notice or wave")
 	fx._process(0.19)
 	expect(fx.forest.position.length() <= 2, "Boss motion stays within two pixels")
+	fx._process(1.8)
+	expect(fx.sky.visible and fx.ending_left > 0, "Rays linger after the Snuffer falls")
 	var touch := InputEventScreenTouch.new()
 	touch.pressed = true
-	results._input(touch)
+	touch.position = center
+	root.push_input(touch)
+	touch.pressed = false
+	root.push_input(touch)
 	expect(results.overlay.modulate.a == 1.0 and game.phase == game.Phase.RESULTS, "A tap reveals the card without leaving victory")
 	game.continue_to_preparation()
+	toast._process(0.1)
+	expect(toast.panel.visible and toast.label.text.contains("Last Light Standing"), "The queued achievement survives a quick Continue")
 	expect(not fx.is_processing() and not fx.sky.visible and fx.forest.position == Vector2.ZERO, "Quick Continue clears all effects")
 	expect(results.overlay.modulate.a == 1 and results.overlay.color == results.normal_overlay_color, "Overlay restored")
 	start()
+	# Touch input can change the playable area for the next run.
+	var last_position: Vector2 = game.lantern.global_position
 	game.lantern.take_damage(10000)
-	expect(not fx.dawn and fx.sky.visible and fx.wick == center, "Darkness closes around the lantern")
+	expect(not fx.dawn and fx.sky.visible and fx.wick == last_position, "Darkness closes around the lantern")
 	fx._process(2.0)
 	expect(not fx.is_processing() and not fx.sky.visible, "Defeat retires its shader")
 	game.continue_to_preparation()
@@ -161,8 +174,11 @@ func check_atmosphere(display) -> void:
 	expect(weather.thunder_delay > 0.0 and drencher.health > 0.0, "Storm arrives with the Drencher still alive")
 	keeper._process(keeper.arrival_remaining)
 	keeper.take_damage(keeper.max_health)
+	expect(fx.collapses.size() == 1 and fx.collapses[0].kind == fx.Boss.RAINKEEPER, "Rainkeeper leaves a sinking crown")
 	await process_frame
 	await process_frame
+	fx._process(fx.COLLAPSE_TIME)
+	expect(fx.collapses.is_empty(), "Crown and ripple retire with the collapse")
 	backdrop._process(1.5)
 	expect(backdrop.fields[1].z == 0.0 and backdrop.fields[0].z == 1.0, "Surviving Drencher regains its light")
 	game.lantern.elapsed = 872.0

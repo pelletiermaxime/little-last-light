@@ -1,6 +1,8 @@
 extends CanvasLayer
 
 const STYLE = preload("res://ui/ui_style.gd")
+const WIDTH := 340.0
+const MARGIN := 16.0
 var game: Node2D
 var panel: PanelContainer
 var label: Label
@@ -26,7 +28,9 @@ func setup(owner_game: Node2D) -> void:
 
 func show_unlock(id: String) -> void:
 	queue.append(id)
-	if remaining <= 0.0:
+	# The final unlock fires just before the run ends. Wait for the results
+	# layout before deciding whether there's room for its notification.
+	if remaining <= 0.0 and id != "defeat_snuffer":
 		_next()
 
 
@@ -34,6 +38,14 @@ func _next() -> void:
 	if queue.is_empty():
 		panel.hide()
 		return
+	if queue[0] == "defeat_snuffer" and game.phase == game.Phase.RESULTS:
+		var results = game.get_node("ResultsScreen")
+		# On compact screens the card would cover the notification. In that
+		# case, keep it queued until the player returns to preparation.
+		var space: float = get_viewport().get_visible_rect().size.x - results.card.get_global_rect().end.x
+		if results.overlay.modulate.a < 1.0 or space < WIDTH + MARGIN:
+			panel.hide()
+			return
 	var id: String = queue.pop_front()
 	for entry in game.achievements.CATALOG:
 		if entry.id == id:
@@ -46,12 +58,14 @@ func _next() -> void:
 
 func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
-	panel.size = Vector2(minf(340.0, size.x - 32.0), 0)
-	panel.position = Vector2(size.x - panel.size.x - 16.0, 16.0)
+	panel.size = Vector2(minf(WIDTH, size.x - MARGIN * 2.0), 0)
+	panel.position = Vector2(size.x - panel.size.x - MARGIN, MARGIN)
 
 
 func _process(delta: float) -> void:
 	if remaining <= 0.0:
+		if not queue.is_empty():
+			_next()
 		return
 	remaining -= delta
 	if remaining <= 0.0:

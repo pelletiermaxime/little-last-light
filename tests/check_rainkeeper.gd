@@ -17,6 +17,9 @@ func check() -> void:
 		if cue == &"rain": rain_cues.append(cue)
 	)
 	var scene = load("res://main.tscn").instantiate()
+	var display = root.get_node("DisplaySettings")
+	display.quality = display.Quality.HIGH
+	display.reduce_effects = false
 	var path := "/tmp/lll-rainkeeper-check-%d.json" % OS.get_process_id()
 	scene.save_path = path
 	root.add_child(scene)
@@ -56,7 +59,14 @@ func check() -> void:
 	assert(rain_cues.is_empty(), "No splash before impact")
 	var locked: Vector2 = rain.mark
 	var hp: float = scene.lantern.health
-	rain._process(BOSS.POOL_WARNING)
+	assert(rain.keeper.lift == 0.0 and rain.body == rain.keeper)
+	scene.lantern.position += Vector2(150, 0)
+	rain._process(BOSS.POOL_WARNING * 0.8)
+	assert(rain.keeper.lift > 0.9 and rain_cues.is_empty(), "Sleeves rise before impact")
+	assert(rain.keeper.gaze.is_equal_approx(rain.global_position.direction_to(locked)), "Eyes stay on the mark after a dodge")
+	scene.lantern.position = locked
+	rain._process(rain.remaining)
+	assert(is_equal_approx(rain.keeper.lift, 1.0))
 	hud.refresh()
 	var water = rain.water
 	assert(water.pools[0].visible and water.pools[0].global_position.is_equal_approx(locked))
@@ -86,6 +96,7 @@ func check() -> void:
 	assert(rain_cues == [&"rain", &"rain", &"rain"], "Each strike plays once; lingering pools are silent")
 	rain._process(rain.remaining)
 	assert(rain.attack == BOSS.Attack.RECOVERY)
+	assert(rain.keeper.lift == 0.0, "Sleeves settle after the final splash")
 	hud.refresh()
 	assert(hud.boss_text.text == "THE RAINKEEPER")
 	assert(is_equal_approx(rain.remaining, 4.0), "Trio ends with four seconds of recovery")
@@ -109,11 +120,19 @@ func check() -> void:
 	rain.set_process(true)
 	paused = true
 	var clock: float = rain.remaining
+	var cloak_time: float = rain.keeper.clock
 	await process_frame
 	await process_frame
-	assert(rain.remaining == clock)
+	assert(rain.remaining == clock and rain.keeper.clock == cloak_time)
 	paused = false
 	rain.set_process(false)
+	display.reduce_effects = true
+	display.changed.emit()
+	rain._process(0.5)
+	assert(rain.keeper.clock == 0.0 and rain.keeper.lift == 0.0 and rain.attack == BOSS.Attack.WARNING)
+	display.reduce_effects = false
+	display.changed.emit()
+	assert(rain.keeper.lift > 0.5, "Restoring effects resumes the current warning pose")
 	# Isolate targeting and the Rainkeeper defeat message from earlier enemies.
 	for enemy in get_nodes_in_group("enemies"):
 		if enemy != rain:
