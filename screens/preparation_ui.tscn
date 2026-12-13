@@ -2,9 +2,26 @@
 
 [ext_resource type="Theme" path="res://game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://screens/preparation_ui.gd" id="2_script"]
+[ext_resource type="Script" path="res://ui/refuge_backdrop.gd" id="3_art"]
+[ext_resource type="Script" path="res://ui/night_crest.gd" id="4_crest"]
+
+[sub_resource type="StyleBoxEmpty" id="counter"]
+content_margin_left = 33
+content_margin_right = 8
 
 [node name="PreparationUI" type="CanvasLayer"]
 script = ExtResource("2_script")
+
+[node name="Forest" type="TextureRect" parent="."]
+mouse_filter = 2
+script = ExtResource("3_art")
+
+[node name="Shade" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Card" type="PanelContainer" parent="."]
 theme = ExtResource("1_theme")
@@ -19,6 +36,59 @@ layout_mode = 2
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
+
+[node name="Refuge" type="Label" parent="Card/Padding/Content"]
+layout_mode = 2
+text = "Your refuge"
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Counters" type="HBoxContainer" parent="Card/Padding/Content"]
+layout_mode = 2
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 36)
+theme_override_constants/separation = 8
+
+[node name="Energy" type="Label" parent="Card/Padding/Content/Counters"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_styles/normal = SubResource("counter")
+theme_override_font_sizes/font_size = 16
+
+[node name="Turrets" type="Label" parent="Card/Padding/Content/Counters"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_styles/normal = SubResource("counter")
+theme_override_font_sizes/font_size = 16
+
+[node name="Health" type="Label" parent="Card/Padding/Content/Counters"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_styles/normal = SubResource("counter")
+theme_override_font_sizes/font_size = 16
+
+[node name="Crest" type="Control" parent="Card/Padding/Content"]
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+mouse_filter = 2
+script = ExtResource("4_crest")
+
+[node name="Heading" type="Label" parent="Card/Padding/Content"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Title" type="Label" parent="Card/Padding/Content"]
 layout_mode = 2
@@ -164,6 +234,11 @@ columns = 3
 layout_mode = 2
 visible = false
 
+[node name="Divider" type="Control" parent="Card/Padding/Content"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 10)
+mouse_filter = 2
+
 [node name="Footer" type="GridContainer" parent="Card/Padding/Content"]
 layout_mode = 2
 theme_override_constants/v_separation = 12
@@ -198,7 +273,7 @@ text = "Settings"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Quit Game"
+text = "Quit game"
 
 [node name="ShowButton" type="Button" parent="."]
 custom_minimum_size = Vector2(0, 44)

@@ -22,7 +22,8 @@ func check() -> void:
 	scene.lantern.energy = 77.0
 	scene.lantern.take_damage(1000)
 	assert(scene.phase == scene.Phase.RESULTS and results.overlay.visible)
-	assert(results.stats.text.contains("02:03") and results.stats.text.contains("77"))
+	assert(results.stats.duration.text == "02:03" and results.stats.energy.text == "+77")
+	assert(results.stats.time_caption.text == "Time survived" and results.forest.visible)
 	assert(panel.get_parent() == results.content and panel.publish.visible)
 	assert(not hud.scroll.visible and scene.banked_energy == 77.0)
 	scene.end_run()

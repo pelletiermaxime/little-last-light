@@ -29,7 +29,7 @@ func check() -> void:
 	assert(settings.reset_button.visible)
 	settings.reset_button.pressed.emit()
 	assert(settings.reset_pending and root.gui_get_focus_owner() == settings.reset_cancel)
-	assert(not settings.volume_button.visible and settings.reset_confirm.visible)
+	assert(not settings.volume_button.is_visible_in_tree() and settings.reset_confirm.is_visible_in_tree())
 	assert(FileAccess.get_file_as_string(path) == original, "Opening confirmation never clears progress")
 	settings.close()
 	assert(settings.is_open() and not settings.reset_pending, "Back cancels confirmation before closing settings")

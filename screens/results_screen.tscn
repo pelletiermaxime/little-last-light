@@ -2,6 +2,9 @@
 
 [ext_resource type="Theme" path="res://game_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://screens/results_screen.gd" id="2_script"]
+[ext_resource type="Script" path="res://ui/refuge_backdrop.gd" id="3_art"]
+[ext_resource type="Script" path="res://ui/night_crest.gd" id="4_crest"]
+[ext_resource type="Script" path="res://ui/run_totals.gd" id="5_totals"]
 
 [node name="ResultsScreen" type="CanvasLayer"]
 script = ExtResource("2_script")
@@ -16,6 +19,10 @@ grow_vertical = 2
 color = Color(0.025, 0.04, 0.06, 0.94)
 theme = ExtResource("1_theme")
 
+[node name="Forest" type="TextureRect" parent="Overlay"]
+mouse_filter = 2
+script = ExtResource("3_art")
+
 [node name="Card" type="PanelContainer" parent="Overlay"]
 theme_type_variation = &"DialogPanel"
 offset_right = 500
@@ -23,11 +30,17 @@ offset_bottom = 350
 
 [node name="Content" type="VBoxContainer" parent="Overlay/Card"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="SummaryPage" type="VBoxContainer" parent="Overlay/Card/Content"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
+
+[node name="Crest" type="Control" parent="Overlay/Card/Content/SummaryPage"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 60)
+mouse_filter = 2
+script = ExtResource("4_crest")
 
 [node name="Title" type="Label" parent="Overlay/Card/Content/SummaryPage"]
 layout_mode = 2
@@ -36,19 +49,52 @@ text = "The light went out"
 autowrap_mode = 3
 theme_type_variation = &"SettingsTitle"
 
-[node name="Stats" type="Label" parent="Overlay/Card/Content/SummaryPage"]
+[node name="Record" type="Label" parent="Overlay/Card/Content/SummaryPage"]
 layout_mode = 2
 mouse_filter = 2
-text = "Survived 00:00\n+0 energy earned"
+horizontal_alignment = 1
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1,0.80,0.46,1)
+
+[node name="Rule" type="Control" parent="Overlay/Card/Content/SummaryPage"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 14)
+mouse_filter = 2
+
+[node name="Stats" type="HBoxContainer" parent="Overlay/Card/Content/SummaryPage"]
+layout_mode = 2
+script = ExtResource("5_totals")
+
+[node name="Bonus" type="Label" parent="Overlay/Card/Content/SummaryPage"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
+theme_type_variation = &"SettingsNote"
+
+[node name="Balance" type="Label" parent="Overlay/Card/Content/SummaryPage"]
+layout_mode = 2
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Best" type="Label" parent="Overlay/Card/Content/SummaryPage"]
 layout_mode = 2
 mouse_filter = 2
-text = "Best: 00:00 · 0 energy available"
+horizontal_alignment = 1
 autowrap_mode = 3
 theme_type_variation = &"SettingsNote"
+
+[node name="RecordsCrest" type="Control" parent="Overlay/Card/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_crest")
+
+[node name="RecordsHeading" type="Label" parent="Overlay/Card/Content"]
+visible = false
+layout_mode = 2
+text = "Records"
 
 [node name="RecordsHost" type="VBoxContainer" parent="Overlay/Card/Content"]
 layout_mode = 2
@@ -62,15 +108,14 @@ autowrap_mode = 3
 theme_type_variation = &"WarningLabel"
 visible = false
 
+[node name="ContinueButton" type="Button" parent="Overlay/Card/Content"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Return to refuge"
+
 [node name="PageButton" type="Button" parent="Overlay/Card/Content"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Leaderboard"
-
-[node name="ContinueButton" type="Button" parent="Overlay/Card/Content"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Continue to preparation"
-theme_type_variation = &"PrimaryButton"

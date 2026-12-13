@@ -8,6 +8,13 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Defenses, energy and rankings start fresh in this release. You keep your achievements, and your 0.2.x save stays separate.
+- The refuge opens on the launcher's illustrated forest. New icons show your energy, turrets and health, and a gold outline marks the selected command.
+- Pause shows your health, time and earnings together. Victory leaves the sunrise in view, defeat returns to a dark lantern, and each recap separates the energy you earned from your available balance.
+- Settings, Records, Achievements and Upgrades share the moonlit pause menu design. Boss portraits mark achievement progress. The leaderboard distinguishes clears from survival times and keeps the controls in place on shorter pages.
+
 ## [0.2.2] - 2026-12-13
 
 ### Added

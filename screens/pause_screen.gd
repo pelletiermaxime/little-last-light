@@ -1,12 +1,15 @@
 extends CanvasLayer
 
+const MENU := preload("res://ui/night_menu.gd")
+
 var main: Node2D
 var overlay: ColorRect
 var resume_button: Button
 var end_run_button: Button
-var summary: Label
+var summary: HBoxContainer
 var keys: Label
 var settings_button: Button
+var hud_was_visible := false
 
 
 func _ready() -> void:
@@ -20,6 +23,13 @@ func _ready() -> void:
 	settings_button = $Overlay/Card/Content/SettingsButton
 	summary = $Overlay/Card/Content/Summary
 	keys = $Overlay/Card/Content/Keys
+	overlay.color = MENU.VEIL
+	$Overlay/Card.add_theme_stylebox_override("panel", MENU.panel())
+	MENU.heading($Overlay/Card/Content/Title, 38, MENU.PALE)
+	MENU.action(resume_button, MENU.GOLD)
+	MENU.link(settings_button)
+	MENU.link(end_run_button, MENU.WARNING)
+	keys.add_theme_font_size_override("font_size", 13)
 	resume_button.pressed.connect(resume)
 	end_run_button.pressed.connect(end_run)
 	settings_button.pressed.connect(func(): main.get_node("SettingsScreen").open(settings_button))
@@ -30,8 +40,10 @@ func _ready() -> void:
 	overlay.hide()
 
 func _layout() -> void:
+	if not is_inside_tree():
+		return
 	var size := get_viewport().get_visible_rect().size
-	$Overlay/Card.size = Vector2(minf(360, size.x - 32), 0)
+	$Overlay/Card.size = Vector2(minf(396, size.x - 32), 0)
 	preload("res://ui/ui_style.gd").fit_card($Overlay/Card, size)
 
 
@@ -50,14 +62,18 @@ func _input(event: InputEvent) -> void:
 
 
 func pause() -> void:
-	if main.phase != main.Phase.RUNNING:
+	if main.phase != main.Phase.RUNNING or overlay.visible:
 		return
 	main.get_node("TouchLayer/TouchControls").reset()
 	get_node("/root/GameAudio").stop_combat()
 	get_node("/root/GameAudio").play(&"confirm")
 	var lantern = main.get_node("Lantern")
-	main.get_node("GameHUD").refresh()
-	summary.text = "%s survived · %d energy earned" % [main.get_node("GameHUD").format_time(lantern.elapsed), int(lantern.energy)]
+	var hud = main.get_node("GameHUD")
+	hud.refresh()
+	hud_was_visible = hud.visible
+	hud.hide()
+	summary.update_values(main.get_node("GameHUD").format_time(lantern.elapsed), lantern.energy, "Run time")
+	$Overlay/Card/Content/Note.text = "%d / %d HP" % [ceili(lantern.health), lantern.max_health]
 	get_tree().paused = true
 	overlay.show()
 	_layout.call_deferred()
@@ -67,6 +83,7 @@ func pause() -> void:
 func resume() -> void:
 	if overlay.visible:
 		get_node("/root/GameAudio").play(&"back")
+		main.get_node("GameHUD").visible = hud_was_visible
 	get_tree().paused = false
 	overlay.hide()
 	resume_button.release_focus()

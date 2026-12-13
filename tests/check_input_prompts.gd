@@ -167,6 +167,8 @@ func check() -> void:
 	var pause = scene.get_node("PauseScreen")
 	assert(root.gui_get_focus_owner() == pause.resume_button)
 	press(JOY_BUTTON_DPAD_DOWN)
+	assert(root.gui_get_focus_owner() == pause.settings_button, "Settings separates Resume from End run")
+	press(JOY_BUTTON_DPAD_DOWN)
 	assert(root.gui_get_focus_owner() == pause.end_run_button)
 	press(JOY_BUTTON_A)
 	assert(not paused and scene.phase == scene.Phase.RESULTS)

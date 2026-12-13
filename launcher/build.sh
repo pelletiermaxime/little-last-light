@@ -18,6 +18,7 @@ touch export/.gdignore
 # The isolated project never imports the game's scenes, scripts or saves.
 cp -R launcher/ui/. "$work/ui/"
 cp art/lantern.svg art/glow.svg "$work/ui/"
+cp art/refuge.png "$work/ui/forest.png"
 if [[ "$platform" == windows && -n "${WINDOWS_TEMPLATE:-}" ]]; then
   cp "$WINDOWS_TEMPLATE" "$work/template.exe"
   printf '\ncustom_template/release="%s/template.exe"\n' "$work" >> "$work/ui/export_presets.cfg"

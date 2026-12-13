@@ -116,6 +116,18 @@ func check() -> void:
 	var pause = scene.get_node("PauseScreen")
 	prep.settings_button.pressed.emit()
 	expect(settings.is_open() and not paused, "Settings opens from preparation")
+	root.size = Vector2i(1280, 720)
+	for frame in range(6):
+		await process_frame
+	controls.move_menu_direction(JOY_AXIS_LEFT_X, 1)
+	var first_display: Button = settings.fps_button if settings.display_mode_button.disabled else settings.display_mode_button
+	expect(root.gui_get_focus_owner() == first_display, "Right skips unavailable controls in the Display column")
+	settings.volume_button.grab_focus()
+	controls.move_menu_direction(JOY_AXIS_LEFT_Y, 1)
+	expect(root.gui_get_focus_owner() == settings.mute_button, "Down stays in the Audio column")
+	controls.move_menu_direction(JOY_AXIS_LEFT_X, 1)
+	expect(root.gui_get_focus_owner() == settings.fps_button, "Right moves from sound to the Display column")
+	settings.volume_button.grab_focus()
 	var hdr: Button = settings.menu.hdr_button
 	if not display.hdr_available:
 		expect(hdr.disabled and hdr.text == "HDR: Off", "Unavailable HDR shows a disabled Off control")

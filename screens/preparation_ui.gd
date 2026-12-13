@@ -2,6 +2,13 @@ extends CanvasLayer
 
 enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS }
 const STYLE = preload("res://ui/ui_style.gd")
+const MENU = preload("res://ui/night_menu.gd")
+const CREST = preload("res://ui/night_crest.gd")
+const DIALOGS := {
+	View.UPGRADES: ["Upgrades", CREST.Motif.CRYSTAL],
+	View.RECORDS: ["Records", CREST.Motif.BOOK],
+	View.ACHIEVEMENTS: ["Achievements", CREST.Motif.MEDAL],
+}
 
 var main: Node2D
 var build: Node2D
@@ -35,6 +42,14 @@ var placement_stats: Dictionary = {}
 var touch_scroll: ScrollContainer
 var achievements_button: Button
 var achievements_page: VBoxContainer
+@onready var counters := $Card/Padding/Content/Counters
+@onready var refuge := $Card/Padding/Content/Refuge
+@onready var divider := $Card/Padding/Content/Divider
+@onready var forest := $Forest
+@onready var shade := $Shade
+@onready var crest := $Card/Padding/Content/Crest
+@onready var heading := $Card/Padding/Content/Heading
+var dialog_style := MENU.panel(22)
 
 
 func using_touch() -> bool:
@@ -115,6 +130,14 @@ func _ready() -> void:
 				button.add_theme_stylebox_override(state, button.get_theme_stylebox(state).duplicate())
 	_create_placement_stats()
 	_create_upgrade_groups()
+	shade.color = MENU.VEIL
+	MENU.heading(heading, 32, MENU.PALE)
+	MENU.action(back_button, MENU.GOLD)
+	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	balance.add_theme_color_override("font_color", MENU.GOLD)
+	forest.configure(true)
+	preload("res://ui/refuge_commands.gd").setup(self)
+	card.minimum_size_changed.connect(_fit_layout.call_deferred)
 	get_viewport().size_changed.connect(refresh)
 	refresh()
 	build.start_button.call_deferred("grab_focus")
@@ -198,9 +221,13 @@ func _create_upgrade_groups() -> void:
 		group.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		group.add_theme_constant_override("separation", 8)
 		upgrade_groups.add_child(group)
-		group.add_child(STYLE.label(group_name, 18, Color("#ffd17b")))
+		var group_title := STYLE.label(group_name, 18)
+		MENU.section(group_title)
+		group.add_child(group_title)
 		var summary := STYLE.label("", 12)
-		summary.custom_minimum_size.y = 34
+		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		summary.add_theme_color_override("font_color", MENU.NOTE)
+		summary.custom_minimum_size.y = 56
 		group.add_child(summary)
 		upgrade_summaries[group_name] = summary
 		for kind in groups[group_name]:
@@ -212,14 +239,8 @@ func _create_upgrade_groups() -> void:
 			button.reparent(item)
 			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			button.custom_minimum_size.y = 52
+			MENU.option(button, 10)
 			button.add_theme_font_size_override("font_size", 15)
-			for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-				var style: StyleBox = button.get_theme_stylebox(state).duplicate()
-				style.content_margin_top = 6
-				style.content_margin_bottom = 6
-				style.content_margin_left = 10
-				style.content_margin_right = 10
-				button.add_theme_stylebox_override(state, style)
 			var progress := HBoxContainer.new()
 			progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			progress.add_theme_constant_override("separation", 6)
@@ -261,6 +282,8 @@ func refresh() -> void:
 		return
 	var preparing: bool = main.phase == main.Phase.PREPARATION
 	card.visible = preparing and not (view == View.PLACEMENT and controls_hidden)
+	forest.visible = preparing and view == View.HOME
+	shade.visible = preparing and DIALOGS.has(view)
 	show_button.visible = preparing and view == View.PLACEMENT and controls_hidden
 	if not preparing:
 		return
@@ -268,6 +291,22 @@ func refresh() -> void:
 	if touch:
 		_enable_touch_layout()
 	var home := view == View.HOME
+	refuge.visible = home
+	counters.visible = home
+	divider.visible = home
+	crest.visible = shade.visible
+	heading.visible = shade.visible
+	if shade.visible:
+		heading.text = DIALOGS[view][0]
+		crest.motif = DIALOGS[view][1]
+		crest.queue_redraw()
+	card.add_theme_stylebox_override("panel", dialog_style if shade.visible else card_style)
+	title.visible = view == View.PLACEMENT
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if shade.visible else HORIZONTAL_ALIGNMENT_LEFT
+	actions.visible = not shade.visible
+	footer.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if shade.visible else Control.SIZE_FILL
+	back_button.custom_minimum_size.x = 208 if shade.visible else 0
+	footer.add_theme_constant_override("v_separation", 4 if home else 12)
 	var placement := view == View.PLACEMENT
 	for label in placement_stats.values():
 		label.visible = placement
@@ -294,7 +333,7 @@ func refresh() -> void:
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"
-	if upgrades:
+	if shade.visible:
 		back_button.text = "Back" if build.using_controller else "Back · Esc"
 	hide_button.text = "Hide controls" if build.using_controller else "Hide controls · Tab"
 	show_button.text = "Show controls" if build.using_controller else "Show controls · Tab"
@@ -335,21 +374,24 @@ func refresh() -> void:
 	if hud.leaderboard.get_parent() != records_host and main.phase == main.Phase.PREPARATION:
 		hud.leaderboard.reparent(records_host)
 	var count := get_tree().get_nodes_in_group("turrets").size()
+	counters.get_node("Energy").text = "%d energy" % int(main.banked_energy)
+	counters.get_node("Turrets").text = "%d turret%s" % [count, "" if count == 1 else "s"]
+	counters.get_node("Health").text = "%d HP" % int(main.lantern_max_health())
 	balance.text = "%d energy  ·  %d turret%s  ·  %d HP" % [int(main.banked_energy), count, "" if count == 1 else "s", int(main.lantern_max_health())]
-	title.text = "Build your refuge" if home else ("Arrange your defense" if placement else ("Make the light stronger" if upgrades else "Your records"))
-	title.add_theme_font_size_override("font_size", 18 if placement else (22 if upgrades else 26))
+	title.add_theme_font_size_override("font_size", 18)
 	balance.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	description.add_theme_font_size_override("font_size", 14 if upgrades else 16)
-	content.add_theme_constant_override("separation", 8 if upgrades else 12)
-	balance.visible = not placement
+	content.add_theme_constant_override("separation", 8 if upgrades or records else 12)
+	balance.visible = upgrades
+	description.visible = (home and touch) or placement or records or not main.save_message.is_empty()
+	description.remove_theme_color_override("font_color")
 	if placement:
 		title.text = "Arrange your defense · %d energy" % int(main.banked_energy)
-	description.text = "Place your defense. Choose your upgrades. See how long your light lasts." if home else ("Click a turret to move or sell it. Use the buttons to buy." if placement else ("Permanent improvements for every future run." if upgrades else "Best: %s · %s" % [hud.format_time(main.best_time), main.game_version]))
-	if placement:
 		description.text = "Base stats before upgrades or proximity. Click a turret to move or sell."
-	elif upgrades:
-		title.text = "Improve your defense"
-		description.text = "Permanent upgrades for every turret of its type and your lantern."
+	elif records:
+		var clear_time: float = main.version_clears.get(main.game_version, 0.0)
+		description.text = "Fastest clear   " + hud.format_time(clear_time) if clear_time > 0 else ("Best survival   " + hud.format_time(main.best_time) if main.best_time > 0 else "No completed runs yet")
+		description.add_theme_color_override("font_color", MENU.GOLD)
 	if placement and build.placing:
 		description.text = "Place through the card background. Tab hides all controls. Esc cancels."
 	if build.using_controller and placement:
@@ -365,47 +407,42 @@ func refresh() -> void:
 			description.text = "Tap the arena to place. Hide controls to reach underneath." if build.placing else "Tap a turret to move or sell. Swipe this panel for more controls."
 	if not main.save_message.is_empty():
 		description.text = main.save_message
-	if achievements:
-		title.text = "Your achievements"
-		description.text = "Lifetime milestones · earned in unassisted play."
-		balance.hide()
-		back_button.text = "Back" if build.using_controller or touch else "Back · Esc"
 	var size := get_viewport().get_visible_rect().size
 	actions.columns = 1
 	footer.columns = 1
-	var width := minf(660 if home else (280 if placement else 420), size.x - 32)
-	var height := minf(280 if home else (440 if placement else 460), size.y - 32)
-	if size.x < 700:
-		height = minf(410 if home else 460, size.y - 32)
+	var width := minf(280 if placement else 560, size.x - 32)
+	var height := minf(440, size.y - 32) if placement else 0.0
 	if upgrades:
 		# Keep every group visible together. Small windows scale the complete card.
 		width = maxf(900, minf(1060, size.x - 32))
-		height = minf(580, size.y - 32)
-	if achievements:
-		width = minf(560, size.x - 32)
-		height = minf(580, size.y - 32)
 	if touch:
 		width = minf(300 if placement else 660, size.x - 32)
 		height = size.y - 32
 		upgrade_groups.columns = 1 if size.x < 700 else 2
 		card.scale = Vector2.ONE
+	if home:
+		width = minf(forest.COLUMN, size.x - 32)
+		height = minf(576, size.y - 32) if touch else 0.0
+		refuge.text = "Little Last Light" if forest.is_narrow(size) else "Your refuge"
+		refuge.add_theme_font_size_override("font_size", 30 if forest.is_narrow(size) else 38)
+		content.add_theme_constant_override("separation", 14)
 	card.size = Vector2(width, height)
 	card.position = Vector2(16 if placement else (size.x - width) / 2, (size.y - height) / 2)
-	card_style.bg_color.a = 0.62 if home else (0.28 if placement else 0.94)
+	card_style.bg_color.a = 0.0 if home else (0.28 if placement else 0.94)
 	if main.is_node_ready():
 		_fit_layout()
 	call_deferred("_fit_layout")
-	card_style.border_color.a = 0.4 if home or placement else 1.0
-	card_style.shadow_color.a = 0.08 if home or placement else 0.3
+	card_style.border_color.a = 0.0 if home else (0.4 if placement else 1.0)
+	card_style.shadow_color.a = 0.0 if home else (0.08 if placement else 0.3)
 	# Ignore background UI hits in placement; interactive buttons still receive clicks.
 	for control in [card, scroll, content, actions, footer, records_host]:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE if placement else Control.MOUSE_FILTER_PASS
 	for parent in [actions, footer]:
 		for child in parent.get_children():
-			if child is Button:
+			if child is Button and child not in [build.start_button, place_button, upgrades_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
 				for state in ["normal", "hover", "pressed", "disabled"]:
 					var style = child.get_theme_stylebox(state)
-					style.bg_color.a = (0.8 if child == build.start_button else 0.45) if home or placement else 1.0
+					style.bg_color.a = 0.45 if placement else 1.0
 
 	var controls := main.get_node_or_null("Controls")
 	if controls != null and controls.is_node_ready():
@@ -432,8 +469,14 @@ func _refresh_slow_upgrades() -> void:
 
 
 func _fit_layout() -> void:
+	if not is_inside_tree() or not card.visible:
+		return
 	var viewport_size := get_viewport().get_visible_rect().size
+	if shade.visible and not using_touch():
+		card.size.y = card.get_combined_minimum_size().y
 	STYLE.fit_card(card, viewport_size, view == View.PLACEMENT)
+	if forest.visible:
+		forest.arrange(viewport_size, card)
 	_position_lantern()
 
 
@@ -442,9 +485,7 @@ func _position_lantern() -> void:
 		return
 	# Wait until the scene has initialized its starting turret beside the lantern.
 	# The home screen's presentation must not change that initial defense layout.
-	if view == View.HOME:
-		main.lantern.position = Vector2(card.position.x + card.size.x * card.scale.x / 2.0, maxf(32.0, card.position.y - 72.0))
-	else:
+	if main.is_node_ready():
 		main.lantern._center_in_viewport()
 
 

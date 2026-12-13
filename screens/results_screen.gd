@@ -1,13 +1,17 @@
 extends CanvasLayer
 
 const STYLE = preload("res://ui/ui_style.gd")
+const MENU := preload("res://ui/night_menu.gd")
 const FULL_SUN_HOLD := 3.4
 const RESULTS_FADE := 1.2
 var main: Node2D
 var overlay: ColorRect
 var card: PanelContainer
 var title: Label
-var stats: Label
+var stats: HBoxContainer
+@onready var forest := $Overlay/Forest
+@onready var crest := $Overlay/Card/Content/SummaryPage/Crest
+@onready var rule := $Overlay/Card/Content/SummaryPage/Rule
 var best: Label
 var save_notice: Label
 var summary_page: VBoxContainer
@@ -36,10 +40,14 @@ func _ready() -> void:
 	save_notice = $Overlay/Card/Content/SaveNotice
 	page_button = $Overlay/Card/Content/PageButton
 	continue_button = $Overlay/Card/Content/ContinueButton
+	MENU.link(page_button)
+	$Overlay/Card/Content/RecordsCrest.motif = crest.Motif.BOOK
+	MENU.heading($Overlay/Card/Content/RecordsHeading, 32, MENU.PALE)
+	rule.draw.connect(func(): MENU.rule(rule, rule.size / 2.0, rule.size.x * 0.46, MENU.GOLD if main.last_run.get("victory", false) else MENU.ICE))
+	card.minimum_size_changed.connect(_layout.call_deferred)
 	page_button.pressed.connect(func(): show_page(not showing_records))
 	continue_button.pressed.connect(main.continue_to_preparation)
 	get_viewport().size_changed.connect(_layout)
-	show_page(false)
 	overlay.hide()
 
 
@@ -50,7 +58,17 @@ func show_page(records: bool) -> void:
 	showing_records = records
 	summary_page.visible = not records
 	content.visible = records
-	page_button.text = "Back to run summary" if records else ("Publish record / Leaderboard" if not main.leaderboard_profile.pending.is_empty() else "Leaderboard")
+	$Overlay/Card/Content/RecordsCrest.visible = records
+	$Overlay/Card/Content/RecordsHeading.visible = records
+	page_button.text = "Back to summary" if records else ("Leaderboard & publish record" if not main.leaderboard_profile.pending.is_empty() else "Leaderboard")
+	if records:
+		card.add_theme_stylebox_override("panel", MENU.panel(22))
+	else:
+		var panel := MENU.box(Color.TRANSPARENT)
+		panel.set_content_margin_all(20)
+		card.add_theme_stylebox_override("panel", panel)
+	forest.visible = not records
+	overlay.color = MENU.VEIL if records else Color.TRANSPARENT
 	if changed and overlay.visible:
 		if records:
 			main.get_node("Controls").focus_default()
@@ -60,48 +78,61 @@ func show_page(records: bool) -> void:
 
 
 func _layout() -> void:
+	if not is_inside_tree() or not overlay.visible:
+		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	card.size = Vector2(minf(500, viewport_size.x - 32), 0)
+	card.size = Vector2(minf(560 if showing_records else 448, viewport_size.x - 32), 0)
 	STYLE.fit_card(card, viewport_size)
+	if not showing_records:
+		forest.arrange(viewport_size, card)
 
 
 func show_results() -> void:
 	var hud = main.get_node("GameHUD")
-	title.text = "Run ended" if main.last_run.voluntary else "The light went out"
-	stats.text = "Survived %s\n+%d energy earned" % [hud.format_time(main.last_run.duration), int(main.last_run.energy)]
-	if main.last_run.duration > main.night_duration():
-		stats.text = "Run time %s · night survived %s\n+%d energy earned" % [hud.format_time(main.last_run.duration), hud.format_time(main.last_run.survival), int(main.last_run.energy)]
-	if main.last_run.get("victory", false):
-		title.text = "Dawn has come"
-		stats.text = "The Snuffer defeated\nClear time %s · night survived %s\n+%d energy earned" % [hud.format_time(main.last_run.duration), hud.format_time(main.last_run.survival), int(main.last_run.energy)]
-	if main.last_run.get("boss_bonus", 0.0) > 0.0:
-		stats.text += "\nIncludes %d energy from the Drencher" % int(main.last_run.boss_bonus)
-	best.text = "%sBest: %s · %d energy available" % ["New personal best!\n" if main.last_run.new_best else "", hud.format_time(main.best_time), int(main.banked_energy)]
-	if main.last_run.get("victory", false):
-		best.text = "%sFastest clear: %s · %d energy available" % ["New clear record!\n" if main.last_run.new_best else "", hud.format_time(main.version_clears.get(main.game_version, 0.0)), int(main.banked_energy)]
-		if is_instance_valid(dawn_tween):
-			dawn_tween.kill()
-		# The opaque card carries the text. Leave the sunrise visible around it.
-		var panel: StyleBoxFlat = card.get_theme_stylebox("panel").duplicate()
-		panel.bg_color.a = 1.0
-		panel.border_color = Color("#c19259")
-		card.add_theme_stylebox_override("panel", panel)
-		overlay.color = Color.TRANSPARENT
-		if not get_node("/root/DisplaySettings").reduce_effects:
-			overlay.modulate.a = 0.0
-			dawn_tween = create_tween()
-			# Leave the full sun and drifting pollen in view after the last dawn note.
-			dawn_tween.tween_interval(main.clearing.SUNRISE_SECONDS + FULL_SUN_HOLD)
-			dawn_tween.tween_property(overlay, "modulate:a", 1.0, RESULTS_FADE).set_trans(Tween.TRANS_SINE)
-	if main.last_run.get("assisted", false):
-		best.text = "Assisted run · no records or leaderboard submission\n%d energy available" % int(main.banked_energy)
+	var run: Dictionary = main.last_run
+	var won: bool = run.victory
+	var defeat: bool = not won and not run.voluntary
+	forest.configure(false, won, defeat)
+	crest.motif = crest.Motif.DAWN if won else (crest.Motif.EMBER if defeat else crest.Motif.MOON)
+	crest.queue_redraw()
+	rule.queue_redraw()
+	title.text = "Dawn has come" if won else ("The light went out" if defeat else "Run ended")
+	MENU.heading(title, 40 if won else 36, MENU.PALE if won else Color("#d6edff"))
+	MENU.action(continue_button, MENU.GOLD if won else MENU.ICE)
+	var record: Label = summary_page.get_node("Record")
+	record.text = "The Snuffer defeated" if won else ""
+	if run.new_best:
+		record.text = "The Snuffer defeated  ·  New fastest clear!" if won else "New personal best!"
+	record.visible = not record.text.is_empty()
+	var caption := "Clear time" if won else ("Run time" if run.voluntary or run.duration > main.night_duration() else "Time survived")
+	stats.update_values(hud.format_time(run.duration), run.energy, caption)
+	var bonus: Label = summary_page.get_node("Bonus")
+	bonus.visible = run.boss_bonus > 0
+	bonus.text = "Includes %d energy from the Drencher" % int(run.boss_bonus)
+	summary_page.get_node("Balance").text = "%d energy available" % int(main.banked_energy)
+	if run.assisted:
+		best.text = "Assisted run · No records or leaderboard entry"
+	elif run.new_best:
+		best.text = ""
+	elif won:
+		best.text = "Fastest clear   " + hud.format_time(main.version_clears.get(main.game_version, 0.0))
+	else:
+		best.text = "Best survival   " + hud.format_time(main.best_time)
+	best.visible = not best.text.is_empty()
+	if won and not get_node("/root/DisplaySettings").reduce_effects:
+		overlay.modulate.a = 0.0
+		dawn_tween = create_tween()
+		# Leave the full sun and drifting pollen in view after the last dawn note.
+		dawn_tween.tween_interval(main.clearing.SUNRISE_SECONDS + FULL_SUN_HOLD)
+		dawn_tween.tween_property(overlay, "modulate:a", 1.0, RESULTS_FADE).set_trans(Tween.TRANS_SINE)
 	hud.leaderboard.reparent(content)
 	hud.leaderboard.refresh()
 	hud.scroll.hide()
 	main.get_node("BuildController")._update_interface()
 	show_page(false)
 	overlay.show()
-	# Banking, focus and Continue work immediately while the flame dies behind the card.
+	_layout()
+	# Banking and focus are ready while the flame goes out.
 	if main.lantern.health <= 0 and not get_node("/root/DisplaySettings").reduce_effects:
 		overlay.modulate.a = 0.0
 		defeat_tween = create_tween()
@@ -128,7 +159,6 @@ func _process(_delta: float) -> void:
 	if overlay.visible:
 		save_notice.text = main.save_message
 		save_notice.visible = not main.save_message.is_empty()
-		_layout()
 
 
 func handle_dawn_input(event: InputEvent) -> bool:

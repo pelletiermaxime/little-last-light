@@ -153,7 +153,9 @@ func check() -> void:
 	expect(scene.leaderboard_profile.pending.version == "dev", "Failed dev publication remains retryable")
 	expect(panel._scores_url().ends_with("?version=dev"), "Dev reads only its own scores")
 	panel._scores_completed(HTTPRequest.RESULT_SUCCESS, 200, [], '[{"rank":1,"username":"DevKeeper","durationMs":120000}]'.to_utf8_buffer())
-	expect(panel.scores_page.visible and panel.scores_rows.get_child(0).text == "#1  DevKeeper\n02:00.000", "Dev displays published rankings inside the game")
+	var first = panel.scores_rows.get_child(0)
+	expect(panel.scores_page.visible and first.get_node("Rank").text == "#1" and first.get_node("Player/Username").text == "DevKeeper", "Dev displays published rankings inside the game")
+	expect(first.get_node("Time/Clock").text == "02:00.000" and first.get_node("Time/Result").text == "Survived", "A survival score keeps its precise time")
 	expect(not panel.refresh_scores.disabled, "Dev rankings can be refreshed")
 	scene.free()
 	await process_frame

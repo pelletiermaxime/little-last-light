@@ -3,6 +3,8 @@
 [ext_resource type="Theme" uid="uid://d3e03j0r3ahsb" path="res://game_theme.tres" id="1_0cmel"]
 [ext_resource type="Script" uid="uid://d0ssxn2pi5h7t" path="res://screens/settings_menu.gd" id="1_ufg0w"]
 
+[ext_resource type="Script" path="res://ui/night_crest.gd" id="3_crest"]
+
 [node name="SettingsMenu" type="Control" unique_id=1329041614]
 layout_mode = 3
 anchors_preset = 15
@@ -26,7 +28,7 @@ color = Color(0.025, 0.04, 0.06, 0.96)
 layout_mode = 0
 
 [node name="Panel" type="PanelContainer" parent="Center" unique_id=482432932]
-custom_minimum_size = Vector2(440, 300)
+custom_minimum_size = Vector2(484, 300)
 layout_mode = 2
 
 [node name="Padding" type="MarginContainer" parent="Center/Panel" unique_id=69472675]
@@ -40,30 +42,98 @@ theme_override_constants/margin_bottom = 20
 layout_mode = 2
 theme_override_constants/separation = 12
 
+[node name="Crest" type="Control" parent="Center/Panel/Padding/Content"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("3_crest")
+
 [node name="Title" type="Label" parent="Center/Panel/Padding/Content" unique_id=839927051]
 layout_mode = 2
 theme_type_variation = &"SettingsTitle"
 text = "Settings"
 
-[node name="AudioHeading" type="Label" parent="Center/Panel/Padding/Content"]
+[node name="Options" type="GridContainer" parent="Center/Panel/Padding/Content"]
+layout_mode = 2
+columns = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 14
+
+[node name="Sound" type="VBoxContainer" parent="Center/Panel/Padding/Content/Options"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="AudioHeading" type="Label" parent="Center/Panel/Padding/Content/Options/Sound"]
 layout_mode = 2
 theme_type_variation = &"SettingsSection"
 text = "Audio"
 
-[node name="VolumeButton" type="Button" parent="Center/Panel/Padding/Content" unique_id=1613223932]
+[node name="VolumeButton" type="Button" parent="Center/Panel/Padding/Content/Options/Sound" unique_id=1613223932]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Volume: 50%"
 
-[node name="SoundButton" type="Button" parent="Center/Panel/Padding/Content" unique_id=1177099185]
+[node name="SoundButton" type="Button" parent="Center/Panel/Padding/Content/Options/Sound" unique_id=1177099185]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Sound: On"
 
-[node name="MixButton" type="Button" parent="Center/Panel/Padding/Content"]
+[node name="MixButton" type="Button" parent="Center/Panel/Padding/Content/Options/Sound"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-text = "Sound mix…"
+text = "Sound mix"
+
+[node name="GameHeading" type="Label" parent="Center/Panel/Padding/Content/Options/Sound"]
+layout_mode = 2
+text = "Gameplay"
+
+[node name="VisualButton" type="Button" parent="Center/Panel/Padding/Content/Options/Sound"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Visual accessibility"
+
+[node name="AssistanceButton" type="Button" parent="Center/Panel/Padding/Content/Options/Sound"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Assistance…"
+
+[node name="Display" type="VBoxContainer" parent="Center/Panel/Padding/Content/Options"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
+
+[node name="DisplayHeading" type="Label" parent="Center/Panel/Padding/Content/Options/Display"]
+layout_mode = 2
+theme_type_variation = &"SettingsSection"
+text = "Display"
+
+[node name="DisplayModeButton" type="Button" parent="Center/Panel/Padding/Content/Options/Display" unique_id=1162407150]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "Display mode: Windowed"
+
+[node name="FPSButton" type="Button" parent="Center/Panel/Padding/Content/Options/Display" unique_id=235037075]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "FPS limit: Unlimited"
+
+[node name="VSyncButton" type="Button" parent="Center/Panel/Padding/Content/Options/Display" unique_id=110723459]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+text = "VSync: On"
+
+[node name="HDRButton" type="Button" parent="Center/Panel/Padding/Content/Options/Display"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+disabled = true
+text = "HDR: Off"
+
+[node name="DisplayNote" type="Label" parent="Center/Panel/Padding/Content/Options/Display"]
+layout_mode = 2
+theme_type_variation = &"SettingsNote"
+text = "VSync may cap FPS at your display's refresh rate."
+autowrap_mode = 3
 
 [node name="MixPage" type="VBoxContainer" parent="Center/Panel/Padding/Content"]
 visible = false
@@ -105,43 +175,6 @@ text = "Interface  100%"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Back"
-
-[node name="DisplayHeading" type="Label" parent="Center/Panel/Padding/Content"]
-layout_mode = 2
-theme_type_variation = &"SettingsSection"
-text = "Display"
-
-[node name="DisplayModeButton" type="Button" parent="Center/Panel/Padding/Content" unique_id=1162407150]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Display mode: Windowed"
-
-[node name="FPSButton" type="Button" parent="Center/Panel/Padding/Content" unique_id=235037075]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "FPS limit: Unlimited"
-
-[node name="VSyncButton" type="Button" parent="Center/Panel/Padding/Content" unique_id=110723459]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "VSync: On"
-
-[node name="HDRButton" type="Button" parent="Center/Panel/Padding/Content"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-disabled = true
-text = "HDR: Off"
-
-[node name="DisplayNote" type="Label" parent="Center/Panel/Padding/Content"]
-layout_mode = 2
-theme_type_variation = &"SettingsNote"
-text = "VSync may cap FPS at your display's refresh rate."
-autowrap_mode = 3
-
-[node name="AssistanceButton" type="Button" parent="Center/Panel/Padding/Content"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Assistance…"
 
 [node name="AssistancePage" type="VBoxContainer" parent="Center/Panel/Padding/Content"]
 visible = false
@@ -186,11 +219,6 @@ text = "Damage taken: 100%"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "Back to Settings"
-
-[node name="VisualButton" type="Button" parent="Center/Panel/Padding/Content"]
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-text = "Visual accessibility…"
 
 [node name="VisualPage" type="VBoxContainer" parent="Center/Panel/Padding/Content"]
 visible = false
@@ -244,6 +272,10 @@ layout_mode = 2
 theme_override_constants/separation = 12
 visible = false
 
+[node name="Title" type="Label" parent="Center/Panel/Padding/Content/ResetConfirmation"]
+layout_mode = 2
+text = "Reset progress"
+
 [node name="Warning" type="Label" parent="Center/Panel/Padding/Content/ResetConfirmation"]
 layout_mode = 2
 text = "Start over? This clears saved energy, turrets, upgrades, and local records.\n\nAudio and display settings stay unchanged. Already published online records remain.\n\nThis cannot be undone."
@@ -269,8 +301,8 @@ text = "Back"
 tooltip_text = "Return to the previous menu"
 
 [connection signal="pressed" from="BackButton" to="." method="_on_back_button_pressed"]
-[connection signal="pressed" from="Center/Panel/Padding/Content/VolumeButton" to="." method="_on_volume_button_pressed"]
-[connection signal="pressed" from="Center/Panel/Padding/Content/SoundButton" to="." method="_on_sound_button_pressed"]
-[connection signal="pressed" from="Center/Panel/Padding/Content/DisplayModeButton" to="." method="_on_display_mode_button_pressed"]
-[connection signal="pressed" from="Center/Panel/Padding/Content/FPSButton" to="." method="_on_fps_button_pressed"]
-[connection signal="pressed" from="Center/Panel/Padding/Content/VSyncButton" to="." method="_on_vsync_button_pressed"]
+[connection signal="pressed" from="Center/Panel/Padding/Content/Options/Sound/VolumeButton" to="." method="_on_volume_button_pressed"]
+[connection signal="pressed" from="Center/Panel/Padding/Content/Options/Sound/SoundButton" to="." method="_on_sound_button_pressed"]
+[connection signal="pressed" from="Center/Panel/Padding/Content/Options/Display/DisplayModeButton" to="." method="_on_display_mode_button_pressed"]
+[connection signal="pressed" from="Center/Panel/Padding/Content/Options/Display/FPSButton" to="." method="_on_fps_button_pressed"]
+[connection signal="pressed" from="Center/Panel/Padding/Content/Options/Display/VSyncButton" to="." method="_on_vsync_button_pressed"]

@@ -43,7 +43,7 @@ func check() -> void:
 	var settings = game.get_node("SettingsScreen")
 	settings.open(null)
 	settings.visual_button.pressed.emit()
-	expect(settings.visual_page.visible and not settings.volume_button.visible, "Visual accessibility has its own page")
+	expect(settings.visual_page.is_visible_in_tree() and not settings.volume_button.is_visible_in_tree(), "Visual accessibility has its own page")
 	for key in ["strong_danger_cues", "reduce_effects"]:
 		display.set_visual_option(key, true)
 	display.set_visual_option("show_turret_ranges", false)

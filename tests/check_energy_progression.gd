@@ -50,7 +50,8 @@ func check() -> void:
 	expect(scene.get_node("GameHUD").schedule_text.text.contains("+375 energy"), "Boss reward has visible feedback")
 	scene.end_run(true)
 	expect(is_equal_approx(scene.banked_energy, 2315.0) and scene.last_run.boss_bonus == 375.0, "End Run banks the reward exactly once and retains its breakdown")
-	expect(scene.get_node("ResultsScreen").stats.text.contains("Includes 375 energy"), "Results identify the boss reward within the total")
+	var bonus = scene.get_node("ResultsScreen").summary_page.get_node("Bonus")
+	expect(bonus.visible and bonus.text.contains("Includes 375 energy"), "Results identify the boss reward within the total")
 	scene.free()
 	await process_frame
 	scene = game()

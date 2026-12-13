@@ -39,7 +39,7 @@ func check() -> void:
 	var settings = game.get_node("SettingsScreen")
 	settings.open(null)
 	settings.assistance_button.pressed.emit()
-	expect(settings.assistance_page.visible and not settings.volume_button.visible, "Assistance is a separate settings page")
+	expect(settings.assistance_page.is_visible_in_tree() and not settings.volume_button.is_visible_in_tree(), "Assistance is a separate settings page")
 	root.size = Vector2i(640, 480)
 	for frame in range(6):
 		await process_frame

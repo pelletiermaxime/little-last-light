@@ -287,8 +287,11 @@ func move_focus(direction: int) -> void:
 
 func move_menu_direction(axis: int, direction: int) -> void:
 	var prep = main.get_node("PreparationUI")
-	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view == prep.View.UPGRADES and not main.get_node("SettingsScreen").is_open() and not get_tree().paused
+	var settings = main.get_node("SettingsScreen")
+	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view == prep.View.UPGRADES and not settings.is_open() and not get_tree().paused
 	var focused := get_viewport().gui_get_focus_owner()
+	if settings.is_open() and settings.menu.options.columns == 2 and focused and settings.menu.options.is_ancestor_of(focused):
+		spatial = true
 	if not spatial or focused == null:
 		move_focus(direction)
 		return

@@ -42,8 +42,8 @@ func _next() -> void:
 		var results = game.get_node("ResultsScreen")
 		# On compact screens the card would cover the notification. In that
 		# case, keep it queued until the player returns to preparation.
-		var space: float = get_viewport().get_visible_rect().size.x - results.card.get_global_rect().end.x
-		if results.overlay.modulate.a < 1.0 or space < WIDTH + MARGIN:
+		var space: float = results.card.get_global_rect().position.x
+		if results.showing_records or results.overlay.modulate.a < 1.0 or space < WIDTH + MARGIN:
 			panel.hide()
 			return
 	var id: String = queue.pop_front()
@@ -60,6 +60,8 @@ func _layout() -> void:
 	var size := get_viewport().get_visible_rect().size
 	panel.size = Vector2(minf(WIDTH, size.x - MARGIN * 2.0), 0)
 	panel.position = Vector2(size.x - panel.size.x - MARGIN, MARGIN)
+	if game.phase == game.Phase.RESULTS:
+		panel.position = Vector2(MARGIN, size.y - panel.size.y - MARGIN)
 
 
 func _process(delta: float) -> void:

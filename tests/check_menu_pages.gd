@@ -13,6 +13,11 @@ func visible_inside(control: Control) -> void:
 	assert(control.is_visible_in_tree(), "Action must be visible")
 	assert(Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(control.get_global_rect()), "Action must fit in the viewport")
 
+func records_layout(panel, card: Control, back: Button) -> Array:
+	return [card.get_global_rect(), panel.scores_rows.get_child(0).global_position,
+		panel.previous_page.get_global_rect(), panel.next_page.get_global_rect(),
+		panel.refresh_scores.get_global_rect(), back.get_global_rect()]
+
 func check() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(640, 480)
@@ -40,7 +45,7 @@ func check() -> void:
 	visible_inside(panel.publish)
 	visible_inside(panel.username)
 	visible_inside(results.continue_button)
-	panel.notice.text = "Publishing failed. Your record is saved; try again."
+	assert(not panel.notice.text.is_empty(), "Offline publishing notice stays in the layout")
 	panel.rankings_button.pressed.emit()
 	var scores: Array = []
 	for index in range(10):
@@ -65,14 +70,29 @@ func check() -> void:
 	root.push_input(event)
 	event.pressed = false
 	root.push_input(event)
-	assert(panel.page_index == 1 and panel.scores_rows.get_child(0).text.begins_with("#4"), "Controller advances exactly one leaderboard page")
+	assert(panel.page_index == 1 and panel.scores_rows.get_child(0).get_node("Rank").text == "#4", "Controller advances exactly one leaderboard page")
+	await settle()
+	var full_page := records_layout(panel, results.card, results.continue_button)
 	panel._change_page(2)
+	await settle()
 	assert(panel.scores_rows.get_child_count() == 1 and panel.next_page.disabled)
+	assert(records_layout(panel, results.card, results.continue_button) == full_page, "Post-run Records stays still on the last page")
 	results.continue_button.pressed.emit()
 	var prep = scene.get_node("PreparationUI")
 	for view in prep.View.values():
 		prep.open_view(view)
 		await settle()
+		if view == prep.View.RECORDS:
+			panel._scores_completed(HTTPRequest.RESULT_SUCCESS, 200, [], JSON.stringify(scores.slice(0, 4)).to_utf8_buffer())
+			await settle()
+			full_page = records_layout(panel, prep.card, prep.back_button)
+			panel.next_page.pressed.emit()
+			await settle()
+			assert(panel.scores_rows.get_child_count() == 1)
+			assert(records_layout(panel, prep.card, prep.back_button) == full_page, "Main menu Records stays still on the last page")
+			panel.previous_page.pressed.emit()
+			await settle()
+			assert(records_layout(panel, prep.card, prep.back_button) == full_page, "Previous restores the scores without moving controls")
 		visible_inside(prep.card)
 		for button in controls.menu_controls():
 			if view == prep.View.UPGRADES:

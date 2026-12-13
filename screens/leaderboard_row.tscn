@@ -2,9 +2,45 @@
 
 [ext_resource type="Theme" path="res://game_theme.tres" id="1_theme"]
 
-[node name="ScoreRow" type="Label"]
-
+[node name="ScoreRow" type="HBoxContainer"]
 theme = ExtResource("1_theme")
-autowrap_mode = 3
 mouse_filter = 2
-text = "#1  Player\n00:00.000 · 0 energy invested"
+theme_override_constants/separation = 12
+
+[node name="Rank" type="Label" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(40, 40)
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 17
+
+[node name="Player" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Username" type="Label" parent="Player"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 16
+
+[node name="Investment" type="Label" parent="Player"]
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 13
+
+[node name="Time" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Clock" type="Label" parent="Time"]
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 17
+
+[node name="Result" type="Label" parent="Time"]
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 13

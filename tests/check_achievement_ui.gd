@@ -33,7 +33,8 @@ func check() -> void:
 	await settle()
 	assert(prep.view == prep.View.ACHIEVEMENTS)
 	assert(prep.achievements_page.progress.text == "0 / 4 unlocked")
-	assert(prep.achievements_page.rows.first_tower.text.begins_with("Locked"))
+	assert(prep.achievements_page.rows.first_tower.state.text == "Locked")
+	assert(not prep.achievements_page.rows.first_tower.portrait.earned)
 	assert(not toast.panel.visible)
 	prep.go_back()
 	assert(root.gui_get_focus_owner() == prep.achievements_button)
@@ -59,7 +60,8 @@ func check() -> void:
 	prep.open_view(prep.View.ACHIEVEMENTS)
 	await settle()
 	assert(prep.achievements_page.progress.text == "1 / 4 unlocked")
-	assert(prep.achievements_page.rows.first_tower.text.begins_with("Unlocked"))
+	assert(prep.achievements_page.rows.first_tower.state.text == "Unlocked")
+	assert(prep.achievements_page.rows.first_tower.portrait.earned)
 	assert(prep.achievements_page.retry_button.disabled)
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw

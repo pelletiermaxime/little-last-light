@@ -17,12 +17,13 @@ var reset_pending := false
 var assistance_open := false
 var visual_open := false
 var mix_open := false
-@onready var mix_button: Button = menu.get_node("Center/Panel/Padding/Content/MixButton")
+@onready var mix_button: Button = menu.options.get_node("Sound/MixButton")
 @onready var mix_page: VBoxContainer = menu.get_node("Center/Panel/Padding/Content/MixPage")
 const VISUAL_CONTROLS := {"StrongDangerCues": "strong_danger_cues", "ReduceEffects": "reduce_effects", "ShowTurretRanges": "show_turret_ranges"}
 @onready var visual_page: VBoxContainer = menu.get_node("Center/Panel/Padding/Content/VisualPage")
-@onready var visual_button: Button = menu.get_node("Center/Panel/Padding/Content/VisualButton")
-@onready var assistance_button: Button = menu.get_node("Center/Panel/Padding/Content/AssistanceButton")
+@onready var visual_button: Button = menu.options.get_node("Sound/VisualButton")
+@onready var assistance_button: Button = menu.options.get_node("Sound/AssistanceButton")
+var behind: CanvasLayer
 @onready var assistance_page: VBoxContainer = menu.get_node("Center/Panel/Padding/Content/AssistancePage")
 
 func _ready() -> void:
@@ -123,6 +124,8 @@ func _show_visual(opened: bool) -> void:
 
 func open(from: Control) -> void:
 	return_focus = from
+	behind = get_parent().get_node("PauseScreen" if get_tree().paused else "PreparationUI")
+	behind.hide()
 	menu.refresh()
 	menu.show()
 	_refresh_reset_view()
@@ -143,6 +146,9 @@ func close() -> void:
 		_cancel_reset()
 		return
 	menu.hide()
+	if is_instance_valid(behind):
+		behind.show()
+		behind = null
 	if is_instance_valid(return_focus) and return_focus.is_visible_in_tree():
 		return_focus.grab_focus()
 	GameAudio.play(&"back")
@@ -152,11 +158,14 @@ func _refresh_reset_view() -> void:
 	var home := not reset_pending and not assistance_open and not visual_open and not mix_open
 	for child in menu.get_node("Center/Panel/Padding/Content").get_children():
 		child.visible = home
+	menu.content.get_node("Crest").show()
 	mix_page.visible = mix_open
 	reset_confirmation.visible = reset_pending
 	assistance_page.visible = assistance_open
 	visual_page.visible = visual_open
-	assistance_button.text = "Assistance · assisted progress" if not get_parent().leaderboard_eligible() else "Assistance…"
+	assistance_button.text = "Assistance · assisted progress" if not get_parent().leaderboard_eligible() else "Assistance"
+	if menu.touch_layout:
+		menu.get_node("Center").scroll_vertical = 0
 	reset_button.visible = home and get_parent().phase == get_parent().Phase.PREPARATION
 	menu._fit_content.call_deferred()
 

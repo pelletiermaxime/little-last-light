@@ -1,5 +1,8 @@
 extends VBoxContainer
 
+const MENU = preload("res://ui/night_menu.gd")
+const PODIUM := [MENU.GOLD, Color("#ccdfed"), Color("#efad83")]
+
 var main: Node2D
 var prompt: Label
 var username: LineEdit
@@ -58,6 +61,24 @@ func _ready() -> void:
 	all_versions = $Rankings/AllVersions
 	scores_request = $ScoresRequest
 	request = $PublishRequest
+	for button in [rankings_button, submission_button, previous_page, next_page, refresh_scores]:
+		MENU.option(button)
+	MENU.action(publish, MENU.GOLD)
+	MENU.link(skip)
+	MENU.section(scores_heading)
+	for label in [prompt, scores_notice, notice]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 15)
+		label.add_theme_color_override("font_color", MENU.NOTE)
+	username.custom_minimum_size.y = 44
+	var input := MENU.box(Color("#06101f"), Color("#426077"))
+	input.set_content_margin_all(10)
+	username.add_theme_stylebox_override("normal", input)
+	username.add_theme_stylebox_override("focus", MENU.box(Color.TRANSPARENT, MENU.GOLD))
+	all_versions.size_flags_horizontal = SIZE_SHRINK_CENTER
+	all_versions.add_theme_color_override("font_color", MENU.ICE)
+	$Tabs.add_theme_constant_override("separation", 10)
+	pager.add_theme_constant_override("separation", 14)
 	publish.pressed.connect(_publish)
 	skip.pressed.connect(_skip)
 	refresh_scores.pressed.connect(_load_scores)
@@ -120,7 +141,7 @@ func refresh() -> void:
 func _load_scores() -> void:
 	if scores_loading:
 		return
-	scores_heading.text = "LEADERBOARD · " + _version_label(main.game_version)
+	scores_heading.text = "Leaderboard  ·  " + _version_label(main.game_version)
 	for row in scores_rows.get_children():
 		row.free()
 	scores_page.hide()
@@ -154,6 +175,7 @@ func _scores_completed(result: int, code: int, _headers: PackedStringArray, body
 		return
 	score_data = response
 	page_index = 0
+	scores_rows.custom_minimum_size.y = 0
 	_render_scores()
 
 
@@ -161,14 +183,24 @@ func _render_scores() -> void:
 	for row in scores_rows.get_children():
 		row.free()
 	for score in score_data.slice(page_index * PAGE_SIZE, (page_index + 1) * PAGE_SIZE):
-		var row := preload("res://screens/leaderboard_row.tscn").instantiate() as Label
-		row.text = "#%d  %s\n%s" % [int(score.rank), str(score.username), _score_time(int(score.durationMs))]
-		if score.has("clearTimeMs"):
-			row.text = "#%d  %s\nCLEAR · %s" % [int(score.rank), str(score.username), _score_time(int(score.clearTimeMs))]
-		if score.has("energyInvested"):
-			row.text += " · %d energy invested" % int(score.energyInvested)
-		if str(score.username) == main.leaderboard_profile.username:
-			row.theme_type_variation = &"AccentLabel"
+		var row := preload("res://screens/leaderboard_row.tscn").instantiate()
+		var rank := int(score.rank)
+		var tint: Color = PODIUM[rank - 1] if rank in [1, 2, 3] else MENU.NOTE
+		var badge: Label = row.get_node("Rank")
+		badge.text = "#%d" % rank
+		badge.add_theme_stylebox_override("normal", MENU.box(Color(tint, 0.08), Color(tint, 0.4)))
+		badge.add_theme_color_override("font_color", tint)
+		var player: Label = row.get_node("Player/Username")
+		player.text = str(score.username)
+		player.add_theme_color_override("font_color", MENU.GOLD if player.text == main.leaderboard_profile.username else MENU.SILVER)
+		var investment: Label = row.get_node("Player/Investment")
+		investment.visible = score.has("energyInvested")
+		investment.text = "%d energy invested" % int(score.get("energyInvested", 0))
+		investment.add_theme_color_override("font_color", MENU.NOTE)
+		var won: bool = score.has("clearTimeMs")
+		row.get_node("Time/Clock").text = _score_time(int(score.clearTimeMs if won else score.durationMs))
+		row.get_node("Time/Result").text = "Cleared" if won else "Survived"
+		row.get_node("Time/Result").add_theme_color_override("font_color", MENU.GOLD if won else MENU.NOTE)
 		scores_rows.add_child(row)
 	scores_page.visible = not score_data.is_empty()
 	pager.visible = score_data.size() > PAGE_SIZE
@@ -263,6 +295,10 @@ func default_control() -> Control:
 func show_submission(show_form: bool, select_control := true) -> void:
 	submission.visible = show_form
 	rankings.visible = not show_form
+	for tab in [submission_button, rankings_button]:
+		var selected: bool = (tab == submission_button) == show_form
+		tab.add_theme_color_override("font_color", MENU.PALE if selected else MENU.NOTE)
+		tab.get_theme_stylebox("normal").border_color = MENU.GOLD if selected else Color("#254158")
 	if select_control and is_visible_in_tree():
 		var controls := main.get_node_or_null("Controls")
 		if controls != null and controls.is_node_ready():
@@ -270,5 +306,7 @@ func show_submission(show_form: bool, select_control := true) -> void:
 
 
 func _change_page(direction: int) -> void:
+	# Keep the space occupied by the full page, including any wrapped names.
+	scores_rows.custom_minimum_size.y = scores_rows.size.y
 	page_index = clampi(page_index + direction, 0, maxi(0, ceili(float(score_data.size()) / PAGE_SIZE) - 1))
 	_render_scores()

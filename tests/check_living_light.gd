@@ -197,7 +197,7 @@ func check() -> void:
 			display.set_visual_option("reduce_effects", true)
 		scene.end_run(false, true)
 		var results = scene.get_node("ResultsScreen")
-		expect(results.overlay.color.a == 0.0 and results.card.get_theme_stylebox("panel").bg_color.a == 1.0, "Only the card covers the sunrise")
+		expect(results.overlay.color.a == 0.0 and results.card.get_theme_stylebox("panel").bg_color.a == 0.0 and results.forest.art.get_shader_parameter("dawn"), "Sunrise shows through the victory backdrop")
 		expect(not mist.weather.visible and mist.weather.thunder_delay < 0.0 and not mist.weather.rainfall.playing, "No rain or late thunder at dawn")
 		if short_night:
 			expect(mist.stage == 5.0 and not mist.is_processing() and not mist.pollen.visible, "Reduced victory shows a still dawn")
