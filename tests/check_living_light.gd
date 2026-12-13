@@ -14,6 +14,8 @@ func expect(ok: bool, message: String) -> void:
 
 
 func check() -> void:
+	var icon := load(ProjectSettings.get_setting("application/config/icon")) as Texture2D
+	expect(icon != null and icon.get_width() == icon.get_height(), "Wayland needs a square window icon")
 	ProjectSettings.set_setting("leaderboard/api_url", "")
 	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
 	var path := "user://light-test-%d" % OS.get_process_id()

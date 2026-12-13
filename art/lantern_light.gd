@@ -154,7 +154,8 @@ func _draw() -> void:
 	_draw_sparks()
 
 	var tint := Color("#373348").lerp(Color.WHITE, strength)
-	draw_texture_rect(FRAME, Rect2(-16, -18, 32, 36), false, tint * warmth)
+	# The Wayland window icon shares this frame and needs a square canvas.
+	draw_texture_rect(FRAME, Rect2(-18, -18, 36, 36), false, tint * warmth)
 	var hit: float = lantern.hit_flash
 	draw_circle(Vector2.ZERO, RIM_RADIUS, Color("#251624"), true, -1, true)
 	var glass := (Color("#ff972b") * warmth).lerp(Color("#fff8db"), hit)
