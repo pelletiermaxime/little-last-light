@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-13
+
 ### Added
 
 - Windows Setup installs Little Last Light for your account. The launcher keeps itself and the game up to date, lets you manage Start menu and desktop shortcuts, and waits for you to choose Play. Uninstalling keeps your saves. The portable ZIP remains available.
