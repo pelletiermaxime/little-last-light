@@ -10,6 +10,13 @@ const ARRIVAL_TIME: float = 3.0
 var arrival_remaining: float = ARRIVAL_TIME
 var trail: Node2D
 var last_puddle: Vector2
+var water := preload("res://art/drencher.gd").new()
+
+
+func _create_body() -> void:
+	body = water
+	body.rotation = global_position.direction_to(target.global_position).angle() if is_instance_valid(target) else PI / 2
+	add_child(body)
 
 
 func _ready() -> void:
@@ -31,6 +38,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if delta <= 0.0 or health <= 0.0 or is_queued_for_deletion():
 		return
+	var previous := body.rotation
+	var elapsed := delta
 	if arrival_remaining > 0.0:
 		var warning_step := minf(delta, arrival_remaining)
 		_consume_slow(warning_step)
@@ -38,8 +47,10 @@ func _process(delta: float) -> void:
 		delta -= warning_step
 		queue_redraw()
 		if delta <= 0.0:
+			water.advance(elapsed, 0.0)
 			return
 	super._process(delta)
+	water.advance(elapsed, angle_difference(previous, body.rotation))
 	queue_redraw()
 	if is_queued_for_deletion() or not is_instance_valid(trail) or trail.is_queued_for_deletion():
 		return
@@ -62,19 +73,14 @@ func take_damage(amount: float) -> void:
 		trail.queue_free()
 
 
-func _draw_body() -> void:
-	body.draw_circle(Vector2.ZERO, 34, Color("#246780"))
-	body.draw_circle(Vector2(-8, 0), 26, Color("#388fa3"))
-	body.draw_circle(Vector2(-13, -10), 9, Color("#61b9c7"))
-	# Broad mouth and pale eyes distinguish the water creature from basic enemies.
-	body.draw_circle(Vector2(24, 0), 12, Color("#123744"))
-	body.draw_circle(Vector2(15, -15), 5, Color("#e2f7bd"))
-	body.draw_circle(Vector2(15, 15), 5, Color("#e2f7bd"))
-	body.draw_circle(Vector2(17, -15), 2, Color("#123744"))
-	body.draw_circle(Vector2(17, 15), 2, Color("#123744"))
+func set_hit_flash(active: bool) -> void:
+	hit_flash = active
+	if active:
+		water.hit()
 
 
 func _draw() -> void:
+	_draw_status(self, 90.0)
 	if arrival_remaining > 0:
 		draw_arc(Vector2.ZERO, 46, 0, TAU, 48, Color("#9be8ff"), 3, true)
 	HEALTH.draw_overhead(self, 53.0)

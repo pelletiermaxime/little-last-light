@@ -7,6 +7,9 @@ func _initialize() -> void:
 
 func check() -> void:
 	var scene = load("res://main.tscn").instantiate()
+	var display = root.get_node("DisplaySettings")
+	display.quality = display.Quality.HIGH
+	display.reduce_effects = false
 	var path := "user://lll-boss-test-%d-%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
 	scene.save_path = path
 	root.add_child(scene)
@@ -35,8 +38,11 @@ func check() -> void:
 	var start: Vector2 = boss.position
 	boss._process(2.9)
 	assert(boss.position == start and boss.trail.puddles.is_empty())
+	assert(boss.body == boss.water and is_equal_approx(boss.water.clock, 2.9), "Water rises during the stationary arrival")
 	boss._process(1.1)
 	assert(boss.position.distance_to(start) > 60 and boss.trail.puddles.size() >= 2)
+	assert(is_equal_approx(boss.water.clock, 4.0) and boss.water.fury == 0.0)
+	assert(is_equal_approx(boss.trail.puddles[0].point.distance_to(start), 24.0), "First drop uses original spacing")
 	hud.refresh()
 	await process_frame
 	assert(not hud.boss_card.visible and hud.boss_status.visible and hud.boss_bar.visible, "Combat replaces the card with an unboxed health display")
@@ -73,20 +79,27 @@ func check() -> void:
 	turret.position = boss.position + Vector2(60, 0)
 	turret._process(0.01)
 	assert(is_equal_approx(boss.health, 698.5))
+	assert(boss.water.ripple == 1.0, "A hit sends a ripple through the wave")
 	hud.refresh()
 	assert(hud.boss_hp.text == "699 / 700" and hud.boss_bar.trail > hud.boss_bar.fraction)
 	hud._process(0.3)
 	assert(hud.boss_bar.trail == hud.boss_bar.fraction)
 	scene.get_node("PauseScreen").pause()
 	var age: float = trail.puddles[0].age
+	var clock: float = boss.water.clock
 	boss.set_process(true)
 	trail.set_process(true)
 	await process_frame
 	await process_frame
 	assert(trail.puddles[0].age == age)
+	assert(boss.water.clock == clock and boss.water.ripple == 1.0, "Pause freezes water and hit reaction")
 	scene.get_node("PauseScreen").resume()
 	boss.set_process(false)
 	trail.set_process(false)
+	boss.take_damage(580)
+	boss._process(0.4)
+	assert(boss.water.fury > 0.5 and boss.water.ripple == 0.0, "Wounded current quickens and the impact fades")
+	assert(boss.speed == 78 and boss.contact_distance == 44)
 	boss.take_damage(1000)
 	assert(trail.is_queued_for_deletion())
 	await process_frame
@@ -115,14 +128,17 @@ func check() -> void:
 	assert(get_nodes_in_group("bosses").size() == 1)
 	hud.refresh()
 	assert(hud.boss_card.visible, "A new boss shows its arrival warning again")
-	var display = root.get_node("DisplaySettings")
 	display.reduce_effects = true
+	display.changed.emit()
 	boss = get_first_node_in_group("bosses")
+	clock = boss.water.clock
 	boss._process(3.1)
 	boss.take_damage(175)
+	assert(not boss.water.animated and boss.water.clock == clock and boss.water.ripple == 0.0)
 	hud.refresh()
 	assert(hud.boss_bar.fill == 1.0 and hud.boss_bar.trail == 0.75, "Reduced effects show current HP immediately")
 	display.reduce_effects = false
+	display.changed.emit()
 	scene.get_node("PauseScreen").pause()
 	scene.get_node("PauseScreen").end_run()
 	assert(not paused and get_nodes_in_group("bosses").is_empty() and get_nodes_in_group("hazards").is_empty())

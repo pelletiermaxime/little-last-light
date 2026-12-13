@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="768" viewBox="0 0 288 192">
+  <defs>
+    <linearGradient id="tide" x2="0" y2="1">
+      <stop stop-color="#76dbe9"/><stop offset=".27" stop-color="#176886"/>
+      <stop offset=".64" stop-color="#08263e"/><stop offset="1" stop-color="#040f21"/>
+    </linearGradient>
+    <linearGradient id="foam" x2="0" y2="1">
+      <stop stop-color="#c4fbff"/><stop offset=".55" stop-color="#68d7ed"/>
+      <stop offset="1" stop-color="#4699bd" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#97faff"/><stop offset=".35" stop-color="#53deff" stop-opacity=".4"/>
+      <stop offset=".72" stop-color="#43d9ff" stop-opacity=".06"/><stop offset="1" stop-color="#43d9ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pool">
+      <stop stop-color="#093b6a" stop-opacity=".86"/><stop offset=".68" stop-color="#0e7896" stop-opacity=".69"/>
+      <stop offset=".93" stop-color="#19bfce" stop-opacity=".47"/><stop offset="1" stop-color="#a1fff9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Six tiles, facing down. Breaker, shoulder, heart, eyes, bead, pool. -->
+  <g transform="translate(48 48)">
+    <path d="M-30 4C-30 -20 -12 -46 7 -39C15 -36 14 -29 9 -30C7 -36 1 -30 5 -25C9 -20 18 -23 19 -30C21 -19 31 -13 31 3C31 21 18 33 0 33C-18 33 -30 20 -30 4Z" fill="url(#tide)" stroke="#051526" stroke-width="1.6"/>
+    <path d="M-28 -4C-24 -30 -5 -47 9 -37C-7 -40 -17 -22 -28 -4M5 -33Q0 -20 18 -26C10 -16 -2 -24 5 -33" fill="url(#foam)"/>
+    <path d="M-29 9Q-24 26 -8 30Q-25 28 -29 9" fill="#49b9d3" opacity=".6"/>
+  </g>
+  <g transform="translate(144 48)">
+    <path d="M-11 -29C3 -26 3 -10 11 -6C14 7 6 22 -7 26C-1 18 -14 16 -14 1C-14 -11 -4 -14 -11 -29Z" fill="url(#tide)"/>
+    <path d="M-11 -29C-2 -14 -18 -11 -13 9C-22 -11 -6 -14 -11 -29M-11 -29Q-1 -23 1 -13Q-2 -27 -11 -29" fill="url(#foam)"/>
+  </g>
+  <!-- The heart is only exposed when the wave collapses. -->
+  <g transform="translate(240 48)">
+    <circle r="24" fill="url(#glow)"/>
+    <path d="M0 -16C-2 -10 -11 -4 -11 3a11 11 0 0 0 22 0C11 -4 2 -10 0 -16Z" fill="url(#tide)" stroke="#bdfaff" stroke-width="1.5"/>
+    <path d="M-7 -2Q-12 5 -4 9Q-8 5 -7 -2" fill="white"/>
+  </g>
+  <g transform="translate(48 144)">
+    <ellipse cx="-11" cy="1" rx="17" ry="12" fill="url(#glow)" opacity=".65" transform="rotate(24 -11 1)"/>
+    <ellipse cx="11" cy="1" rx="17" ry="12" fill="url(#glow)" opacity=".65" transform="rotate(-24 11 1)"/>
+    <path d="M-19 -4C-17 4 -11 8 -4 5Q-5 -2 -19 -4M19 -4C17 4 11 8 4 5Q5 -2 19 -4" fill="#ebffff"/>
+  </g>
+  <g transform="translate(144 144)">
+    <path d="M0 -43C3 -26 29 -4 27 13C24 47 -25 48 -27 13Q-28 -5 0 -43Z" fill="url(#foam)"/>
+  </g>
+  <g transform="translate(240 144)">
+    <circle r="46" fill="url(#pool)"/>
+    <path d="M-41 0Q-37 -40 4 -42Q-29 -35 -32 -17Q-19 -34 0 -32Q-27 -25 -41 0M43 0Q38 40 -5 42Q30 33 33 17Q17 34 0 33Q28 24 43 0" fill="#74fffa" opacity=".41"/>
+    <path d="M-20 14Q-8 27 8 18Q21 11 7 4Q18 12 2 15Q-10 18 -20 14M-26 1C-19 -29 20 -24 24 1Q7 -28 -26 1" fill="#57e5ec" opacity=".56"/>
+    <g fill="#b7ffff"><circle cx="-18" cy="-31" r="3"/><circle cx="-27" cy="-22" r="1.7"/><circle cx="28" cy="22" r="2.2"/><circle cx="31" cy="15" r="1.8"/></g>
+  </g>
+</svg>

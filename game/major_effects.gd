@@ -5,6 +5,8 @@ extends Node2D
 const PARTS := preload("res://art/impact_parts.svg")
 const GLOW := preload("res://art/glow.svg")
 const END_SHADER := preload("res://art/night_end.gdshader")
+const WATER = preload("res://art/drencher.gd")
+const SPLASH := preload("res://art/splash.svg")
 const FLARE_TIME := 0.57
 const COLLAPSE_TIME := 0.9
 const DAWN_TIME := 1.65
@@ -16,6 +18,7 @@ class Collapse:
 	var point: Vector2
 	var age := 0.0
 	var final := false
+	var drencher := false
 	var tint: Color
 
 @onready var display := get_node("/root/DisplaySettings")
@@ -98,6 +101,7 @@ func collapse(boss: Node2D) -> void:
 	var burst := Collapse.new()
 	burst.point = to_local(boss.global_position)
 	burst.final = boss.is_in_group("final_bosses")
+	burst.drencher = not burst.final and not boss.is_in_group("rainkeepers")
 	burst.tint = Color("#c9a3ff") if burst.final else Color("#85efff")
 	if collapses.size() == 3:
 		collapses.pop_front()
@@ -207,7 +211,10 @@ func _draw_collapse(b: Collapse) -> void:
 	var core := 34.0 - 25.0 * pull * pull
 	var point := b.point
 	_glow(point, 105 * fade, Color(b.tint, 0.72 * fade))
-	draw_circle(point, core * fade, Color("#15132a", fade))
+	if b.drencher:
+		_break_heart(point, pull, t)
+	else:
+		draw_circle(point, core * fade, Color("#15132a", fade))
 	draw_arc(point, core + 85 * (1 - fade * fade), 0, TAU, 48, Color(b.tint, fade * fade), 2.5, true)
 	var count: int = [6, 14, 24][display.quality]
 	for i in count:
@@ -227,6 +234,31 @@ func _draw_collapse(b: Collapse) -> void:
 			_stamp(Tile.STAR, spark, spin, Vector2(18, 24) * fade, Color("#ffdf91", fade))
 	if t > 0.0:
 		_stamp(Tile.STAR, point, 0.0, Vector2(150, 90) * fade * fade, Color("#fff3c4", fade))
+	draw_set_transform(Vector2.ZERO)
+
+
+func _break_heart(point: Vector2, pull: float, t: float) -> void:
+	# Pull the water into the heart, split it, and throw the crest outward.
+	if t == 0.0:
+		var size := Vector2.ONE * lerpf(126.0, 68.0, pull)
+		draw_texture_rect_region(WATER.ATLAS, Rect2(point - size * 0.5, size), WATER.region(WATER.Tile.HEART))
+		for i in 5:
+			var axis := Vector2.from_angle(1.257 * i + 0.26)
+			var crack := PackedVector2Array([point, point + axis.rotated(0.38) * 7, point + axis * (9 + 15 * pull)])
+			draw_polyline(crack, Color(0.8, 1.0, 0.94, pull), 1.6, true)
+		return
+	if display.quality == display.Quality.LOW:
+		return
+	var count := 12 if display.quality == display.Quality.HIGH else 7
+	for i in count:
+		var age := t / (0.68 + 0.19 * cos(i * 4.1))
+		if age >= 1.0:
+			continue
+		var axis := Vector2.from_angle(TAU * i / count + 0.21)
+		var foot := point + axis * (9 + 57 * age) + Vector2.DOWN * (19 * age * age)
+		var height := (42 + 18 * sin(i * 2.7)) * 4 * age * (1 - age)
+		draw_set_transform(foot, axis.angle() + PI / 2.0)
+		draw_texture_rect(SPLASH, Rect2(-15, -height, 30, height), false, Color(0.73, 1, 0.91, 1 - age))
 	draw_set_transform(Vector2.ZERO)
 
 

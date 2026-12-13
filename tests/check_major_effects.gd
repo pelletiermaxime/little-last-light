@@ -78,7 +78,7 @@ func check() -> void:
 	game.encounters._spawn_boss()
 	var drencher = get_first_node_in_group("bosses")
 	drencher.take_damage(2000)
-	expect(fx.collapses.size() == 1 and not fx.collapses[0].final, "Water boss leaves a separate splash")
+	expect(fx.collapses.size() == 1 and fx.collapses[0].drencher and not fx.collapses[0].final, "Drencher leaves a breaking heart and splash")
 	for i in 8:
 		fx.collapse(drencher)
 	expect(fx.collapses.size() == 3, "Concurrent collapses are bounded")
