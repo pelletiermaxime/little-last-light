@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Changed
 
 - Defenses, energy and rankings start fresh in this release. You keep your achievements, and your 0.2.x save stays separate.
