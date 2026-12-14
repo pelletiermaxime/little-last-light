@@ -182,7 +182,7 @@ func check() -> void:
 	expect(scene.save_is_readable and scene.leaderboard_profile.pending.version == "0.3.0" and scene.leaderboard_profile.pending.durationMs == 1000 and scene.leaderboard_profile.pending.size() == 2, "Old pending offers remain publishable without invented run details")
 	# Buy two turrets for 60 + 85 energy. Savings and later earnings must not
 	# change the investment, and resetting the layout must preserve this record.
-	scene.banked_energy = 1000.0
+	scene.banked_energy = 2000.0
 	var builder = scene.get_node("BuildController")
 	builder.begin_placement()
 	expect(builder.try_place(Vector2(80, 80)), "Buy the first paid turret")
@@ -194,7 +194,7 @@ func check() -> void:
 	scene.lantern.take_damage(1000)
 	expect(scene.leaderboard_profile.pending.energyInvested == 145.0 and scene.leaderboard_profile.pending.energyEarned == 60.0, "Death records 60 + 85 investment independently of savings and earnings")
 	expect(not scene.leaderboard_profile.pending.has("totalEnergy"), "New offers no longer submit available energy")
-	expect(scene.banked_energy == 915.0, "Recording investment does not change the economy")
+	expect(scene.banked_energy == 1915.0, "Recording investment does not change the economy")
 	scene.continue_to_preparation()
 	builder.reset_layout()
 	expect(scene.leaderboard_profile.pending.energyInvested == 145.0, "Refunding a defense preserves the previous run investment")
@@ -212,11 +212,11 @@ func check() -> void:
 	scene.start_run()
 	scene.lantern.elapsed = 12.0
 	scene.end_run(true)
-	expect(scene.leaderboard_profile.pending.energyInvested == 540.0, "Investment includes damage 120 + 240, fire rate 100 and health 80 exactly once")
+	expect(scene.leaderboard_profile.pending.energyInvested == 1480.0, "Investment includes damage 360 + 720, fire rate 300 and health 100 exactly once")
 	expect(scene.leaderboard_profile.pending.turretLayout.upgrades == {"damage": 2, "fireRate": 1, "health": 1}, "Published configuration includes the actual upgrade levels")
 	scene.continue_to_preparation()
 	expect(scene.buy_upgrade("health"), "Purchase another upgrade after the recorded run")
-	expect(scene.leaderboard_profile.pending.energyInvested == 540.0 and scene.leaderboard_profile.pending.turretLayout.upgrades.health == 1, "Later upgrades do not rewrite recorded investment or configuration")
+	expect(scene.leaderboard_profile.pending.energyInvested == 1480.0 and scene.leaderboard_profile.pending.turretLayout.upgrades.health == 1, "Later upgrades do not rewrite recorded investment or configuration")
 	scene.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:

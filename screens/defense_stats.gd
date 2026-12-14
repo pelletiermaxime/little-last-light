@@ -93,9 +93,10 @@ func _draw() -> void:
 		_text(col[0], y, str(item.count), MENU.SILVER, 16, true)
 		var unit := " slow" if item.hits == 1 else " slows"
 		_text(col[1], y, str(item.hits) + (unit if slow else ""), color if slow else MENU.SILVER, 16, true)
-		_text(col[2], y, "—" if slow else str(roundi(item.damage)), MENU.PALE, 16, true)
+		var damage := String.num(item.damage, 1) if slow else str(roundi(item.damage))
+		_text(col[2], y, "—" if slow and item.damage == 0 else damage, MENU.PALE, 16, true)
 		var rate := "—"
-		if not slow and kind != "sentinel" and minutes > 0:
+		if (not slow or item.damage > 0) and kind != "sentinel" and minutes > 0:
 			rate = "%.1f" % (item.damage / (minutes * item.count))
 		_text(col[3], y, rate, MENU.SILVER, 16, true)
 		y += 28
@@ -117,6 +118,8 @@ func _draw() -> void:
 	var detail := "%d %s   ·   %d damage" % [current.hits, "hit" if current.hits == 1 else "hits", roundi(current.damage)]
 	if current.kind == "pulse":
 		detail = "1 slow applied" if current.hits == 1 else "%d slows applied" % current.hits
+		if current.damage > 0:
+			detail += "   ·   %s damage" % String.num(current.damage, 1)
 	_text(x, top + 76, detail)
 	_text(x, top + 101, "Temporary summon" if current.kind == "sentinel" else "Select a dot to inspect a tower", MENU.NOTE, 14)
 	previous.position = Vector2(x, top + 119)

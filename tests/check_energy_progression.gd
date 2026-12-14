@@ -56,20 +56,25 @@ func check() -> void:
 	await process_frame
 	scene = game()
 	expect(scene.energy_level == 1 and is_equal_approx(scene.banked_energy, 2315.0), "Income level and reward survive reopening")
-	scene.banked_energy = 5000.0
-	for cost in [200.0, 400.0, 800.0, 1600.0]:
-		expect(scene.upgrade_cost("energy") == cost and scene.buy_upgrade("energy"), "Remaining income upgrade levels use the doubling ladder")
-	expect(scene.energy_multiplier() == 2.25 and not scene.buy_upgrade("energy"), "Income upgrade caps at five levels and 2.25x passive earnings")
+	scene.banked_energy = 40000.0
+	for cost in [200, 350, 550, 800, 1100, 1450, 1850, 2300, 2800, 3350, 3950, 4600, 5300, 6050]:
+		expect(scene.upgrade_cost("energy") == cost and scene.buy_upgrade("energy"), "Remaining income prices follow the new curve")
+	expect(scene.energy_multiplier() == 3.0 and not scene.buy_upgrade("energy"), "Income upgrade caps at fifteen levels and 3x passive earnings")
+	expect(scene.defense_investment() == 34750, "Investment sums the fifteen actual prices")
+	scene.free()
+	await process_frame
+	scene = game()
+	expect(scene.energy_level == 15 and scene.save_is_readable, "Maximum income survives reopening")
 	scene.start_run()
 	scene._set_turrets_active(false)
 	expect(not scene.boss_reward_earned, "New runs can earn a new boss reward")
 	scene.lantern.brightness = 0
 	scene.lantern._process(10.0)
-	expect(is_equal_approx(scene.lantern.energy, 13.5), "Maximum energy upgrade multiplies low-brightness income")
+	expect(is_equal_approx(scene.lantern.energy, 18.0), "Maximum energy upgrade multiplies low-brightness income")
 	scene.encounters._spawn_boss()
 	scene.end_run(true)
-	expect(scene.last_run.boss_bonus == 0.0 and is_equal_approx(scene.last_run.energy, 13.5), "Ending a run with a living boss never grants its reward")
-	for level in range(6):
+	expect(scene.last_run.boss_bonus == 0.0 and is_equal_approx(scene.last_run.energy, 18.0), "Ending a run with a living boss never grants its reward")
+	for level in range(16):
 		scene.continue_to_preparation()
 		scene.energy_level = level
 		scene.start_run()
@@ -79,10 +84,10 @@ func check() -> void:
 		var next_boss = get_nodes_in_group("bosses")[0]
 		next_boss.take_damage(10000.0)
 		next_boss.take_damage(10000.0)
-		var expected := 300.0 + 75.0 * level
-		expect(scene.lantern.energy == expected and scene.boss_reward_amount == expected, "Boss reward scales once at energy level %d" % level)
+		var expected: float = [300, 375, 450, 525, 600, 675, 705, 735, 765, 795, 825, 840, 855, 870, 885, 900][level]
+		expect(is_equal_approx(scene.lantern.energy, expected) and is_equal_approx(scene.boss_reward_amount, expected), "Boss reward scales once at energy level %d" % level)
 		scene.end_run(true)
-		expect(scene.last_run.boss_bonus == expected, "Results retain the scaled reward at level %d" % level)
+		expect(is_equal_approx(scene.last_run.boss_bonus, expected), "Results retain the scaled reward at level %d" % level)
 	scene.free()
 	await process_frame
 	# Older profiles default to no income upgrade; invalid levels remain rejected.
@@ -92,7 +97,7 @@ func check() -> void:
 	file.close()
 	scene = game()
 	expect(scene.energy_level == 0 and scene.save_is_readable, "Legacy saves load with zero energy upgrades")
-	for invalid in [-1, 1.5, 6, "2"]:
+	for invalid in [-1, 1.5, 16, "2"]:
 		var bad := saved.duplicate(true)
 		bad.upgrades.energy = invalid
 		expect(not scene._valid_save(bad), "Invalid income levels are rejected")

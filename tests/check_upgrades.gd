@@ -31,13 +31,13 @@ func check() -> void:
 	var scene := game()
 	var build = scene.get_node("BuildController")
 	expect(not scene.buy_upgrade("damage") and scene.damage_level == 0, "Insufficient funds cannot buy an upgrade")
-	scene.banked_energy = 500.0
+	scene.banked_energy = 940.0
 	for key in [KEY_G, KEY_F, KEY_H]:
 		var event := InputEventKey.new()
 		event.physical_keycode = key
 		event.pressed = true
 		build._unhandled_input(event)
-	expect(scene.damage_level == 0 and scene.fire_rate_level == 0 and scene.health_level == 0 and scene.banked_energy == 500.0, "Removed keyboard shortcuts cannot purchase upgrades")
+	expect(scene.damage_level == 0 and scene.fire_rate_level == 0 and scene.health_level == 0 and scene.banked_energy == 940.0, "Removed keyboard shortcuts cannot purchase upgrades")
 	buy(build, Vector2(60, 80))
 	buy(build, Vector2(140, 80))
 	var turrets := get_nodes_in_group("turrets")
@@ -45,7 +45,7 @@ func check() -> void:
 	build.damage_button.pressed.emit()
 	build.rate_button.pressed.emit()
 	expect(scene.damage_level == 1 and scene.fire_rate_level == 1 and scene.banked_energy == 135.0, "Upgrade buttons charge displayed initial prices")
-	expect(scene.upgrade_cost("damage") == 240.0 and scene.upgrade_cost("fire_rate") == 200.0, "Upgrade prices increase by level")
+	expect(scene.upgrade_cost("damage") == 720.0 and scene.upgrade_cost("fire_rate") == 600.0, "Upgrade prices increase by level")
 	for turret in turrets:
 		expect(turret.damage == 2.5 and is_equal_approx(turret.fire_interval, 1.2), "Global upgrades affect every existing turret")
 	build.begin_move(turrets[1])
@@ -103,7 +103,7 @@ func check() -> void:
 	scene.get_node("PauseScreen").end_run()
 	scene.continue_to_preparation()
 	# Upper bounds are enforced in code as well as the buttons.
-	scene.banked_energy = 10000.0
+	scene.banked_energy = 20000.0
 	for kind in ["damage", "fire_rate"]:
 		for level in range(4):
 			expect(scene.buy_upgrade(kind), "Remaining upgrade levels can be purchased")

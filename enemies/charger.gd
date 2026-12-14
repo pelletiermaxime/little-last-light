@@ -33,7 +33,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(target) or delta <= 0.0 or is_queued_for_deletion():
 		return
+	if freeze_left > 0:
+		delta = _thaw(delta)
+		if delta <= 0:
+			return
 	var movement_time := _consume_slow(delta)
+	if health <= 0:
+		return
 	if state == State.APPROACH:
 		var distance := global_position.distance_to(target.global_position)
 		heading = global_position.direction_to(target.global_position)
@@ -122,7 +128,7 @@ func _draw() -> void:
 	_draw_status(self, 39.0)
 	if hit_flash:
 		color = Color(2.1, 2.0, 1.5)
-	elif frozen:
+	elif frozen or freeze_left > 0:
 		color = Color(0.55, 1.15, 1.9)
 	elif slow_remaining > 0.0:
 		color = Color(0.66, 1.45, 1.2)

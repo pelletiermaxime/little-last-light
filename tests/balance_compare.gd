@@ -5,11 +5,14 @@ const FEED = preload("res://tests/balance_feed.gd")
 const LANE = preload("res://tests/balance_lane.gd")
 const BOT = preload("res://tests/balance_bot.gd")
 const MENU = preload("res://ui/night_menu.gd")
-const PLANS := ["damage","income","numbers","frost"]
+const PULSE_PLANS := ["frost","hybrid2","hybrid3","hybrid4","single","sparse","light","capped","rushpulse"]
+const PLANS := ["damage","income","numbers"] + PULSE_PLANS + ["rush","offense","opening"]
+const EFFECTS := ["freeze","frostbite","brittle","switch3","switch4","switch5"]
+const EFFECT_LABELS := ["Deep Freeze","Frostbite","Brittle","Brittle at dmg 3","Brittle at dmg 4","Brittle at dmg 5"]
 const SPEEDS := [1,2,4,8,16]
 const QUICK_RECAP_MS := 650
-const KEYS := ["motion","plan","layout"]
-const OPTIONS := [BOT.MOTIONS, PLANS, BOT.LAYOUTS]
+const KEYS := ["motion","plan","layout","pulse"]
+const OPTIONS := [BOT.MOTIONS, PLANS, BOT.LAYOUTS, EFFECTS]
 var setup := PanelContainer.new()
 var play := Button.new()
 var back := Button.new()
@@ -59,8 +62,8 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	add_child(setup)
 	setup.add_theme_stylebox_override("panel", MENU.panel(30))
-	setup.size = Vector2(820, 470)
-	setup.position = Vector2(166, 89)
+	setup.size = Vector2(1000, 470)
+	setup.position = Vector2(76, 89)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 16)
 	setup.add_child(box)
@@ -71,15 +74,15 @@ func _ready() -> void:
 	var options := HBoxContainer.new()
 	options.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(options)
-	for i in 3:
-		_button(options, Button.new(), ["Compare players","Compare spending","Compare layouts"][i], _preset.bind(i))
+	for i in KEYS.size():
+		_button(options, Button.new(), ["Compare players","Compare spending","Compare layouts","Compare Pulse"][i], _preset.bind(i))
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 10)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(grid)
-	for name in ["Bot", "Player", "Spending", "Layout"]:
+	for name in ["Bot", "Player", "Spending", "Layout", "Pulse effect"]:
 		var label := Label.new()
 		label.text = name
 		MENU.section(label)
@@ -91,14 +94,16 @@ func _ready() -> void:
 		label.add_theme_color_override("font_color", LANE.COLORS[i])
 		grid.add_child(label)
 		var row := []
-		for j in 3:
+		for j in KEYS.size():
 			var choice := OptionButton.new()
 			MENU.option(choice)
 			choice.custom_minimum_size.x = 192
 			for item in OPTIONS[j]:
-				choice.add_item({"hold":"AFK","patrol":"Patroller"}.get(item, item.capitalize()))
+				var label_text: String = {"hold":"AFK","patrol":"Patroller"}.get(item, item.capitalize())
+				choice.add_item(EFFECT_LABELS[EFFECTS.find(item)] if KEYS[j] == "pulse" else label_text)
 			grid.add_child(choice)
 			row.append(choice)
+		row[1].item_selected.connect(func(index): row[3].disabled = PLANS[index] not in PULSE_PLANS)
 		choices.append(row)
 	var shared := HBoxContainer.new()
 	shared.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -175,12 +180,16 @@ func configure(base: Dictionary) -> void:
 
 
 func _preset(axis: int) -> void:
+	var presets := [["patrol","booster","greedy","experienced"], PLANS, ["fortress","spread","clusters","beginner"], EFFECTS]
 	for i in 4:
-		for j in 3:
-			var value = config[KEYS[j]]
+		for j in KEYS.size():
+			var value = config.get(KEYS[j], "freeze")
 			if axis == j:
-				value = [["patrol","booster","greedy","experienced"], PLANS, ["fortress","spread","clusters","beginner"]][axis][i]
+				value = presets[axis][i]
+			elif axis == 3 and j == 1 and value not in PULSE_PLANS:
+				value = "hybrid2"
 			choices[i][j].select(OPTIONS[j].find(value))
+		choices[i][3].disabled = PLANS[choices[i][1].selected] not in PULSE_PLANS
 
 
 func run(base: Dictionary, initial_speed: int, automatic: bool) -> void:
@@ -199,13 +208,15 @@ func run(base: Dictionary, initial_speed: int, automatic: bool) -> void:
 	_start_night()
 	for i in 4:
 		var lane := config.duplicate()
-		for j in 3:
+		for j in KEYS.size():
 			lane[KEYS[j]] = OPTIONS[j][choices[i][j].selected]
 		lane.watch = false
 		lane.clock = clock
 		lane.lane = i
 		lane.budget = budget.get_selected_id()
 		lanes[i].caption = "%d    %s  ·  %s  ·  %s" % [i+1, choices[i][0].text, lane.plan.capitalize(), lane.layout.capitalize()]
+		if not choices[i][3].disabled:
+			lanes[i].caption += "  ·  " + lane.pulse.capitalize()
 		var pid := OS.create_process(OS.get_executable_path(), [
 			"--headless","--disable-render-loop","--fixed-fps",str(int(config.fps)),
 			"--path",ProjectSettings.globalize_path("res://"),"--script","tests/simulate_balance.gd","--",JSON.stringify(lane)])

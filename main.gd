@@ -11,7 +11,9 @@ const PULSE_TURRET_SCENE: PackedScene = preload("res://turrets/pulse_turret.tscn
 const SNIPER_TURRET_SCENE: PackedScene = preload("res://turrets/sniper_turret.tscn")
 const EMBER_TURRET_SCENE: PackedScene = preload("res://turrets/ember_turret.tscn")
 const MAX_UPGRADE_LEVEL: int = 5
-const UPGRADE_BASE_COSTS: Dictionary = {"damage": 120.0, "fire_rate": 100.0, "health": 80.0, "slow_rate": 120.0, "slow_strength": 160.0, "slow_duration": 100.0, "energy": 100.0, "proximity": 150.0}
+const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
+	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80}
+const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
 
 # A zero FPS limit means unlimited.
 @export_range(0, 360, 1, "or_greater") var fps_limit: int = 100:
@@ -38,6 +40,8 @@ var fire_rate_level: int = 0
 var health_level: int = 0
 var energy_level: int = 0
 var proximity_level: int = 0
+var splash_level := 0
+var pulse_effect := "freeze"
 var boss_reward_earned: bool = false
 var boss_reward_amount: float = 0.0
 var boss_reward_notice_until: float = 0.0
@@ -158,6 +162,7 @@ func configure_lantern() -> void:
 
 func configure_turret(turret: Node2D) -> void:
 	if turret.turret_type == "pulse":
+		turret.effect = pulse_effect if pulse_unlocked() else ""
 		turret.fire_interval = slow_interval()
 		turret.slow_factor = 1.0 - slow_strength()
 		turret.slow_duration = slow_duration()
@@ -169,6 +174,7 @@ func configure_turret(turret: Node2D) -> void:
 		turret.damage *= turret.STAT_MULTIPLIER
 		turret.fire_interval *= turret.STAT_MULTIPLIER
 	elif turret.turret_type == "ember":
+		turret.splash_radius = splash_radius()
 		turret.fire_interval *= 2.0
 	turret.visual_level = maxi(damage_level, fire_rate_level)
 
@@ -193,31 +199,68 @@ func slow_duration() -> float:
 	return 1.3 + 0.15 * slow_levels.slow_duration
 
 
+func splash_radius() -> float:
+	return 65.0 + 7.0 * splash_level
+
+
+func pulse_unlocked() -> bool:
+	return not slow_levels.values().has(0)
+
+
+func select_pulse(effect: String) -> bool:
+	if phase != Phase.PREPARATION or $BuildController.placing or not PULSE_EFFECTS.has(effect) or not pulse_unlocked():
+		return false
+	pulse_effect = effect
+	for turret in get_tree().get_nodes_in_group("turrets"):
+		if turret.turret_type == "pulse":
+			configure_turret(turret)
+	save_progress()
+	$BuildController._update_interface()
+	return true
+
+
 func upgrade_levels() -> Dictionary:
 	var levels := {"damage": damage_level, "fire_rate": fire_rate_level, "health": health_level, "energy": energy_level, "proximity": proximity_level}
 	levels.merge(slow_levels)
+	levels.splash = splash_level
 	return levels
 
 
+func energy_bonus(level: int) -> int:
+	# Keep the first five levels, then taper the marginal return.
+	return 25 * mini(level, 5) + 10 * clampi(level - 5, 0, 5) + 5 * maxi(level - 10, 0)
+
+
 func energy_multiplier() -> float:
-	return (1.0 + 0.25 * energy_level) * forests.rate()
+	return (1.0 + energy_bonus(energy_level) / 100.0) * forests.rate()
 
 
 func proximity_multiplier() -> float:
 	return 1.5 + 0.1 * proximity_level
 
 
+func upgrade_cap(kind: String) -> int:
+	return 15 if kind == "energy" else MAX_UPGRADE_LEVEL
+
+
+func _price(kind: String, level: int) -> float:
+	if kind == "energy":
+		return UPGRADE_BASE_COSTS.energy + 100 * level + 25 * level * (level - 1)
+	return UPGRADE_BASE_COSTS[kind] * (1 << level)
+
+
 func upgrade_cost(kind: String) -> float:
 	if not UPGRADE_BASE_COSTS.has(kind):
 		return INF
-	return UPGRADE_BASE_COSTS[kind] * pow(2.0, upgrade_levels()[kind]) * (0.5 if assists.cheap_upgrades else 1.0)
+	return _price(kind, upgrade_levels()[kind]) * (0.5 if assists.cheap_upgrades else 1.0)
 
 
 func defense_investment() -> float:
 	var invested: float = $BuildController.layout_refund()
-	# Upgrade prices double; their cumulative cost is next price minus base price.
-	for kind in UPGRADE_BASE_COSTS:
-		invested += UPGRADE_BASE_COSTS[kind] * (pow(2.0, upgrade_levels()[kind]) - 1.0)
+	var levels := upgrade_levels()
+	for kind in levels:
+		for level in levels[kind]:
+			invested += _price(kind, level)
 	return invested
 
 
@@ -228,7 +271,7 @@ func buy_upgrade(kind: String) -> bool:
 		return false
 	var level: int = upgrade_levels()[kind]
 	var cost := upgrade_cost(kind)
-	if level >= MAX_UPGRADE_LEVEL or banked_energy < cost:
+	if level >= upgrade_cap(kind) or banked_energy < cost:
 		return false
 	banked_energy -= cost
 	if kind == "damage":
@@ -242,6 +285,8 @@ func buy_upgrade(kind: String) -> bool:
 		energy_level += 1
 	elif kind == "proximity":
 		proximity_level += 1
+	elif kind == "splash":
+		splash_level += 1
 	else:
 		slow_levels[kind] += 1
 	for turret in get_tree().get_nodes_in_group("turrets"):

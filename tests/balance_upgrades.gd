@@ -5,7 +5,7 @@ signal closed
 const MENU = preload("res://ui/night_menu.gd")
 const UPGRADES := {
 	"damage":"Damage", "fire_rate":"Fire rate", "health":"Lantern health",
-	"energy":"Energy gain", "proximity":"Proximity boost",
+	"energy":"Energy gain", "proximity":"Proximity boost", "splash":"Ember splash",
 	"slow_rate":"Slow activation", "slow_strength":"Slow strength", "slow_duration":"Slow duration",
 }
 const TOWERS := {"damage":"Damage turret", "pulse":"Slow turret", "ember":"Ember Pot", "sniper":"Watchlight"}
@@ -92,7 +92,7 @@ func _paint() -> void:
 		var build: Dictionary = builds[i]
 		var x := 214 + 183 * i
 		_text(x + 90, 89, build.name, build.color, 17, true)
-		_text(x + 90, 111, build.plan, MENU.NOTE, 14, true)
+		_text(x + 90, 111, build.pulse if build.pulse else build.plan, MENU.NOTE, 14, true)
 	_text(24, 337, "Towers placed", MENU.GOLD, 17)
 	for group in ["levels", "towers"]:
 		var labels: Dictionary = UPGRADES if group == "levels" else TOWERS
@@ -108,10 +108,10 @@ func _paint() -> void:
 				var x := 214 + 183 * i
 				var value := str(amount) if amount else "—"
 				if amount > old:
-					card.draw_style_box(MENU.box(Color(NEW, 0.09)), Rect2(x + 20, y - 17, 140, 22))
+					card.draw_style_box(MENU.box(Color(NEW, 0.09)), Rect2(x + 20, y - 15, 140, 19))
 					value += "   (+%d)" % (amount - old)
 				_text(x + 90, y, value, NEW if amount > old else (MENU.PALE if amount else MENU.NOTE), 16, true)
-			y += 23 if group == "levels" else 24
+			y += 20 if group == "levels" else 24
 	for y in [119, 311, 450, 532]:
 		card.draw_line(Vector2(20, y), Vector2(width - 20, y), MENU.RULE)
 	_text(24, 481, "Energy spent", MENU.GOLD)

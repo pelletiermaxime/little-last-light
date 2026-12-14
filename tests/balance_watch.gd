@@ -21,6 +21,7 @@ var setup := Control.new()
 var toolbar := HBoxContainer.new()
 var status := Label.new()
 var hint: Label
+var pulse_choice: OptionButton
 var preview := Control.new()
 var speeds: Array[Button] = []
 var speed := 1
@@ -58,12 +59,16 @@ func _label(parent: Control, title: String, color: Color, px := 15) -> Label:
 func _choice(parent: Control, title: String, key: String, items: Array) -> void:
 	_label(parent, title, MENU.NOTE)
 	var choice := OptionButton.new()
+	if key == "pulse":
+		pulse_choice = choice
 	MENU.option(choice)
 	choice.custom_minimum_size.x = 195
 	for item in items:
 		var name := str(item).capitalize()
 		if key == "motion":
 			name = {"hold":"AFK", "patrol":"Patroller"}.get(item, name)
+		elif key == "pulse":
+			name = COMPARE.EFFECT_LABELS[items.find(item)]
 		choice.add_item(name)
 	choice.select(items.find(config[key]))
 	choice.item_selected.connect(func(index):
@@ -96,7 +101,10 @@ func _ready() -> void:
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(grid)
 	_choice(grid, "Player", "motion", BOT.MOTIONS)
-	_choice(grid, "Spending", "plan", ["damage", "income", "numbers", "frost"])
+	_choice(grid, "Spending", "plan", COMPARE.PLANS)
+	if not config.has("pulse"):
+		config.pulse = "freeze"
+	_choice(grid, "Pulse effect", "pulse", COMPARE.EFFECTS)
 	_choice(grid, "Layout", "layout", BOT.LAYOUTS)
 	var budgets := [0, 600, 1200, 5000, 15000, 35000]
 	if not budgets.has(config.budget):
@@ -173,7 +181,20 @@ func _draw_layout() -> void:
 
 
 func _refresh() -> void:
-	hint.text = HINTS[config.motion]
+	const PLANS := {
+		"single":"Damage build with one central Pulse and one level of each slow.",
+		"sparse":"Swap one basic turret in eight for Pulse. Buy one level of each slow.",
+		"light":"Hybrid 2 with one level of each slow until damage reaches level 4.",
+		"capped":"Hybrid 2 with two Pulse towers and one level of each slow.",
+		"rush":"Three towers, four income levels, then prioritize damage.",
+		"rushpulse":"Three towers, four income levels, then one Pulse per eight towers and one level of each slow.",
+		"offense":"Damage build without health or proximity upgrades.",
+		"opening":"Three towers, two income levels, damage 2, then keep buying offense."
+	}
+	hint.text = PLANS.get(config.plan, HINTS[config.motion])
+	pulse_choice.disabled = config.plan not in COMPARE.PULSE_PLANS
+	if config.plan.begins_with("hybrid"):
+		hint.text = "Three towers, two income levels, damage to level %s, then Pulse and all three slows." % config.plan.right(1)
 	preview.queue_redraw()
 
 

@@ -23,6 +23,10 @@ const MINT_REGION := Rect2(224, 0, 128, 128)
 
 var slow_remaining: float = 0.0
 var slow_factor: float = 1.0
+var brittle := false
+var freeze_left := 0.0
+var frostbite_left := 0.0
+var frostbite_credit := {}
 
 var health: float
 
@@ -52,6 +56,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if delta <= 0.0 or is_queued_for_deletion():
 		return
+	if freeze_left > 0:
+		delta = _thaw(delta)
+		if delta <= 0:
+			return
 	# Split expiry frames so contact damage uses actual time at each speed.
 	var slowed_step := minf(delta, slow_remaining)
 	if slowed_step > 0.0:
@@ -74,13 +82,52 @@ func apply_slow(factor: float, duration: float) -> void:
 		_refresh_status()
 
 
+func apply_pulse(source: Node2D, fifth: bool) -> void:
+	apply_slow(source.slow_factor, source.slow_duration)
+	if slow_remaining <= 0:
+		return
+	match source.effect:
+		"freeze":
+			if fifth and not is_in_group("bosses"):
+				freeze_left = 1.0
+				_refresh_status()
+		"brittle":
+			brittle = true
+		"frostbite":
+			# Overlap refreshes one effect without adding damage or postponing its tick.
+			if frostbite_left <= 0:
+				frostbite_left = 0.5
+			frostbite_credit = source.performance
+
+
+func _thaw(delta: float) -> float:
+	# Stillness suspends processing independently. Pulse also stops a charge mid-flight.
+	var step := minf(freeze_left, delta)
+	freeze_left -= step
+	_consume_slow(step)
+	if freeze_left <= 0:
+		_refresh_status()
+	return delta - step
+
+
 func _consume_slow(delta: float) -> float:
 	# Return movement time for subclasses; attack clocks continue at normal speed.
 	var slowed_step := minf(delta, slow_remaining)
 	var movement_time := slowed_step * slow_factor + delta - slowed_step
+	if frostbite_left > 0:
+		frostbite_left -= slowed_step
+		while frostbite_left <= 0.000001 and health > 0:
+			frostbite_left += 0.5
+			var before := health
+			take_damage(0.5)
+			if not frostbite_credit.is_empty():
+				frostbite_credit.damage += before - health
 	slow_remaining = maxf(0.0, slow_remaining - delta)
 	if slow_remaining <= 0.0 and slow_factor != 1.0:
 		slow_factor = 1.0
+		brittle = false
+		frostbite_left = 0.0
+		frostbite_credit = {}
 		_refresh_status()
 	return movement_time * assist_movement_factor
 
@@ -139,7 +186,7 @@ func _refresh_status() -> void:
 func _draw_status(canvas: Node2D, size: float) -> void:
 	if frozen or slow_remaining > 0.0:
 		var rect := Rect2(Vector2.ONE * (-size * 0.5), Vector2.ONE * size)
-		canvas.draw_texture_rect_region(PURSUER_ATLAS, rect, ICE_REGION if frozen else MINT_REGION, Color(1, 1, 1, 0.76))
+		canvas.draw_texture_rect_region(PURSUER_ATLAS, rect, ICE_REGION if frozen or freeze_left > 0 else MINT_REGION, Color(1, 1, 1, 0.76))
 
 
 func _draw_cached_body() -> void:
@@ -158,7 +205,7 @@ func _mantle() -> int:
 
 func _draw_body() -> void:
 	var tint := Color.WHITE
-	if frozen:
+	if frozen or freeze_left > 0:
 		tint = Color(0.52, 1.18, 1.20)
 	elif slow_remaining > 0.0:
 		tint = Color(0.54, 1.67, 0.92)

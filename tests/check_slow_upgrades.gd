@@ -29,13 +29,13 @@ func check() -> void:
 	var build = scene.get_node("BuildController")
 	prep.open_view(prep.View.UPGRADES)
 	assert(build.damage_button.visible and build.health_button.visible and prep.slow_buttons.slow_rate.visible)
-	assert(prep.upgrade_groups.get_child_count() == 3 and prep.upgrade_progress.size() == 8)
+	assert(prep.upgrade_groups.get_child_count() == 3 and prep.upgrade_progress.size() == 9)
 	assert(not scene.buy_upgrade("slow_rate"), "Cannot buy without funds")
 	scene.banked_energy = 20000.0
 	build._update_interface()
 	prep.slow_buttons.slow_rate.grab_focus()
 	joy(JOY_BUTTON_A)
-	assert(scene.slow_levels.slow_rate == 1 and scene.banked_energy == 19880.0, "Controller buys exactly one level")
+	assert(scene.slow_levels.slow_rate == 1 and scene.banked_energy == 19940.0, "Controller buys exactly one level")
 	assert(prep.upgrade_summaries["Slow turrets"].text.contains("2.9s"))
 	assert(prep.upgrade_progress.slow_rate.get_child(5).text.strip_edges() == "1/5")
 	joy(JOY_BUTTON_B)
@@ -47,7 +47,7 @@ func check() -> void:
 	assert(scene.buy_upgrade("slow_strength") and scene.buy_upgrade("slow_duration"))
 	assert(is_equal_approx(pulse.slow_factor, 0.5) and is_equal_approx(pulse.slow_duration, 1.45), "Existing turrets update immediately")
 	assert(get_nodes_in_group("turrets")[0].damage == 1 and get_nodes_in_group("turrets")[0].fire_interval == 1.5, "Slow upgrades do not change damage turrets")
-	assert(scene.defense_investment() == 440.0, "Investment includes 380 upgrades and 60 turret cost")
+	assert(scene.defense_investment() == 260.0, "Investment includes 200 upgrades and 60 turret cost")
 	for kind in scene.slow_levels:
 		assert(scene.upgrade_cost(kind) == scene.UPGRADE_BASE_COSTS[kind] * 2)
 		for i in range(4):

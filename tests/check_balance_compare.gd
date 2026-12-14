@@ -25,6 +25,11 @@ func _check() -> void:
 	await process_frame
 	await process_frame
 	var grid = watch.compare
+	grid._preset(3)
+	for i in 4:
+		assert(grid.PLANS[grid.choices[i][1].selected] == "hybrid2")
+		assert(grid.choices[i][3].selected == i and not grid.choices[i][3].disabled)
+	grid.configure(config)
 	await _capture("four-setup")
 	assert(grid.visible and grid.setup.visible)
 	grid.play.pressed.emit()

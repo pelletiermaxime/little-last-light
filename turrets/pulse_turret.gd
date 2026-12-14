@@ -7,6 +7,13 @@ const SLOW_DURATION: float = 1.3
 const FLASH_DURATION: float = 0.45
 var slow_factor: float = SLOW_FACTOR
 var slow_duration: float = SLOW_DURATION
+var effect := ""
+var pulses := 0
+
+
+func reset_attack() -> void:
+	pulses = 0
+	super.reset_attack()
 
 
 func _init() -> void:
@@ -27,13 +34,14 @@ func _attack(delta: float) -> void:
 			if enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 				continue
 			if global_position.distance_squared_to(enemy.global_position) <= attack_range * attack_range:
-				enemy.apply_slow(slow_factor, slow_duration)
+				enemy.apply_pulse(self, (pulses + 1) % 5 == 0)
 				record_hit(0.0)
 				if effects and visual.motion:
 					effects.ripple(global_position, enemy, attack_range, FLASH_DURATION)
 				hit = true
 		cooldown = fire_interval if hit else IDLE_SEARCH_INTERVAL
 		if hit:
+			pulses += 1
 			shot_time = FLASH_DURATION
 			get_node("/root/GameAudio").play(&"pulse", global_position)
 	if was_pulsing or shot_time > 0.0:
@@ -50,4 +58,12 @@ func _draw() -> void:
 			for i in 6:
 				var angle := TAU * i / 6 + progress * 0.7
 				draw_arc(Vector2.ZERO, radius - 11, angle, angle + 0.74, 12, Color("#64ffd1", fade * 0.7), 1.5, true)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color("#a2ffdd", fade), 2.5, true)
+		var tint := Color("#a2ffdd")
+		if effect == "freeze" and pulses % 5 == 0:
+			tint = Color("#b2deff")
+			draw_arc(Vector2.ZERO, radius - 4, 0.0, TAU, 64, Color(tint, fade * 0.45), 6, true)
+		elif effect == "brittle":
+			tint = Color("#ffdc8e")
+		elif effect == "frostbite":
+			tint = Color("#d5b2ff")
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 64, Color(tint, fade), 2.5, true)

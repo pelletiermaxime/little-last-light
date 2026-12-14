@@ -56,9 +56,9 @@ func check() -> void:
 	stick(JOY_AXIS_LEFT_Y, 0.8)
 	assert(root.gui_get_focus_owner() == prep.slow_buttons.slow_strength)
 	stick(JOY_AXIS_LEFT_Y, 0)
-	# Reproduce the reported layout: only health and slow duration are affordable.
-	scene.damage_level = 4
-	scene.fire_rate_level = 4
+	# Mix capped, unaffordable and available upgrades in the same grid.
+	scene.damage_level = 5
+	scene.fire_rate_level = 5
 	scene.health_level = 2
 	scene.slow_levels = {"slow_rate": 2, "slow_strength": 2, "slow_duration": 1}
 	scene.banked_energy = 180
@@ -70,7 +70,7 @@ func check() -> void:
 	assert(root.gui_get_focus_owner() == build.damage_button, "Maxed upgrades remain reachable")
 	var funds: float = scene.banked_energy
 	joy(JOY_BUTTON_A)
-	assert(scene.damage_level == 4 and scene.banked_energy == funds, "Confirming a maxed upgrade cannot spend")
+	assert(scene.damage_level == 5 and scene.banked_energy == funds, "Confirming a maxed upgrade cannot spend")
 	joy(JOY_BUTTON_DPAD_DOWN)
 	assert(root.gui_get_focus_owner() == build.rate_button)
 	joy(JOY_BUTTON_DPAD_RIGHT)
@@ -102,10 +102,18 @@ func check() -> void:
 	assert(root.gui_get_focus_owner() == expected)
 	await settle()
 	assert(root.get_visible_rect().encloses(expected.get_global_rect()))
+	joy(JOY_BUTTON_DPAD_DOWN)
+	assert(root.gui_get_focus_owner() == prep.effects.freeze)
+	joy(JOY_BUTTON_DPAD_RIGHT)
+	joy(JOY_BUTTON_A)
+	assert(prep.effects.brittle.button_pressed and scene.pulse_effect == "brittle" and scene.banked_energy == funds)
+	for button in prep.effects.values():
+		assert(root.get_visible_rect().encloses(button.get_global_rect()))
 	prep.go_back()
 	build.start_button.grab_focus()
 	joy(JOY_BUTTON_DPAD_RIGHT)
 	assert(root.gui_get_focus_owner() == prep.place_button, "Other vertical menus retain their existing navigation")
 	scene.free()
+	DirAccess.remove_absolute("/tmp/lll-navigation-unused-%d.json" % OS.get_process_id())
 	print("PASS: spatial D-pad/stick, horizontal repeats, vertical groups, compact page fit, other menu navigation")
 	quit()

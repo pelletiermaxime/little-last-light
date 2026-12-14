@@ -1,7 +1,7 @@
 extends "res://turrets/turret.gd"
 
 const FLIGHT_TIME := 0.45
-const SPLASH_RADIUS := 65.0
+var splash_radius := 65.0
 const FLASH_TIME := 0.25
 const AMBER := Color("#ffc16b")
 var pending_time: float = 0.0
@@ -49,14 +49,12 @@ func _attack(delta: float) -> void:
 func _release_attack() -> void:
 	get_node("/root/GameAudio").play(&"burst", shot_endpoint)
 	if effects:
-		effects.explode(shot_endpoint, SPLASH_RADIUS)
+		effects.explode(shot_endpoint, splash_radius)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 			continue
-		if enemy.global_position.distance_squared_to(shot_endpoint) <= SPLASH_RADIUS * SPLASH_RADIUS:
-			var before: float = enemy.health
-			enemy.take_damage(launched_damage)
-			record_hit(before - enemy.health)
+		if enemy.global_position.distance_squared_to(shot_endpoint) <= splash_radius * splash_radius:
+			_hit(enemy, launched_damage)
 	shot_time = FLASH_TIME
 
 
@@ -69,11 +67,11 @@ func _draw() -> void:
 		# Broken perimeter is the damage footprint, not acquisition range.
 		for segment in range(12):
 			var angle := TAU * segment / 12.0
-			draw_arc(landing, SPLASH_RADIUS, angle, angle + TAU / 18.0, 6, Color(1.0, 0.75, 0.4, 0.55), 1.5, true)
+			draw_arc(landing, splash_radius, angle, angle + TAU / 18.0, 6, Color(1.0, 0.75, 0.4, 0.55), 1.5, true)
 		var coal := landing * progress + Vector2.UP * sin(progress * PI) * 40.0
 		draw_circle(coal, 9.0, Color(1.0, 0.6, 0.15, 0.12))
 		draw_circle(coal, 4.0, AMBER)
 		draw_circle(coal, 1.5, Color("#fff3d4"))
 	if flash > 0.0 and not get_node("/root/DisplaySettings").reduce_effects:
-		draw_circle(landing, SPLASH_RADIUS, Color(1.0, 0.7, 0.3, flash * 0.15))
-		draw_arc(landing, SPLASH_RADIUS, 0.0, TAU, 48, Color(1.0, 0.85, 0.6, flash), 2.0, true)
+		draw_circle(landing, splash_radius, Color(1.0, 0.7, 0.3, flash * 0.15))
+		draw_arc(landing, splash_radius, 0.0, TAU, 48, Color(1.0, 0.85, 0.6, flash), 2.0, true)

@@ -46,7 +46,7 @@ func check() -> void:
 	assert(scene.best_time == 0 and scene.leaderboard_profile.pending.is_empty())
 	assert(scene.leaderboard_profile.token == token and scene.achievements.data.unlocked.has("first_tower"))
 	assert(get_nodes_in_group("turrets").size() == 1 and scene.save_is_readable)
-	scene.banked_energy = 360
+	scene.banked_energy = 600
 	assert(scene.buy_upgrade("damage"))
 	builder = scene.get_node("BuildController")
 	builder.begin_placement("pulse")

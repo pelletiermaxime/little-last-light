@@ -38,10 +38,64 @@ test('each formation can fill every tower slot using real placement rules', asyn
   const out = await mkdtemp(join(tmpdir(),'lll-layout-test-'));
   t.after(()=>rm(out,{recursive:true,force:true}));
   await run(process.execPath,[runner,'--out',out,'--plan','frost','--layout','all','--motion','experienced',
-    '--nights','1','--budget','100000','--limit','2']);
+    '--nights','1','--budget','100000','--limit','2','--pulse','all']);
   const {campaigns} = JSON.parse(await readFile(join(out,'runs.json'),'utf8'));
-  assert.deepEqual(campaigns.map(c=>c.config.layout),['rings','fortress','spread','clusters','beginner']);
+  const layouts = ['rings','fortress','spread','clusters','beginner'];
+  assert.deepEqual(campaigns.map(c=>c.config.layout),[...layouts,...layouts,...layouts]);
+  assert.deepEqual([...new Set(campaigns.map(c=>c.runs[0].pulse))],['Deep Freeze','Brittle','Frostbite']);
   for (const c of campaigns) {
+    assert.equal(c.runs[0].levels.energy,15);
+    assert.equal(c.runs[0].levels.splash,5);
     assert.equal(Object.values(c.runs[0].towers).reduce((n,row)=>n+row.count,0),36);
   }
+});
+
+test('hybrids save for damage before Pulse and switch only at the chosen level', async t=>{
+  const out = await mkdtemp(join(tmpdir(),'lll-hybrid-test-'));
+  t.after(()=>rm(out,{recursive:true,force:true}));
+  const flags = [runner,'--out',out,'--motion','hold','--nights','1','--limit','2','--pulse','switch3'];
+  await run(process.execPath,[...flags,'--plan','hybrid2,hybrid3,hybrid4','--budget','1970']);
+  const read = async()=>JSON.parse(await readFile(join(out,'runs.json'),'utf8')).campaigns.map(c=>c.runs[0]);
+  const [two,three,four] = await read();
+  const opening = ['damage tower','ember tower','sniper tower','energy','energy','damage','damage'];
+  const pulse = ['pulse tower','slow_rate','slow_strength','slow_duration'];
+  assert.deepEqual(two.purchases,[...opening,...pulse]);
+  assert.equal(two.balance,0);
+  assert.equal(two.pulse,'Frostbite');
+  for (const waiting of [three,four]) {
+    assert.deepEqual(waiting.purchases,opening);
+    assert.equal(waiting.balance,335);
+    assert.equal(waiting.pulse,'');
+  }
+  await run(process.execPath,[...flags,'--plan','hybrid3','--budget','3410','--checkpoint']);
+  const [ready] = await read();
+  assert.deepEqual(ready.purchases,[...opening,'damage',...pulse]);
+  assert.equal(ready.pulse,'Brittle');
+  const partial = JSON.parse(await readFile(join(out,'hybrid3-switch3-hold-rings-2500.json'),'utf8'));
+  assert.deepEqual(partial.campaigns[0].runs,[ready]);
+});
+
+test('specialist limits and damage controls use the intended purchases', async t=>{
+  const out = await mkdtemp(join(tmpdir(),'lll-strategies-'));
+  t.after(()=>rm(out,{recursive:true,force:true}));
+  const plans = 'single,sparse,light,capped,rush,offense,opening,rushpulse';
+  const simulate = async (budget,plan=plans)=>{
+    await run(process.execPath,[runner,'--out',out,'--motion','hold','--plan',plan,'--pulse','switch3',
+      '--budget',String(budget),'--nights','1','--limit','2']);
+    return JSON.parse(await readFile(join(out,'runs.json'),'utf8')).campaigns.map(c=>c.runs[0]);
+  };
+  const [single,sparse,light,capped,rush,offense,opening,rushpulse] = await simulate(100000);
+  assert.deepEqual(rushpulse.purchases.slice(0,7),rush.purchases.slice(0,7));
+  for (const [r,count] of [[single,1],[sparse,4],[light,8],[capped,2],[rushpulse,4]]) {
+    assert.equal(r.towers.pulse.count,count);
+    assert.equal(r.pulse,'Brittle');
+    for (const key of ['slow_rate','slow_duration','slow_strength']) assert.equal(r.levels[key],r===light?5:1);
+  }
+  for (const r of [rush,offense,opening]) assert.equal(r.towers.pulse,undefined);
+  assert.deepEqual(rush.purchases.slice(3,7),Array(4).fill('energy'));
+  assert.deepEqual(opening.purchases.slice(3,7),['energy','energy','damage','damage']);
+  assert.equal(offense.levels.health+offense.levels.proximity,0);
+  const [mid] = await simulate(10000,'light');
+  assert.ok(mid.levels.damage<4);
+  assert.equal(mid.levels.slow_duration+mid.levels.slow_strength+mid.levels.slow_rate,3);
 });

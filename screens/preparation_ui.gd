@@ -38,6 +38,10 @@ var upgrade_summaries: Dictionary = {}
 var upgrade_panel: MarginContainer
 var upgrade_groups: GridContainer
 var energy_button: Button
+var splash_button := Button.new()
+var pulse_options := VBoxContainer.new()
+var pulse_heading := Label.new()
+var effects := {}
 var proximity_button: Button
 var placement_stats: Dictionary = {}
 var touch_scroll: ScrollContainer
@@ -235,8 +239,10 @@ func go_back() -> void:
 func _create_upgrade_groups() -> void:
 	upgrade_panel = $Card/Padding/Content/UpgradePanel
 	upgrade_groups = upgrade_panel.get_node("Groups")
+	actions.add_child(splash_button)
+	splash_button.pressed.connect(main.buy_upgrade.bind("splash"))
 	var groups := {
-		"Damage turrets": {"damage": build.damage_button, "fire_rate": build.rate_button},
+		"Damage turrets": {"damage": build.damage_button, "fire_rate": build.rate_button, "splash": splash_button},
 		"Slow turrets": slow_buttons,
 		"Lantern": {"health": build.health_button, "energy": energy_button, "proximity": proximity_button},
 	}
@@ -267,11 +273,11 @@ func _create_upgrade_groups() -> void:
 			button.add_theme_font_size_override("font_size", 15)
 			var progress := HBoxContainer.new()
 			progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			progress.add_theme_constant_override("separation", 6)
+			progress.add_theme_constant_override("separation", 3 if kind == "energy" else 6)
 			item.add_child(progress)
-			for level in range(main.MAX_UPGRADE_LEVEL):
+			for level in main.upgrade_cap(kind):
 				var segment := ColorRect.new()
-				segment.custom_minimum_size = Vector2(18, 4)
+				segment.custom_minimum_size = Vector2(7 if kind == "energy" else 18, 4)
 				segment.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				progress.add_child(segment)
@@ -281,7 +287,10 @@ func _create_upgrade_groups() -> void:
 			upgrade_progress[kind] = progress
 	# Explicit neighbors keep compact, differently wrapped labels from making
 	# native arrow navigation jump diagonally into the next column.
-	var columns := [[build.damage_button, build.rate_button], [slow_buttons.slow_rate, slow_buttons.slow_strength, slow_buttons.slow_duration], [build.health_button, energy_button, proximity_button]]
+	_create_pulse_options()
+	var columns := [[build.damage_button, build.rate_button, splash_button, effects.freeze],
+		[slow_buttons.slow_rate, slow_buttons.slow_strength, slow_buttons.slow_duration, effects.brittle],
+		[build.health_button, energy_button, proximity_button, effects.frostbite]]
 	for column in range(columns.size()):
 		for row in range(columns[column].size()):
 			var button: Button = columns[column][row]
@@ -291,6 +300,49 @@ func _create_upgrade_groups() -> void:
 			var right: Array = columns[mini(columns.size() - 1, column + 1)]
 			button.focus_neighbor_left = button.get_path_to(left[mini(row, left.size() - 1)])
 			button.focus_neighbor_right = button.get_path_to(right[mini(row, right.size() - 1)])
+
+
+func _create_pulse_options() -> void:
+	content.add_child(pulse_options)
+	content.move_child(pulse_options, footer.get_index())
+	pulse_options.add_child(pulse_heading)
+	MENU.section(pulse_heading)
+	pulse_heading.add_theme_font_size_override("font_size", 15)
+	var row := GridContainer.new()
+	row.columns = 3
+	row.add_theme_constant_override("h_separation", 14)
+	pulse_options.add_child(row)
+	var hints := {"freeze":"Every fifth pulse freezes non-bosses for 1s",
+		"brittle":"+35% turret damage vs. slowed targets",
+		"frostbite":"Slowed targets take 0.5 damage every 0.5s"}
+	for id in main.PULSE_EFFECTS:
+		var button := Button.new()
+		effects[id] = button
+		row.add_child(button)
+		button.set_meta("upgrade_kind", id)
+		button.custom_minimum_size.y = 62
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.toggle_mode = true
+		MENU.option(button, 9)
+		button.add_theme_font_size_override("font_size", 14)
+		button.add_theme_stylebox_override("pressed", MENU.box(Color("#173d4d"), MENU.ICE))
+		button.add_theme_stylebox_override("hover_pressed", button.get_theme_stylebox("pressed"))
+		button.add_theme_color_override("font_pressed_color", MENU.ICE)
+		button.text = main.PULSE_EFFECTS[id] + "\n" + hints[id]
+		button.pressed.connect(main.select_pulse.bind(id))
+
+
+func _refresh_specialists() -> void:
+	var radius: int = main.splash_radius()
+	var capped: bool = main.splash_level >= main.upgrade_cap("splash")
+	splash_button.disabled = build.placing or capped or main.banked_energy < main.upgrade_cost("splash")
+	splash_button.text = "Ember radius · %d · MAX" % radius if capped else "Ember radius · %d to %d\n%d energy" % [radius, radius + 7, main.upgrade_cost("splash")]
+	var unlocked: bool = main.pulse_unlocked()
+	pulse_heading.text = "Pulse effect   ·   %s equipped   ·   Switch freely" % main.PULSE_EFFECTS[main.pulse_effect] if unlocked else "Pulse effects   ·   Buy one level of each slow upgrade to unlock"
+	for id in effects:
+		effects[id].disabled = not unlocked
+		effects[id].set_pressed_no_signal(unlocked and main.pulse_effect == id)
 
 
 func _toggle_controls() -> void:
@@ -378,12 +430,17 @@ func refresh() -> void:
 	build.reset_button.visible = placement and not build.placing
 	build.reset_button.text = "Refund layout · +%d" % int(build.layout_refund())
 	upgrade_panel.visible = upgrades
+	pulse_options.visible = upgrades
+	if upgrades:
+		_refresh_specialists()
 	build.damage_button.visible = upgrades
 	build.rate_button.visible = upgrades
 	build.health_button.visible = upgrades
 	energy_button.visible = upgrades
-	energy_button.disabled = build.placing or main.energy_level >= main.MAX_UPGRADE_LEVEL or main.banked_energy < main.upgrade_cost("energy")
-	energy_button.text = "Energy gain · +125% · MAX" if main.energy_level >= main.MAX_UPGRADE_LEVEL else "Energy gain · +%d%% to +%d%%\n%d energy" % [main.energy_level * 25, (main.energy_level + 1) * 25, int(main.upgrade_cost("energy"))]
+	var bonus: int = main.energy_bonus(main.energy_level)
+	var max_income: bool = main.energy_level >= main.upgrade_cap("energy")
+	energy_button.disabled = build.placing or max_income or main.banked_energy < main.upgrade_cost("energy")
+	energy_button.text = "Energy gain · +%d%% · MAX" % bonus if max_income else "Energy gain · +%d%% to +%d%%\n%d energy" % [bonus, main.energy_bonus(main.energy_level + 1), int(main.upgrade_cost("energy"))]
 	proximity_button.visible = upgrades
 	proximity_button.disabled = build.placing or main.proximity_level >= main.MAX_UPGRADE_LEVEL or main.banked_energy < main.upgrade_cost("proximity")
 	proximity_button.text = "Proximity · ×2.0 damage & rate · MAX" if main.proximity_level >= main.MAX_UPGRADE_LEVEL else "Proximity · ×%.1f to ×%.1f damage & rate\n%d energy" % [main.proximity_multiplier(), main.proximity_multiplier() + 0.1, int(main.upgrade_cost("proximity"))]
@@ -391,12 +448,13 @@ func refresh() -> void:
 	var levels: Dictionary = main.upgrade_levels()
 	for kind in upgrade_progress:
 		var progress: HBoxContainer = upgrade_progress[kind]
-		for level in range(main.MAX_UPGRADE_LEVEL):
+		var cap: int = main.upgrade_cap(kind)
+		for level in cap:
 			progress.get_child(level).color = Color("#ffd17b") if level < levels[kind] else Color("#354955")
-		progress.get_child(main.MAX_UPGRADE_LEVEL).text = " %d/%d" % [levels[kind], main.MAX_UPGRADE_LEVEL]
+		progress.get_child(cap).text = " %d/%d" % [levels[kind], cap]
 	upgrade_summaries["Damage turrets"].text = "Basic: %.1f damage · %.2f shots/s\nWatchlight: %.1f damage · %.2f shots/s\nEmber Pot: %.1f damage · %.2f shots/s" % [main.turret_damage(), main.turret_shots_per_second(), main.turret_damage() * 3.0, main.turret_shots_per_second() / 3.0, main.turret_damage(), main.turret_shots_per_second() / 2.0]
 	upgrade_summaries["Slow turrets"].text = "%.0f%% slow · lasts %.2fs\nActivates every %.1fs" % [main.slow_strength() * 100, main.slow_duration(), main.slow_interval()]
-	upgrade_summaries["Lantern"].text = "%.0f maximum HP\n+%d%% passive & boss energy" % [main.lantern_max_health(), main.energy_level * 25]
+	upgrade_summaries["Lantern"].text = "%.0f maximum HP\n+%d%% passive & boss energy" % [main.lantern_max_health(), bonus]
 	back_button.visible = not home and not (placement and build.placing)
 	hide_button.visible = placement
 	records_button.visible = home

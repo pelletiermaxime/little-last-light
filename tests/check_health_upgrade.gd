@@ -20,20 +20,20 @@ func check() -> void:
 	var scene := game()
 	assert(scene.lantern.health == 25 and scene.lantern.max_health == 25)
 	assert(not scene.buy_upgrade("health"))
-	scene.banked_energy = 2480
+	scene.banked_energy = 3100
 	var build = scene.get_node("BuildController")
 	build.begin_placement()
 	assert(not scene.buy_upgrade("health"))
 	build.cancel_placement()
 	build.health_button.pressed.emit()
-	assert(scene.health_level == 1 and scene.banked_energy == 2400)
+	assert(scene.health_level == 1 and scene.banked_energy == 3000)
 	assert(scene.lantern.health == 40 and scene.lantern.max_health == 40)
 	scene.free()
 	await process_frame
 	scene = game()
 	build = scene.get_node("BuildController")
 	assert(scene.health_level == 1 and scene.lantern.health == 40)
-	for price in [160, 320, 640, 1280]:
+	for price in [200, 400, 800, 1600]:
 		assert(scene.upgrade_cost("health") == price)
 		build.health_button.pressed.emit()
 	assert(scene.health_level == 5 and scene.lantern.max_health == 100 and scene.banked_energy == 0)

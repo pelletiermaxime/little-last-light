@@ -10,6 +10,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
+- Increase the Ember Pot’s blast radius from 65 to 100 across five upgrades.
 - Select a forest on the refuge map to inspect it before travelling. Track lifetime energy, preview the Ashen Grove and Silent Wilds, and defeat the Snuffer to earn a permanent Moonrise seal. Spending energy never delays a reveal.
 - Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
 - Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
@@ -19,6 +21,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Changed
 
+- Damage and fire rate upgrades now start at 360 and 300 energy. The first three slow upgrades together cost 200 energy. Lantern health starts at 100.
+- Energy gain now has 15 levels. Later levels give smaller bonuses and the final level brings passive income and boss rewards to triple their base value.
 - The 1.0 desktop alpha saves progress locally across alpha updates and keeps Free Edition saves separate. Online score submissions are disabled during the alpha.
 
 ## [0.3.2] - 2026-12-14

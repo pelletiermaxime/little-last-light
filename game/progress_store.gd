@@ -78,6 +78,7 @@ static func save_progress(game: Node2D) -> bool:
 	data.dawn_seals = game.forests.cleared.keys()
 	data.leaderboard = game.leaderboard_profile
 	data.upgrades = game.upgrade_levels()
+	data.pulse_effect = game.pulse_effect
 	data.discovered_powerups = game.pickups.discovered
 	data.encountered = game.encounters.seen.keys()
 	data.assists = game.assists
@@ -151,6 +152,8 @@ static func load_progress(game: Node2D) -> void:
 	game.health_level = int(upgrades.get("health", 0))
 	game.energy_level = int(upgrades.get("energy", 0))
 	game.proximity_level = int(upgrades.get("proximity", 0))
+	game.splash_level = int(upgrades.get("splash", 0))
+	game.pulse_effect = data.get("pulse_effect", "freeze")
 	for kind in game.slow_levels:
 		game.slow_levels[kind] = int(upgrades.get(kind, 0))
 	var forests = game.forests
@@ -215,13 +218,13 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 	if data.get("damage_taken_factor", 1.0) not in game.DAMAGE_FACTORS:
 		return false
 	var upgrades = data.get("upgrades", {})
-	if not upgrades is Dictionary:
+	if not upgrades is Dictionary or not game.PULSE_EFFECTS.has(data.get("pulse_effect", "freeze")):
 		return false
 	for kind in game.UPGRADE_BASE_COSTS:
 		var level = upgrades.get(kind, 0)
 		if not _is_finite_number(level):
 			return false
-		if level < 0 or level > game.MAX_UPGRADE_LEVEL or level != floor(level):
+		if level < 0 or level > game.upgrade_cap(kind) or level != floor(level):
 			return false
 	var profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
 	if not profile is Dictionary or not profile.get("token") is String or not profile.get("username") is String or not profile.get("pending") is Dictionary:

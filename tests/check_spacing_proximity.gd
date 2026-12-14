@@ -71,10 +71,10 @@ func check() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	for kind in scene.upgrade_levels():
 		var valid := data.duplicate(true)
-		valid.upgrades[kind] = 5
-		expect(scene._valid_save(valid), "Every upgrade accepts level five")
-		valid.upgrades[kind] = 6
-		expect(not scene._valid_save(valid), "Every upgrade rejects level six")
+		valid.upgrades[kind] = scene.upgrade_cap(kind)
+		expect(scene._valid_save(valid), "Every upgrade accepts its maximum level")
+		valid.upgrades[kind] += 1
+		expect(not scene._valid_save(valid), "Every upgrade rejects levels above its cap")
 	scene.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:

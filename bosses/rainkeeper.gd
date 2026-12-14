@@ -53,6 +53,8 @@ func _process(delta: float) -> void:
 	while time_left > 0.000001 and not is_queued_for_deletion() and target.running:
 		var step := minf(time_left, remaining)
 		var movement_time := _consume_slow(step)
+		if health <= 0:
+			return
 		_tick_rain(step)
 		if attack == Attack.RECOVERY:
 			_drift(movement_time)

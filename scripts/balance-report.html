@@ -34,14 +34,14 @@ svg{width:100%;display:block}svg text{font:13px system-ui;fill:#b9cbd7}
 <section>
 <div class="filters"><h2>Weeping Woods</h2><label>Layout<select id="layout"></select></label><label>Player<select id="player"></select></label><label>Campaign<select id="seeds"></select></label></div>
 <div class="metrics" id="facts"></div>
-<p>Choose a strategy to inspect its nights. Energy is the average earned per campaign, before spending. Survival is the median across nights.</p>
-<div class="scroll"><table><thead><tr><th>Strategy · player · layout</th><th>Energy</th><th>Survival</th><th>Energy/min</th><th>Clears</th><th id="grove-label"></th><th id="wilds-label"></th></tr></thead><tbody id="compare"></tbody></table></div>
+<p>Choose a strategy to inspect its nights. Energy is the average earned per campaign, before spending. Survival is the median across nights. First clear shows the median winning night among campaigns that won at least once.</p>
+<div class="scroll"><table><thead><tr><th>Strategy · player · layout</th><th>Energy</th><th>Survival</th><th>Energy/min</th><th>Clears</th><th>First clear</th><th id="grove-label"></th><th id="wilds-label"></th></tr></thead><tbody id="compare"></tbody></table></div>
 <details><summary>Try different forest thresholds</summary>
 <p>Each gate shows the median night and minutes played through the end of that night among campaigns that reached it. A dash means none reached it. Only earned energy counts. Changing these targets leaves the game untouched.</p>
 <div class="filters"><label>Ashen Grove <input id="grove" type="number" min="1" step="500" value="10000"></label>
 <label>Silent Wilds <input id="wilds" type="number" min="1" step="500" value="40000"></label></div></details>
 </section>
-<section><div class="filters"><h2 id="title"></h2><label>Inspect seed<select id="detail"></select></label></div>
+<section><div class="filters"><h2 id="title"></h2><label>Inspect campaign<select id="detail"></select></label></div>
 <p id="strategy"></p>
 <details><summary>Watch this build in Godot</summary><p>Run this from the game folder and choose Watch simulation. The live window uses the same starting setup. Frame timing and speed can change the outcome.</p><code id="command" style="overflow-wrap:anywhere"></code></details>
 <h3>Lifetime energy by night</h3>
@@ -57,6 +57,7 @@ svg{width:100%;display:block}svg text{font:13px system-ui;fill:#b9cbd7}
 </section>
 <details><summary>How these nights were played</summary>
 <p>Every campaign starts with the free turret and the stated budget, then spends its own earnings. The next purchase minimizes price divided by priority. If it costs too much, the bot saves up. Most builds rotate basic, Ember Pot, Watchlight, basic. Frost rotates Pulse, Ember Pot, basic, Watchlight.</p>
+<p>Hybrid openings buy a basic turret, Ember Pot and Watchlight, then two income levels. The number is the damage level the bot saves up for before buying Pulse and one of each slow upgrade. It then uses damage priorities, rotates the same four towers and keeps slow upgrades eligible. A switch starts with Frostbite and equips Brittle at the specified damage level.</p>
 <p>AFK stays at the center. Patroller loops through the defenses with detours for pickups. Survivor dodges nearby threats. Booster also favors keeping towers in range. Greedy chases pickups on High and dims the flame in danger. Experienced combines dodging, boosting, pickup collection and adaptive brightness.</p>
 <p>Rings fills three circles from the inside out. Fortress packs towers close together. Spread covers the clearing with a grid. Clusters places mixed groups of four. Beginner uses random legal positions. These scripted behaviors cannot predict human win rates. A time limit is recorded separately from a defeat. The later forests are pacing targets only.</p>
 <p id="method"></p></details>
@@ -71,9 +72,27 @@ const unique=a=>[...new Set(a)], cap=s=>s[0].toUpperCase()+s.slice(1);
 const metric=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
 const names={damage:'Basic',pulse:'Pulse',ember:'Ember Pot',sniper:'Watchlight',sentinel:'Sentinel'};
 const plans={damage:'Damage ×4 and fire rate ×2.5',income:'Energy gain ×5',numbers:'Tower purchases ×4',frost:'Pulse upgrades ×1.6 after the first Pulse'};
+const experiments={
+  single:'Damage build with one Pulse in the closest slot. Buy one level of each slow.',
+  sparse:'Damage build with Pulse as the fourth purchase in every eight towers. Buy one level of each slow.',
+  light:'Hybrid 2 with slow upgrades capped at one until damage reaches level 4.',
+  capped:'Hybrid 2 with at most two Pulse towers and one level of each slow.',
+  rush:'Buy three towers and four income levels, then follow the damage build.',
+  rushpulse:'Buy three towers and four income levels, then follow Sparse with one Pulse per eight towers.',
+  offense:'Follow the damage build and skip health and proximity.',
+  opening:'Follow Hybrid 2 through the second damage upgrade, then follow the damage build without Pulse.'
+};
 const layout=c=>c.config.layout||'rings';
 const player=m=>({hold:'AFK',patrol:'Patroller'})[m]||cap(m);
-const group=c=>cap(c.config.plan)+' · '+player(c.config.motion)+' · '+cap(layout(c));
+const group=c=>{
+  const {plan,pulse,motion}=c.config;
+  const hybrid=plan.startsWith('hybrid');
+  const name=hybrid?'Hybrid '+plan.at(-1):plan==='rushpulse'?'Rush + Pulse':cap(plan);
+  const effect=pulse?.startsWith('switch')?'Switch at D'+pulse.at(-1):pulse&&cap(pulse);
+  const usesPulse=hybrid||['frost','single','sparse','light','capped','rushpulse'].includes(plan);
+  const price=c.config.pulseCost?' · '+c.config.pulseCost+' energy':'';
+  return name+(usesPulse&&effect?' / '+effect:'')+price+' · '+player(motion)+(active.combineLayouts?'':' · '+cap(layout(c)));
+};
 const targets=()=>['grove','wilds'].map(id=>Math.max(1,Number($(id).value)||Number($(id).defaultValue)));
 const reached=(c,t)=>c.runs.find(r=>r.total>=t)?.night;
 const minutesTo=(c,night)=>sum(c.runs.slice(0,night).map(r=>r.seconds))/60;
@@ -81,10 +100,12 @@ let pick='', filtered=[], active;
 function start(){
   active=reports[$('batch').selectedIndex];
   const first=active.campaigns[0].config;
-  $('setup').textContent=cap(active.light)+' base light · '+fmt(first.budget)+' starting energy · '+first.nights+' nights per campaign · '+first.fps+' simulation steps/s';
+  const rates=unique(active.campaigns.map(c=>c.config.fps)).join(' and ');
+  $('setup').textContent=cap(active.light)+' base light · '+fmt(first.budget)+' starting energy · '+first.nights+' nights per campaign · '+rates+' simulation steps/s. '+(active.note||'');
   $('layout').replaceChildren(new Option('All layouts',''),...unique(active.campaigns.map(layout)).map(l=>new Option(cap(l),l)));
   $('player').replaceChildren(new Option('All players',''),...unique(active.campaigns.map(c=>c.config.motion)).map(m=>new Option(player(m),m)));
-  $('method').textContent='Godot '+active.version+' · Working tree based on '+active.revision.slice(0,8)+' · '+active.elapsed.toFixed(1)+' seconds for the batch · '+first.limit+'s limit per night. The same starting seeds are paired across strategies. Different decisions may change later random draws.';
+  const timing=active.elapsed?' · '+active.elapsed.toFixed(1)+' seconds for the batch':'';
+  $('method').textContent='Godot '+active.version+' · Working tree based on '+active.revision.slice(0,8)+timing+' · '+first.limit+'s limit per night. The same starting seeds are paired across strategies. Different decisions may change later random draws.';
   $('seeds').replaceChildren(new Option('All seeds',''),...unique(active.campaigns.map(c=>c.config.seed)).map(n=>new Option('Seed '+n,n)));
   pick='';compare();
 }
@@ -92,6 +113,11 @@ function compare(){
   $('grove-label').textContent='Grove · '+fmt(targets()[0]);
   $('wilds-label').textContent='Wilds · '+fmt(targets()[1]);
   filtered=active.campaigns.filter(c=>(!$('layout').value||layout(c)===$('layout').value)&&(!$('player').value||c.config.motion===$('player').value)&&(!$('seeds').value||c.config.seed===+$('seeds').value));
+  if(!filtered.length){
+    if($('seeds').value) $('seeds').value='';
+    else $('player').value='';
+    return compare();
+  }
   const all=filtered.flatMap(c=>c.runs),secs=sum(all.map(r=>r.seconds));
   $('facts').innerHTML=metric('Nights',all.length)+metric('Simulated time',Math.floor(secs/3600)+'h '+Math.floor(secs%3600/60)+'m')+metric('Clears',all.filter(r=>r.outcome==='victory').length)+metric('Time limits',all.filter(r=>r.outcome==='limit').length);
   const groups=unique(filtered.map(group)).map(name=>{
@@ -101,25 +127,32 @@ function compare(){
   }).sort((a,b)=>b.avg-a.avg);
   if(!groups.some(g=>g.name===pick))pick=groups[0].name;
   $('compare').innerHTML=groups.map(({name,cs,rs,avg,rate})=>{
-    const gates=targets().map(t=>{
-      const arrived=cs.filter(c=>reached(c,t));
+    const milestones=[c=>c.runs.find(r=>r.outcome==='victory')?.night,...targets().map(t=>c=>reached(c,t))];
+    const gates=milestones.map(when=>{
+      const arrived=cs.filter(when);
       if(!arrived.length)return '<td>—</td>';
-      const nights=median(arrived.map(c=>reached(c,t)));
-      const minutes=median(arrived.map(c=>minutesTo(c,reached(c,t))));
+      const nights=median(arrived.map(when));
+      const minutes=median(arrived.map(c=>minutesTo(c,when(c))));
       return '<td>N'+nights+' · '+Math.round(minutes)+'m'+(arrived.length<cs.length?' ('+arrived.length+'/'+cs.length+')':'')+'</td>';
     }).join('');
     return '<tr><td><button aria-pressed="'+(name===pick)+'">'+name+'</button></td><td>'+fmt(avg)+'<i style="width:'+100*avg/Math.max(1,groups[0].avg)+'%"></i></td><td>'+time(median(rs.map(r=>r.seconds)))+'</td><td>'+rate.toFixed(1)+'</td><td>'+rs.filter(r=>r.outcome==='victory').length+'/'+rs.length+'</td>'+gates+'</tr>';
   }).join('');
-  const seed=$('detail').value;
-  $('detail').replaceChildren(...unique(filtered.map(c=>c.config.seed)).map(n=>new Option(n,n,false,String(n)===seed)));
+  const previous=$('detail').value;
+  $('detail').replaceChildren(...filtered.filter(c=>group(c)===pick).map(c=>{
+    const label=cap(layout(c))+' · '+c.config.seed;
+    return new Option(label,label,false,label===previous);
+  }));
   inspect();
 }
 function inspect(){
-  const c=filtered.find(c=>group(c)===pick&&c.config.seed===+$('detail').value),rs=c.runs,last=rs.at(-1);
+  const c=filtered.filter(c=>group(c)===pick)[$('detail').selectedIndex],rs=c.runs,last=rs.at(-1);
   $('title').textContent=pick;
   const cfg=c.config,sky=['rotate','neutral','moon','storm','fireflies','meteors'][cfg.sky+2];
-  $('command').textContent=`node scripts/balance.mjs --watch --motion ${cfg.motion} --layout ${layout(c)} --plan ${cfg.plan} --seed ${cfg.seed} --budget ${cfg.budget} --nights ${cfg.nights} --light ${active.light} --sky ${sky} --fps ${cfg.fps} --limit ${cfg.limit}`;
-  $('strategy').textContent='Purchase priorities · '+plans[c.config.plan]+'. All other eligible purchases use ×1.';
+  $('command').parentElement.hidden=!!cfg.pulseCost;
+  $('command').textContent=`node scripts/balance.mjs --watch --motion ${cfg.motion} --layout ${layout(c)} --plan ${cfg.plan} --pulse ${cfg.pulse||'freeze'} --seed ${cfg.seed} --budget ${cfg.budget} --nights ${cfg.nights} --light ${active.light} --sky ${sky} --fps ${cfg.fps} --limit ${cfg.limit}`;
+  $('strategy').textContent=cfg.plan.startsWith('hybrid')
+    ? 'Basic, Ember Pot, Watchlight → income 2 → damage '+cfg.plan.at(-1)+' → Pulse and all three slows. Then damage ×4, fire rate ×2.5 and all other upgrades ×1.'
+    : experiments[cfg.plan] || 'Purchase priorities · '+plans[cfg.plan]+'. All other eligible purchases use ×1.';
   const width=Math.max(320,$('chart').clientWidth),span=width-76,top=Math.max(1,last.total*1.1);
   const x=n=>54+span*n/rs.length,y=n=>145-126*n/top;
   const line='M54 145 '+rs.map(r=>'L'+x(r.night)+' '+y(r.total)).join(' ');
@@ -138,9 +171,9 @@ function inspect(){
     const minutes=sum(rs.map(r=>(r.towers[k]?.count||0)*r.seconds/60)),damage=sum(rs.map(r=>r.towers[k]?.damage||0));
     return '<tr><td>'+names[k]+'</td><td>'+(last.towers[k]?.count||'—')+'</td><td>'+fmt(sum(rs.map(r=>r.towers[k]?.hits||0)))+'</td><td>'+fmt(damage)+'</td><td>'+(minutes&&damage?(damage/minutes).toFixed(1):'—')+'</td></tr>';
   }).join('');
-  $('log').innerHTML=rs.map(r=>'<tr><td>'+r.night+'</td><td>'+r.seed+'</td><td>'+r.sky+'</td><td>'+time(r.seconds)+'</td><td>'+r.outcome+'</td><td>'+fmt(r.energy)+'</td><td>'+fmt(r.banked)+'</td><td>'+(r.purchases.join(', ').replaceAll('_',' ')||'—')+'</td></tr>').join('');
+  $('log').innerHTML=rs.map(r=>'<tr><td>'+r.night+'</td><td>'+r.seed+'</td><td>'+r.sky+'</td><td>'+time(r.seconds)+'</td><td>'+r.outcome+'</td><td>'+fmt(r.energy)+'</td><td>'+fmt(r.banked)+'</td><td>'+(r.purchases.join(', ').replaceAll('_',' ')||'—')+(r.pulse?' · '+r.pulse:'')+'</td></tr>').join('');
 }
-reports.forEach((r,i)=>{const c=r.campaigns[0].config;$('batch').add(new Option((i+1)+' · '+c.nights+(c.nights===1?' night':' nights')+' · '+fmt(c.budget)+' start · '+r.campaigns.length+(r.campaigns.length===1?' campaign':' campaigns'),i))});
+reports.forEach((r,i)=>{const c=r.campaigns[0].config;$('batch').add(new Option((i+1)+' · '+(r.label||c.nights+(c.nights===1?' night':' nights')+' · '+fmt(c.budget)+' start · '+r.campaigns.length+(r.campaigns.length===1?' campaign':' campaigns')),i))});
 $('compare').onclick=e=>{if(e.target.matches('button')){pick=e.target.textContent;compare();$('title').scrollIntoView({block:'nearest'})}};
 $('batch').onchange=start;
 $('layout').onchange=$('player').onchange=$('seeds').onchange=$('grove').onchange=$('wilds').onchange=compare;

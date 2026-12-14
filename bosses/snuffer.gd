@@ -50,6 +50,8 @@ func _process(delta: float) -> void:
 	while delta > 0.0 and health > 0.0 and target.running:
 		var step := minf(delta, remaining)
 		var movement_time := _consume_slow(step)
+		if health <= 0:
+			return
 		if attack == Attack.RECOVERY:
 			# Drift between patterns, never charge or deal body-contact damage.
 			var drift_speed := DRIFT_SPEED * (DESPERATION_SPEED_MULTIPLIER if desperate else 1.0)

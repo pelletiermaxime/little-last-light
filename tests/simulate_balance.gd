@@ -15,6 +15,7 @@ const PRIORITIES := {
 }
 const BUILD := ["damage", "ember", "sniper", "damage"]
 const FROST := ["pulse", "ember", "damage", "sniper"]
+const HYBRIDS := {"hybrid2":2, "hybrid3":3, "hybrid4":4, "light":2, "capped":2}
 var game
 var config: Dictionary
 var stats: Dictionary
@@ -117,6 +118,16 @@ func _play() -> void:
 	await process_frame
 	game.banked_energy = config.budget
 	positions = BOT.positions(config.layout, game.get_arena_rect().get_center(), int(config.seed))
+	if config.plan == "single":
+		# Reserve the closest legal slot for the fourth purchase.
+		var center: Vector2 = game.get_arena_rect().get_center()
+		var nearest := 3
+		for i in positions.size():
+			if positions[i].distance_squared_to(center) < positions[nearest].distance_squared_to(center):
+				nearest = i
+		var swap := positions[3]
+		positions[3] = positions[nearest]
+		positions[nearest] = swap
 	for index in int(config.nights):
 		if index > 0 and not watch:
 			game.continue_to_preparation()
@@ -127,12 +138,21 @@ func _play() -> void:
 			quit(1)
 			return
 		stats.levels = game.upgrade_levels()
+		if game.pulse_unlocked():
+			var effect: String = config.get("pulse", "freeze")
+			if effect.begins_with("switch"):
+				effect = "brittle" if game.damage_level >= int(effect.right(1)) else "frostbite"
+			if game.pulse_effect != effect and not game.select_pulse(effect):
+				push_error("Invalid Pulse effect " + effect)
+				quit(1)
+				return
+		stats.pulse = game.PULSE_EFFECTS[game.pulse_effect] if game.pulse_unlocked() else ""
 		stats.balance = game.banked_energy
 		if watch or feed:
 			var counts := {}
 			for tower in get_nodes_in_group("turrets"):
 				counts[tower.turret_type] = counts.get(tower.turret_type, 0) + 1
-			stats.build = {"levels":stats.levels, "towers":counts, "balance":stats.balance,
+			stats.build = {"levels":stats.levels, "towers":counts, "balance":stats.balance, "pulse":stats.pulse,
 				"spent":before - stats.balance, "name":{"hold":"AFK","patrol":"Patroller"}.get(config.motion, config.motion.capitalize()),
 				"plan":config.plan.capitalize() + " · " + config.layout.capitalize()}
 		# Re-seed after preparations so buying more towers cannot reroll a night.
@@ -190,10 +210,56 @@ func _place_forecast() -> void:
 	game.pickups.timers.position.y = 54
 
 
+func _opening(placed: int, levels: Dictionary) -> String:
+	# Save for each purchase in order, even if cheaper upgrades are affordable.
+	var plan: String = config.plan
+	var rush := plan in ["rush", "rushpulse"]
+	if not HYBRIDS.has(plan) and not rush and plan != "opening":
+		return ""
+	if placed < 3:
+		return "tower"
+	if levels.energy < (4 if rush else 2):
+		return "energy"
+	if rush:
+		return ""
+	if levels.damage < HYBRIDS.get(plan, 2):
+		return "damage"
+	if plan == "opening":
+		return ""
+	if placed < 4:
+		return "tower"
+	for key in ["slow_rate", "slow_strength", "slow_duration"]:
+		if levels[key] == 0:
+			return key
+	return ""
+
+
+func _tower(placed: int) -> String:
+	if config.plan == "frost":
+		return FROST[placed % FROST.size()]
+	# Replace a Basic at the end of the rotation, preserving all other slots.
+	if config.plan == "single" and placed == 3:
+		return "pulse"
+	if config.plan in ["sparse", "rushpulse"] and placed % 8 == 3:
+		return "pulse"
+	if HYBRIDS.has(config.plan) and placed % 4 == 3 and (config.plan != "capped" or placed < 8):
+		return "pulse"
+	return BUILD[placed % BUILD.size()]
+
+
+func _slow_cap(placed: int, damage: int) -> int:
+	if config.plan == "frost" and placed > 0:
+		return game.MAX_UPGRADE_LEVEL
+	if placed < 4:
+		return 0
+	if config.plan in ["single", "sparse", "rushpulse", "capped"] or (config.plan == "light" and damage < 4):
+		return 1
+	return game.MAX_UPGRADE_LEVEL if HYBRIDS.has(config.plan) else 0
+
+
 func _buy() -> bool:
 	var builder = game.get_node("BuildController")
-	var priority: Dictionary = PRIORITIES[config.plan]
-	var cycle := FROST if config.plan == "frost" else BUILD
+	var priority: Dictionary = PRIORITIES.get(config.plan, PRIORITIES.damage)
 	while true:
 		var placed := get_node_count_in_group("turrets") - 1
 		var costs := {}
@@ -201,21 +267,26 @@ func _buy() -> bool:
 			costs.tower = builder.turret_cost()
 		var levels: Dictionary = game.upgrade_levels()
 		for key in levels:
-			if key.begins_with("slow_") and (placed == 0 or config.plan != "frost"):
+			if key.begins_with("slow_") and levels[key] >= _slow_cap(placed, levels.damage):
 				continue
-			if levels[key] < game.MAX_UPGRADE_LEVEL:
+			if config.plan == "offense" and key in ["health", "proximity"]:
+				continue
+			if key == "splash" and placed < 2:
+				continue # The second paid tower is always an Ember Pot.
+			if levels[key] < game.upgrade_cap(key):
 				costs[key] = game.upgrade_cost(key)
-		var choice := ""
-		var best := INF
-		for key in costs:
-			var score: float = costs[key] / priority.get(key, 1.0)
-			if score < best:
-				choice = key
-				best = score
+		var choice := _opening(placed, levels)
+		if choice.is_empty():
+			var best := INF
+			for key in costs:
+				var score: float = costs[key] / priority.get(key, 1.0)
+				if score < best:
+					choice = key
+					best = score
 		if choice.is_empty() or game.banked_energy < costs[choice]:
 			break
 		if choice == "tower":
-			var kind: String = cycle[placed % cycle.size()]
+			var kind := _tower(placed)
 			builder.begin_placement(kind)
 			if not builder.try_place(positions[placed]):
 				push_error("Invalid simulation placement %d" % placed)

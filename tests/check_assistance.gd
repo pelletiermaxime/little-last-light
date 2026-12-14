@@ -59,10 +59,10 @@ func check() -> void:
 	expect(not cheap.button_pressed and not game.assists.cheap_upgrades, "Second controller confirm toggles off")
 	confirm()
 	expect(game.assists.cheap_upgrades and game.assisted_progress, "UI enables assistance and marks progress")
-	game.banked_energy = 60
+	game.banked_energy = 180
 	expect(game.buy_upgrade("damage") and game.damage_level == 1 and game.banked_energy == 0, "Half-price upgrade purchases use displayed cost")
 	game.set_assist("cheap_upgrades", false)
-	expect(game.upgrade_cost("damage") == 240 and not game.leaderboard_eligible(), "Turning assist off restores price but not eligibility")
+	expect(game.upgrade_cost("damage") == 720 and not game.leaderboard_eligible(), "Turning assist off restores price but not eligibility")
 	game.set_assist("short_night", true)
 	game.set_assist("slow_enemies", true)
 	settings.close()

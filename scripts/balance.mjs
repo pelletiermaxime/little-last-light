@@ -8,15 +8,20 @@ import {fileURLToPath} from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const run = promisify(execFile);
-const options = Object.fromEntries('nights seeds seed budget light sky plan motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
-const {values: args} = parseArgs({options:{...options,help:{type:'boolean'},watch:{type:'boolean'},compare:{type:'boolean'}}});
+const options = Object.fromEntries('nights seeds seed budget light sky plan pulse motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
+const {values: args} = parseArgs({options:{...options,help:{type:'boolean'},watch:{type:'boolean'},compare:{type:'boolean'},checkpoint:{type:'boolean'}}});
 if (args.help) {
   console.log(`node scripts/balance.mjs [options]
   --nights 12     nights per independent campaign
   --seed 2500     first night seed, +1 each night
   --seeds 1       campaigns per strategy, +1000 per campaign
   --budget 0      starting energy, excluded from lifetime earnings
-  --plan all      damage | income | numbers | frost
+  --plan all      damage | income | numbers | frost | hybrid2 | hybrid3 | hybrid4
+                 single | sparse | light | capped | rush | rushpulse | offense | opening
+  --pulse freeze  freeze | brittle | frostbite | switch3 | switch4 | switch5
+                 switchN starts on Frostbite, switching to Brittle at damage level N.
+                 Use comma-separated plans or effects. "all" keeps the four original
+                 plans or the three fixed Pulse effects.
   --motion pair   pair (hold + patrol) | hold | patrol | survivor | booster | greedy | experienced | all
   --layout rings  rings | fortress | spread | clusters | beginner | all
   --watch         open the interactive Godot spectator window instead of running a batch
@@ -26,6 +31,7 @@ if (args.help) {
   --limit 1080    stop an unfinished night after this many simulated seconds
   --fps 30        fixed simulation rate (15, 30 or 60)
   --jobs 4        concurrent Godot processes
+  --checkpoint    keep each finished campaign in its own JSON file under the output directory
   --out export/balance   directory for runs.json and index.html
   --report file[,file]   rebuild HTML from saved runs.json files without playing
 Use an imported Godot 4.8 project. GODOT_BIN overrides godot.`);
@@ -69,8 +75,20 @@ const jobs = integer('jobs',4,1,16);
 const configs = [];
 const motions = !args.motion || args.motion==='pair' ? ['hold','patrol'] : variants('motion',['hold','patrol','survivor','booster','greedy','experienced']);
 const layouts = args.layout ? variants('layout',['rings','fortress','spread','clusters','beginner']) : ['rings'];
-for (let i=0;i<repeats;i++) for (const plan of variants('plan',['damage','income','numbers','frost'])) {
-  for (const motion of motions) for (const layout of layouts) configs.push({...base,plan,motion,layout,seed:start+i*1000});
+function selection(name, fallback, standard, extra) {
+  const value=args[name] ?? fallback;
+  if (value==='all') return standard;
+  const items=[...new Set(value.split(','))];
+  if (items.some(item=>![...standard,...extra].includes(item))) throw Error('Invalid --'+name);
+  return items;
+}
+const pulsePlans=['frost','hybrid2','hybrid3','hybrid4','single','sparse','light','capped','rushpulse'];
+const plans=selection('plan','all',['damage','income','numbers','frost'],[...pulsePlans,'rush','offense','opening']);
+const effects=selection('pulse','freeze',['freeze','brittle','frostbite'],['switch3','switch4','switch5']);
+for (let i=0;i<repeats;i++) for (const plan of plans) {
+  for (const pulse of pulsePlans.includes(plan) ? effects : [effects[0]]) {
+    for (const motion of motions) for (const layout of layouts) configs.push({...base,plan,pulse,motion,layout,seed:start+i*1000});
+  }
 }
 const godot = process.env.GODOT_BIN || 'godot';
 const version = (await run(godot,['--version'])).stdout.trim();
@@ -109,14 +127,20 @@ if (args.watch || args.compare) {
 const campaigns = [];
 let next=0, done=0;
 const clock = Date.now();
+if (args.checkpoint) await mkdir(output,{recursive:true});
 async function worker() {
   while (next<configs.length) {
     const i=next++, c=configs[i];
     const result = await campaign(c);
     campaigns[i]=result;
+    if (args.checkpoint) {
+      const file = `${c.plan}-${c.pulse}-${c.motion}-${c.layout}-${c.seed}.json`;
+      await writeFile(join(output,file), JSON.stringify({version,revision,light,elapsed:(Date.now()-clock)/1000,campaigns:[result]}));
+    }
     const total = Math.floor(result.runs.at(-1).total);
     const wins = result.runs.filter(r=>r.outcome==='victory').length;
-    console.log(`[${++done}/${configs.length}] ${c.plan} ${c.motion} ${c.layout} seed ${c.seed} · ${total} energy · ${wins} clears`);
+    const strategy=pulsePlans.includes(c.plan) ? c.plan+'/'+c.pulse : c.plan;
+    console.log(`[${++done}/${configs.length}] ${strategy} ${c.motion} ${c.layout} seed ${c.seed} · ${total} energy · ${wins} clears`);
   }
 }
 await Promise.all(Array.from({length:Math.min(jobs, configs.length)},worker));

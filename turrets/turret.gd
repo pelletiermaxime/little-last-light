@@ -150,6 +150,12 @@ func _process(delta: float) -> void:
 	visual.advance(delta)
 
 
+func _hit(enemy: Node2D, amount: float) -> void:
+	var before: float = enemy.health
+	enemy.take_damage(amount * (1.35 if enemy.brittle else 1.0))
+	record_hit(before - enemy.health)
+
+
 func _attack(delta: float) -> void:
 	var multiplier := _advance_cooldown(delta)
 	var was_firing := shot_time > 0.0
@@ -166,8 +172,7 @@ func _attack(delta: float) -> void:
 			cooldown = fire_interval
 			get_node("/root/GameAudio").play(SHOT_SOUNDS[turret_type], global_position)
 			var before: float = enemy.health
-			enemy.take_damage(damage * multiplier)
-			record_hit(before - enemy.health)
+			_hit(enemy, damage * multiplier)
 			if effects and enemy.health < before and shot_time > 0.0 and not is_queued_for_deletion():
 				effects.shot(turret_type, global_position, shot_endpoint)
 			queue_redraw()

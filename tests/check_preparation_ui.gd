@@ -60,7 +60,7 @@ func check() -> void:
 	ui.upgrades_button.pressed.emit()
 	assert(build.damage_button.visible and build.health_button.visible and not build.build_button.visible)
 	build.health_button.pressed.emit()
-	assert(scene.health_level == 1 and scene.banked_energy == 60)
+	assert(scene.health_level == 1 and scene.banked_energy == 40)
 	ui.back_button.pressed.emit()
 	assert(ui.view == ui.View.HOME)
 	ui.records_button.pressed.emit()
