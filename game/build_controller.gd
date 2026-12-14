@@ -64,7 +64,7 @@ func _ready() -> void:
 	actions.move_child(ember_button, sniper_button.get_index() + 1)
 	ember_button.pressed.connect(begin_placement.bind("ember"))
 	cancel_button.pressed.connect(cancel_placement)
-	start_button.pressed.connect(main.start_run)
+	start_button.pressed.connect(main.start_tonight)
 	sell_button.pressed.connect(sell_selected_turret)
 	reset_button.pressed.connect(reset_layout)
 	damage_button.pressed.connect(func(): main.buy_upgrade("damage"))
@@ -248,7 +248,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	# Focused buttons confirm on release; do not start a run on their key press.
 	elif event.is_action_pressed("start_run") and get_viewport().gui_get_focus_owner() == null:
-		main.start_run()
+		main.start_tonight()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("confirm_placement"):
 		if _in_placement_mode():

@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS }
+enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS, CODEX }
 const STYLE = preload("res://ui/ui_style.gd")
 const MENU = preload("res://ui/night_menu.gd")
 const CREST = preload("res://ui/night_crest.gd")
@@ -8,6 +8,7 @@ const DIALOGS := {
 	View.UPGRADES: ["Upgrades", CREST.Motif.CRYSTAL],
 	View.RECORDS: ["Records", CREST.Motif.BOOK],
 	View.ACHIEVEMENTS: ["Achievements", CREST.Motif.MEDAL],
+	View.CODEX: ["Codex", CREST.Motif.BOOK],
 }
 
 var main: Node2D
@@ -42,6 +43,8 @@ var placement_stats: Dictionary = {}
 var touch_scroll: ScrollContainer
 var achievements_button: Button
 var achievements_page: VBoxContainer
+@onready var codex_button := $Card/Padding/Content/Footer/CodexButton
+var codex_page := preload("res://screens/codex_page.gd").new()
 @onready var counters := $Card/Padding/Content/Counters
 @onready var refuge := $Card/Padding/Content/Refuge
 @onready var divider := $Card/Padding/Content/Divider
@@ -50,6 +53,7 @@ var achievements_page: VBoxContainer
 @onready var crest := $Card/Padding/Content/Crest
 @onready var heading := $Card/Padding/Content/Heading
 var dialog_style := MENU.panel(22)
+var forecast := preload("res://ui/forecast_picker.gd").new()
 
 
 func using_touch() -> bool:
@@ -98,6 +102,9 @@ func _ready() -> void:
 	footer.add_child(achievements_button)
 	footer.move_child(achievements_button, settings_button.get_index())
 	achievements_button.pressed.connect(func(): open_view(View.ACHIEVEMENTS))
+	codex_button.pressed.connect(func(): open_view(View.CODEX))
+	content.add_child(codex_page)
+	content.move_child(codex_page, footer.get_index())
 	show_button = $ShowButton
 	place_button.pressed.connect(func(): open_view(View.PLACEMENT))
 	upgrades_button.pressed.connect(func(): open_view(View.UPGRADES))
@@ -136,6 +143,8 @@ func _ready() -> void:
 	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	balance.add_theme_color_override("font_color", MENU.GOLD)
 	forest.configure(true)
+	content.add_child(forecast)
+	content.move_child(forecast, actions.get_index())
 	preload("res://ui/refuge_commands.gd").setup(self)
 	card.minimum_size_changed.connect(_fit_layout.call_deferred)
 	get_viewport().size_changed.connect(refresh)
@@ -204,6 +213,8 @@ func go_back() -> void:
 			records_button.grab_focus()
 		View.ACHIEVEMENTS:
 			achievements_button.grab_focus()
+		View.CODEX:
+			codex_button.grab_focus()
 		View.PLACEMENT:
 			place_button.grab_focus()
 
@@ -292,6 +303,7 @@ func refresh() -> void:
 		_enable_touch_layout()
 	var home := view == View.HOME
 	refuge.visible = home
+	forecast.visible = home
 	counters.visible = home
 	divider.visible = home
 	crest.visible = shade.visible
@@ -313,6 +325,10 @@ func refresh() -> void:
 	var upgrades := view == View.UPGRADES
 	var records := view == View.RECORDS
 	var achievements := view == View.ACHIEVEMENTS
+	codex_button.visible = home
+	codex_page.visible = view == View.CODEX
+	if codex_page.visible:
+		codex_page.refresh(main, touch)
 	achievements_button.visible = home
 	if is_instance_valid(achievements_page):
 		achievements_page.visible = achievements
@@ -381,7 +397,7 @@ func refresh() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	balance.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	description.add_theme_font_size_override("font_size", 14 if upgrades else 16)
-	content.add_theme_constant_override("separation", 8 if upgrades or records else 12)
+	content.add_theme_constant_override("separation", 8 if upgrades or records or codex_page.visible else 12)
 	balance.visible = upgrades
 	description.visible = (home and touch) or placement or records or not main.save_message.is_empty()
 	description.remove_theme_color_override("font_color")
@@ -412,6 +428,8 @@ func refresh() -> void:
 	footer.columns = 1
 	var width := minf(280 if placement else 560, size.x - 32)
 	var height := minf(440, size.y - 32) if placement else 0.0
+	if codex_page.visible:
+		width = 920
 	if upgrades:
 		# Keep every group visible together. Small windows scale the complete card.
 		width = maxf(900, minf(1060, size.x - 32))
@@ -425,7 +443,7 @@ func refresh() -> void:
 		height = minf(576, size.y - 32) if touch else 0.0
 		refuge.text = "Little Last Light" if forest.is_narrow(size) else "Your refuge"
 		refuge.add_theme_font_size_override("font_size", 30 if forest.is_narrow(size) else 38)
-		content.add_theme_constant_override("separation", 14)
+		content.add_theme_constant_override("separation", 10)
 	card.size = Vector2(width, height)
 	card.position = Vector2(16 if placement else (size.x - width) / 2, (size.y - height) / 2)
 	card_style.bg_color.a = 0.0 if home else (0.28 if placement else 0.94)
@@ -439,7 +457,7 @@ func refresh() -> void:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE if placement else Control.MOUSE_FILTER_PASS
 	for parent in [actions, footer]:
 		for child in parent.get_children():
-			if child is Button and child not in [build.start_button, place_button, upgrades_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
+			if child is Button and child not in [build.start_button, place_button, upgrades_button, codex_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
 				for state in ["normal", "hover", "pressed", "disabled"]:
 					var style = child.get_theme_stylebox(state)
 					style.bg_color.a = 0.45 if placement else 1.0

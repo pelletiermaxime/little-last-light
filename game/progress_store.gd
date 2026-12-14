@@ -57,6 +57,8 @@ static func save_progress(game: Node2D) -> bool:
 	data.version_clears = game.version_clears
 	data.turret_types = turret_types
 	data.upgrades = game.upgrade_levels()
+	data.discovered_powerups = game.pickups.discovered
+	data.encountered = game.encounters.seen.keys()
 	data.assists = game.assists
 	data.damage_taken_factor = game.damage_taken_factor
 	data.assisted_progress = game.assisted_progress
@@ -105,6 +107,16 @@ static func load_progress(game: Node2D) -> void:
 		game.save_message = "Save could not be read; original file preserved. This session will not save."
 		return
 	var data: Dictionary = parser.data
+	var encountered = data.get("encountered", [])
+	if encountered is Array:
+		for key in encountered:
+			if key is String:
+				game.encounters.seen[key] = true
+	var discoveries = data.get("discovered_powerups", [])
+	if discoveries is Array:
+		for key in discoveries:
+			if key is String and game.pickups.Kind.has(key) and key not in game.pickups.discovered:
+				game.pickups.discovered.append(key)
 	game.assists.merge(data.get("assists", {}), true)
 	game.damage_taken_factor = float(data.get("damage_taken_factor", 1.0))
 	game.assists.reduced_damage = game.damage_taken_factor != 1.0

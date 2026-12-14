@@ -18,7 +18,7 @@ func _init() -> void:
 
 
 func _attack(delta: float) -> void:
-	cooldown = maxf(0.0, cooldown - delta)
+	cooldown = maxf(0.0, cooldown - _cooldown_step(delta))
 	var was_pulsing := shot_time > 0.0
 	shot_time = maxf(0.0, shot_time - delta)
 	if cooldown <= 0.0:

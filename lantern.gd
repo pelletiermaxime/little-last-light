@@ -52,12 +52,13 @@ func _process(delta: float) -> void:
 
 
 func base_energy_rate() -> float:
-	return ENERGY_RATES[brightness] * get_parent().energy_multiplier()
+	var game := get_parent()
+	return ENERGY_RATES[brightness] * game.energy_multiplier() * game.night.income
 
 
 func current_energy_rate() -> float:
 	var bonus := 2.0 if is_instance_valid(get_parent().pickups) and get_parent().pickups.kindling_remaining > 0.0 else 1.0
-	return base_energy_rate() * bonus
+	return base_energy_rate() * bonus + get_parent().night.swarm_rate
 
 
 func take_projectile_damage(amount: float) -> void:
@@ -73,6 +74,8 @@ func take_damage(amount: float) -> void:
 		return
 	amount *= get_parent().damage_taken_factor
 	if amount <= 0.0:
+		return
+	if get_parent().pickups.block_hit():
 		return
 	health = maxf(0.0, health - amount)
 	# Contact can tick many times per frame. Hold one warning until clear.

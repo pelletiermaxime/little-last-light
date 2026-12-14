@@ -22,6 +22,8 @@ const TOUGHNESS_STEP_SECONDS: float = 30.0
 const BASE_ENEMY_SPEED: float = 85.0
 
 var game: Node2D
+# A first sighting belongs to the save, even if the player loses the fight.
+var seen: Dictionary[String, bool] = {}
 @onready var lantern: Node2D = game.get_node("Lantern")
 
 var spawn_progress: float = 0.0
@@ -75,7 +77,7 @@ func current_spawn_interval() -> float:
 	# Continue slower growth after the opening, with distinct brightness caps.
 	var ramp := 1.0 + minf(game.encounter_time(), 100.0) / PRESSURE_RAMP_SECONDS
 	ramp += clampf((game.encounter_time() - 100.0) / 100.0, 0.0, 4.0)
-	return maxf(MIN_SPAWN_INTERVALS[lantern.brightness], SPAWN_INTERVALS[lantern.brightness] / ramp) / rate
+	return maxf(MIN_SPAWN_INTERVALS[lantern.brightness], SPAWN_INTERVALS[lantern.brightness] / ramp) / (rate * game.night.pressure)
 
 
 func current_enemy_health() -> float:
@@ -101,6 +103,7 @@ func update_final_encounter() -> bool:
 		boss.position = _opposite_corner()
 		boss.defeated.connect(game._on_final_boss_defeated)
 		game.add_child(boss)
+		seen["snuffer"] = true
 		game.clearing.atmosphere.arrive(boss)
 		get_node("/root/GameAudio").play(&"snuffer")
 		game.get_node("GameHUD").refresh()
@@ -123,6 +126,7 @@ func _spawn_rainkeeper() -> void:
 	boss.assist_movement_factor = game.enemy_movement_multiplier()
 	boss.position = _opposite_corner()
 	game.add_child(boss)
+	seen["rainkeeper"] = true
 	game.clearing.atmosphere.arrive(boss)
 	get_node("/root/GameAudio").play(&"rainkeeper")
 	game.get_node("GameHUD").refresh()
@@ -144,6 +148,7 @@ func _spawn_boss() -> void:
 		if point.distance_squared_to(lantern.position) > boss.position.distance_squared_to(lantern.position):
 			boss.position = point
 	game.add_child(boss)
+	seen["drencher"] = true
 	game.clearing.atmosphere.arrive(boss)
 	get_node("/root/GameAudio").play(&"drencher")
 	game.get_node("GameHUD").refresh()
@@ -155,9 +160,10 @@ func _spawn_enemy() -> void:
 	var enemy := ENEMY_SCENE.instantiate() as Node2D
 	enemy.target = lantern
 	enemy.assist_movement_factor = game.enemy_movement_multiplier()
-	enemy.max_health = current_enemy_health()
+	enemy.max_health = current_enemy_health() * game.night.health_factor
 	enemy.speed = current_enemy_speed()
 	game.add_child(enemy)
+	seen["pursuer"] = true
 	enemy.global_position = _random_edge_position()
 
 
@@ -177,8 +183,9 @@ func _spawn_charger() -> void:
 	var charger := CHARGER_SCENE.instantiate() as Node2D
 	charger.target = lantern
 	charger.assist_movement_factor = game.enemy_movement_multiplier()
-	charger.max_health = maxf(3.0, current_enemy_health() + 1.0)
+	charger.max_health = maxf(3.0, current_enemy_health() + 1.0) * game.night.health_factor
 	game.add_child(charger)
+	seen["charger"] = true
 	charger.global_position = _random_edge_position()
 
 

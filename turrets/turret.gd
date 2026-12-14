@@ -13,6 +13,9 @@ const ART = preload("res://turrets/turret_art.gd")
 
 var visual: ART
 var effects: Node2D
+var pickups: Node2D
+var afterglow := 0.0
+var ghost_boost := false
 var visual_level := 0:
 	set(value):
 		visual_level = value
@@ -86,6 +89,8 @@ func _draw_range() -> void:
 
 func reset_attack() -> void:
 	boosted = false
+	afterglow = 0.0
+	ghost_boost = false
 	cooldown = 0.0
 	shot_time = 0.0
 	if is_instance_valid(visual):
@@ -99,13 +104,25 @@ func in_boost_range() -> bool:
 	return turret_type in ["damage", "sniper", "ember"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
 
 
+func _cooldown_step(delta: float) -> float:
+	if pickups and pickups.bonuses.has(pickups.Kind.OVERCHARGE):
+		return delta + minf(delta, pickups.bonuses[pickups.Kind.OVERCHARGE])
+	return delta
+
+
 func _advance_cooldown(delta: float) -> float:
 	var was_boosted := boosted
-	boosted = in_boost_range()
+	var direct := in_boost_range()
+	ghost_boost = not direct and pickups and turret_type != "sentinel" and pickups.bonuses.has(pickups.Kind.TWIN) and global_position.distance_squared_to(pickups.twin) <= BOOST_RADIUS * BOOST_RADIUS
+	if direct and pickups and pickups.bonuses.has(pickups.Kind.AFTERGLOW):
+		afterglow = minf(3.0, pickups.bonuses[pickups.Kind.AFTERGLOW])
+	else:
+		afterglow = maxf(0, afterglow - delta)
+	boosted = direct or ghost_boost or afterglow > 0
 	var multiplier: float = get_parent().proximity_multiplier() if boosted else 1.0
 	# Scale remaining firing work, so entering/leaving range applies immediately
 	# without resetting the shot clock or changing the purchased upgrade stats.
-	cooldown = maxf(0.0, cooldown - delta * multiplier)
+	cooldown = maxf(0.0, cooldown - _cooldown_step(delta) * multiplier)
 	if boosted or was_boosted:
 		queue_redraw()
 	return multiplier
@@ -170,7 +187,10 @@ func _draw_boost() -> void:
 	var lantern := get_parent().get_node_or_null("Lantern")
 	if lantern == null:
 		return
-	var source := to_local(lantern.global_position)
+	if afterglow > 0 and not ghost_boost and not in_boost_range():
+		draw_arc(Vector2.ZERO, 22, -PI/2, TAU * afterglow / 3.0 - PI/2, 32, Color("#56e8d0"), 2, true)
+		return
+	var source := to_local(pickups.twin if ghost_boost else lantern.global_position)
 	draw_line(Vector2.ZERO, source, Color("#ff9d244d"), 6.0, true)
 	draw_line(Vector2.ZERO, source, Color("#ffda72"), 2.0, true)
 	if visual.motion:

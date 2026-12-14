@@ -307,7 +307,7 @@ func refresh() -> void:
 	schedule_text.text = main.encounters.ENCOUNTER_SCHEDULE.period(main.encounter_time())
 	if main.boss_reward_earned and lantern.elapsed < main.boss_reward_notice_until:
 		schedule_text.text = "Drencher defeated · +%d energy" % int(main.boss_reward_amount)
-	threat.text = "New enemies: %d hits" % int(main.encounters.current_enemy_health()) if running else ""
+	threat.text = "New enemies: %d hits" % ceili(main.encounters.current_enemy_health() * main.night.health_factor) if running else ""
 	brightness_indicator.level = lantern.brightness
 	brightness_indicator.text = "%s · +%.1f/s" % [lantern.BRIGHTNESS_NAMES[lantern.brightness], lantern.current_energy_rate()]
 	if not running:

@@ -40,6 +40,14 @@ func check() -> void:
 		pickups.Kind.FLARE: "Damage all nearby enemies.",
 		pickups.Kind.SENTINEL: "Summon a powerful turret for 15 seconds.",
 		pickups.Kind.STILLNESS: "Freeze all enemies for 5 seconds.",
+		pickups.Kind.OVERCHARGE: "Double turret speed for 10 seconds.",
+		pickups.Kind.TWIN: "A ghost lantern follows and boosts towers for 15 seconds.",
+		pickups.Kind.THUNDER: "Lightning hits groups of shadows for 8 seconds.",
+		pickups.Kind.FIREFLIES: "Three lights circle you and burn shadows for 12 seconds.",
+		pickups.Kind.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
+		pickups.Kind.WILDFIRE: "Leave a burning trail for 12 seconds.",
+		pickups.Kind.GUARDIAN: "Block the next three hits for up to 18 seconds.",
+		pickups.Kind.BLACK_HOLE: "Draw nearby Pursuers into a vortex for 6 seconds.",
 	}
 	var colors := []
 	expect(pickups.ICONS.get_width() == pickups.ICONS.get_height() * hints.size(), "A square icon for each pickup")
@@ -57,6 +65,7 @@ func check() -> void:
 		pickups.kind = kind
 		pickups._refresh_status()
 		expect(not pickups.status.visible and not pickups.description.visible, "Repeated offers skip the hint")
+	expect(pickups.discovered.is_empty(), "Seeing pickup hints does not reveal entries in the refuge")
 	for attempt in range(100):
 		pickups._spawn()
 		expect(pickups._spawn_rect().has_point(pickups.pickup_position), "Spawn remains inside safe arena")
@@ -113,6 +122,7 @@ func check() -> void:
 	pickups.active = true
 	pickups._collect()
 	expect(pickups.sentinel.damage == 8.0, "Sentinel scales to twice upgraded turret damage")
+	expect(pickups.discovered == ["KINDLING", "FLARE", "SENTINEL"], "Collecting a second Sentinel counts only once")
 	pickups.sentinel.set_process(false)
 	# Stillness stops real processing, including a locked charger warning.
 	scene._clear_enemies()
@@ -230,7 +240,7 @@ func check() -> void:
 		scene.lantern.elapsed = elapsed
 		pickups.next_spawn = elapsed
 		pickups._process(1.0)
-		expect(pickups.active and pickups.remaining == 18.0, "Powerups keep spawning throughout the run")
+		expect(pickups.active and pickups.remaining == 18.0, "Codex keep spawning throughout the run")
 		expect(pickups.next_spawn >= elapsed + 24.0 and pickups.next_spawn <= elapsed + 34.0, "Late powerups retain the normal cadence")
 	pickups.active = true
 	pickups.remaining = 10.0
@@ -251,6 +261,21 @@ func check() -> void:
 	scene.lantern.take_damage(1000)
 	expect(not pickups.active and pickups.kindling_remaining == 0, "Death also clears effects")
 	scene.free()
+	var restored = load("res://main.tscn").instantiate()
+	restored.save_path = path
+	root.add_child(restored)
+	var prep = restored.get_node("PreparationUI")
+	await process_frame
+	prep.codex_button.pressed.emit()
+	var page = prep.codex_page.powerups
+	expect(page.is_visible_in_tree() and page.progress.text == "4 / 12 discovered", "Discoveries survive death and a fresh game instance")
+	expect(root.gui_get_focus_owner() == prep.codex_page.selected, "Focus starts on the selected Codex section")
+	for kind in restored.pickups.Kind.values():
+		var revealed: bool = page.grid.get_child(kind).get_child(1).is_visible_in_tree()
+		expect(revealed == (kind <= restored.pickups.Kind.STILLNESS), "Only the four collected pickups are revealed")
+	prep.go_back()
+	expect(root.gui_get_focus_owner() == prep.codex_button, "Back returns to Codex in the refuge")
+	restored.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:
 		print("PASS: pickup spawn bounds/cadence throughout the run, collection, income expiry, explosion radius, pause, expiration, end/death/restart and save isolation")

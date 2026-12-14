@@ -1,9 +1,25 @@
 extends Node2D
 
-enum Kind { KINDLING, FLARE, SENTINEL, STILLNESS }
+enum Kind { KINDLING, FLARE, SENTINEL, STILLNESS, OVERCHARGE, TWIN, THUNDER, FIREFLIES, AFTERGLOW, WILDFIRE, GUARDIAN, BLACK_HOLE }
 
-const NAMES := ["Kindling", "Flare", "Sentinel", "Stillness"]
-const COLORS := [Color("#ffda58"), Color("#ff836d"), Color("#d3a1ff"), Color("#71edff")]
+const NAMES := ["Kindling", "Flare", "Sentinel", "Stillness", "Overcharge", "Twin Flame", "Thunderstorm", "Fireflies", "Afterglow", "Wildfire", "Guardian", "Black Hole"]
+const COLORS := [
+	Color("#ffda58"), Color("#ff836d"), Color("#d3a1ff"), Color("#71edff"),
+	Color("#8effaf"), Color("#ff9ed7"), Color("#8dabff"), Color("#e5fd53"),
+	Color("#56e8d0"), Color("#ff903a"), Color("#57afff"), Color("#ff8ad2"),
+]
+const DURATIONS := {
+	Kind.OVERCHARGE: 10.0, Kind.TWIN: 15.0, Kind.THUNDER: 8.0, Kind.FIREFLIES: 12.0,
+	Kind.AFTERGLOW: 18.0, Kind.WILDFIRE: 12.0, Kind.GUARDIAN: 18.0, Kind.BLACK_HOLE: 6.0,
+}
+const HINTS := [
+	"Double your energy generation for 12 seconds.", "Damage all nearby enemies.",
+	"Summon a powerful turret for 15 seconds.", "Freeze all enemies for 5 seconds.",
+	"Double turret speed for 10 seconds.", "A ghost lantern follows and boosts towers for 15 seconds.",
+	"Lightning hits groups of shadows for 8 seconds.", "Three lights circle you and burn shadows for 12 seconds.",
+	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
+	"Block the next three hits for up to 18 seconds.", "Draw nearby Pursuers into a vortex for 6 seconds.",
+]
 const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
 const INK := Color("#090d21")
@@ -30,6 +46,8 @@ var kindling_remaining := 0.0
 var notice_remaining := 0.0
 var notice := ""
 var explained_kinds: Dictionary = {}
+# Stable enum names survive reordering and are independent of per-run hints.
+var discovered: Array[String] = []
 var explain_current := false
 var sentinel: Node2D
 var stillness_remaining := 0.0
@@ -42,7 +60,16 @@ var status: Label
 var description: Label
 var timers := VBoxContainer.new()
 var timer_labels: Dictionary = {}
-var displayed_seconds := Vector3i.ZERO
+var forecast: Label
+var event_hint: Label
+var bonuses := {}
+var twin := Vector2.ZERO
+var vortex := Vector2.ZERO
+var trail: Array[Vector2] = []
+var charges := 0
+var shield_grace := 0.0
+var next_tick := 0.0
+var next_thunder := 0.0
 var rng := RandomNumberGenerator.new()
 @onready var main: Node2D = get_parent()
 
@@ -65,10 +92,16 @@ func _ready() -> void:
 	timers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	timers.add_theme_constant_override("separation", 1)
 	layer.add_child(timers)
-	for effect in [Kind.KINDLING, Kind.STILLNESS, Kind.SENTINEL]:
+	forecast = _label(14, Color("#b7d5eb"))
+	forecast.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timers.add_child(forecast)
+	event_hint = _label(16, Color("#ffda83"))
+	layer.add_child(event_hint)
+	for effect in [Kind.KINDLING, Kind.STILLNESS, Kind.SENTINEL] + DURATIONS.keys():
 		var timer := _label(14, COLORS[effect])
 		timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		timers.add_child(timer)
+		timer.hide()
 		timer_labels[effect] = timer
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -86,14 +119,19 @@ func _label(font_size: int, color: Color) -> Label:
 func _layout() -> void:
 	var size := get_viewport_rect().size
 	status.position = Vector2(16, size.y - 154)
+	event_hint.position = status.position - Vector2(0, 28)
+	event_hint.size = Vector2(size.x - 32, 26)
 	status.size = Vector2(size.x - 32, 24)
 	description.position = status.position + Vector2(0, 25)
 	description.size = Vector2(size.x - 32, 46)
 	timers.size = Vector2(minf(215, size.x * 0.44), 66)
 	timers.position = Vector2(size.x - timers.size.x - 20, 18)
+	if main.get_node("TouchLayer/TouchControls").enabled:
+		timers.position.y = 82
 	# Resizing may move the marker, but never collects it from a menu callback.
 	var arena := _spawn_rect()
 	pickup_position = pickup_position.clamp(arena.position, arena.end)
+	vortex = vortex.clamp(arena.position, arena.end)
 	if is_instance_valid(sentinel):
 		sentinel.position = sentinel.position.clamp(arena.position, arena.end)
 	queue_redraw()
@@ -115,6 +153,11 @@ func reset() -> void:
 	active = false
 	remaining = 0.0
 	kindling_remaining = 0.0
+	bonuses.clear()
+	trail.clear()
+	charges = 0
+	shield_grace = 0
+	next_tick = 0
 	notice_remaining = 0.0
 	next_spawn = FIRST_SPAWN
 	explained_kinds.clear()
@@ -123,7 +166,9 @@ func reset() -> void:
 		status.hide()
 		description.hide()
 		timers.hide()
-		displayed_seconds = Vector3i.ZERO
+		event_hint.hide()
+		for label in timer_labels.values():
+			label.hide()
 	queue_redraw()
 
 
@@ -136,7 +181,9 @@ func consume_kindling(delta: float) -> float:
 func _process(delta: float) -> void:
 	if main.phase != main.Phase.RUNNING or get_tree().paused:
 		return
-	var had_visuals := active
+	var had_visuals := active or not bonuses.is_empty()
+	if not bonuses.is_empty():
+		_update_bonuses(delta)
 	if stillness_remaining > 0.0:
 		stillness_remaining = maxf(0.0, stillness_remaining - delta)
 		if stillness_remaining == 0.0:
@@ -156,7 +203,7 @@ func _process(delta: float) -> void:
 			_collect()
 	elif main.encounter_time() >= next_spawn:
 		# No catch-up burst after a long frame, expiry, or viewport too small.
-		next_spawn = main.encounter_time() + rng.randf_range(24.0, 34.0)
+		next_spawn = main.encounter_time() + rng.randf_range(24.0, 34.0) * main.night.pickup_interval
 		_spawn()
 	_refresh_status()
 	# Clear expired visuals once, then leave the empty canvas cached between offers.
@@ -183,6 +230,7 @@ func _collect() -> void:
 	if not active or main.phase != main.Phase.RUNNING or main.lantern.health <= 0.0:
 		return
 	active = false
+	_discover(kind)
 	get_node("/root/GameAudio").play(&"pickup", pickup_position)
 	if kind == Kind.KINDLING:
 		get_node("/root/GameAudio").play(&"kindling")
@@ -202,18 +250,129 @@ func _collect() -> void:
 	elif kind == Kind.SENTINEL:
 		_clear_sentinel()
 		sentinel = SENTINEL_SCRIPT.new()
+		sentinel.pickups = self
 		sentinel.z_as_relative = false
 		sentinel.effects = main.get_node("CombatEffects")
 		sentinel.damage = maxf(4.0, main.turret_damage() * 2.0)
 		sentinel.position = pickup_position
 		add_child(sentinel)
-	else:
+	elif kind == Kind.STILLNESS:
 		get_node("/root/GameAudio").play(&"stillness")
 		stillness_remaining = STILLNESS_DURATION
 		_freeze_enemies()
 		frost_wave.position = pickup_position
 		wave_remaining = FROST_WAVE_TIME
 		_refresh_wave()
+	else:
+		bonuses[kind] = DURATIONS[kind]
+		match kind:
+			Kind.TWIN: twin = pickup_position
+			Kind.THUNDER: next_thunder = 0
+			Kind.GUARDIAN: charges = 3
+			Kind.BLACK_HOLE: vortex = pickup_position
+			Kind.WILDFIRE: trail.clear()
+
+
+func _discover(effect: Kind) -> void:
+	var key: String = Kind.find_key(effect)
+	if key not in discovered:
+		discovered.append(key)
+
+
+func grant_overcharge() -> void:
+	_discover(Kind.OVERCHARGE)
+	bonuses[Kind.OVERCHARGE] = DURATIONS[Kind.OVERCHARGE]
+	get_node("/root/GameAudio").play(&"pickup", main.lantern.position)
+
+
+func block_hit() -> bool:
+	if shield_grace > 0:
+		return true
+	if charges <= 0:
+		return false
+	charges -= 1
+	# One charge absorbs one contact, not one frame of sustained damage.
+	shield_grace = 0.55
+	if charges == 0:
+		bonuses[Kind.GUARDIAN] = shield_grace
+	get_node("/root/GameAudio").play(&"pulse", main.lantern.position)
+	return true
+
+
+func _orbit(index: int) -> Vector2:
+	return main.lantern.position + Vector2.from_angle(main.lantern.elapsed * 3 + index * TAU / 3) * 64
+
+
+func _update_bonuses(delta: float) -> void:
+	shield_grace = maxf(0.0, shield_grace - delta)
+	for effect in bonuses.keys():
+		bonuses[effect] -= delta
+		if bonuses[effect] <= 0:
+			bonuses.erase(effect)
+			_set_timer(effect, 0)
+			if effect == Kind.GUARDIAN:
+				charges = 0
+			if effect == Kind.WILDFIRE:
+				trail.clear()
+	if bonuses.has(Kind.TWIN):
+		twin = twin.lerp(main.lantern.position, 1.0 - exp(-1.35 * delta))
+	if bonuses.has(Kind.THUNDER):
+		next_thunder -= delta
+		if next_thunder <= 0:
+			main.night.strike()
+			next_thunder = 1.2
+	next_tick -= delta
+	if next_tick > 0:
+		return
+	next_tick = 0.1
+	if bonuses.has(Kind.WILDFIRE):
+		trail.append(main.lantern.position)
+		if trail.size() > 17:
+			trail.pop_front()
+	var orbiting := bonuses.has(Kind.FIREFLIES)
+	var pulling := bonuses.has(Kind.BLACK_HOLE)
+	if not pulling and not orbiting and trail.is_empty():
+		return
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.is_queued_for_deletion() or enemy.is_in_group("bosses"):
+			continue
+		var point: Vector2 = enemy.position
+		if pulling and enemy.get_script() == ENEMY and not enemy.frozen and point.distance_squared_to(vortex) < 230 * 230:
+			enemy.position = point.move_toward(vortex, 16)
+		if orbiting:
+			for i in 3:
+				if point.distance_squared_to(_orbit(i)) < 28 * 28:
+					enemy.take_damage(5)
+					break
+		for ember in trail:
+			if point.distance_squared_to(ember) < 23 * 23:
+				enemy.take_damage(1)
+				break
+
+
+func _draw_bonuses() -> void:
+	var lamp: Vector2 = main.lantern.position
+	var reduced: bool = get_node("/root/DisplaySettings").reduce_effects
+	if bonuses.has(Kind.TWIN):
+		draw_texture_rect(GLOW, Rect2(twin - Vector2(44,44), Vector2(88,88)), false, COLORS[Kind.TWIN])
+		draw_texture_rect(preload("res://art/lantern.svg"), Rect2(twin - Vector2(13,13), Vector2(26,26)), false, Color("#ffb4efca"))
+	if bonuses.has(Kind.FIREFLIES):
+		for i in 3:
+			var p := _orbit(i)
+			draw_texture_rect(GLOW, Rect2(p - Vector2(21,21), Vector2(42,42)), false, COLORS[Kind.FIREFLIES])
+			draw_circle(p, 4, Color("#feffba"), true, -1, true)
+	if bonuses.has(Kind.BLACK_HOLE):
+		draw_circle(vortex, 16, INK)
+		for i in 4:
+			var a: float = i * 1.57 + (0.0 if reduced else main.lantern.elapsed * 3)
+			draw_arc(vortex, 18 + 6*i, a, a + 3.5, 28, Color(COLORS[Kind.BLACK_HOLE], 1 - 0.21*i), 2, true)
+	for i in trail.size():
+		var opacity := 0.2 + 0.6 * i / trail.size()
+		draw_texture_rect(GLOW, Rect2(trail[i] - Vector2(31,31), Vector2(62,62)), false, Color("#ff5d12", opacity))
+		draw_circle(trail[i] + Vector2(sin(i*4.3)*6, -i%7), 2, Color("#ffdd75", opacity), true, -1, true)
+	for i in charges:
+		var start := i * TAU/3 + 0.1
+		draw_arc(lamp, 22, start, start + 1.9, 18, COLORS[Kind.GUARDIAN], 2.5, true)
 
 
 func _clear_sentinel() -> void:
@@ -271,6 +430,9 @@ func _draw_frost_wave() -> void:
 
 func _set_timer(effect: Kind, seconds: int) -> void:
 	var label: Label = timer_labels[effect]
+	if label.get_meta("seconds", -1) == seconds and label.visible == (seconds > 0):
+		return
+	label.set_meta("seconds", seconds)
 	label.visible = seconds > 0
 	if label.visible:
 		var name_text: String = NAMES[effect] + (" · energy ×2" if effect == Kind.KINDLING else "")
@@ -278,15 +440,20 @@ func _set_timer(effect: Kind, seconds: int) -> void:
 
 
 func _refresh_status() -> void:
-	var seconds := Vector3i(ceili(kindling_remaining), ceili(stillness_remaining), 0)
-	if is_instance_valid(sentinel) and not sentinel.is_queued_for_deletion():
-		seconds.z = ceili(sentinel.remaining)
-	if displayed_seconds != seconds:
-		displayed_seconds = seconds
-		_set_timer(Kind.KINDLING, seconds.x)
-		_set_timer(Kind.STILLNESS, seconds.y)
-		_set_timer(Kind.SENTINEL, seconds.z)
-		timers.visible = seconds != Vector3i.ZERO
+	var night = main.night
+	forecast.visible = night.sky >= 0
+	if forecast.visible:
+		forecast.text = night.NAMES[night.sky]
+	event_hint.visible = night.event != night.Event.NONE
+	if event_hint.visible:
+		event_hint.text = night.HINTS[night.event]
+	var has_sentinel := is_instance_valid(sentinel) and not sentinel.is_queued_for_deletion()
+	_set_timer(Kind.KINDLING, ceili(kindling_remaining))
+	_set_timer(Kind.STILLNESS, ceili(stillness_remaining))
+	_set_timer(Kind.SENTINEL, ceili(sentinel.remaining) if has_sentinel else 0)
+	for effect in bonuses:
+		_set_timer(effect, ceili(bonuses[effect]))
+	timers.visible = forecast.visible or has_sentinel or kindling_remaining > 0 or stillness_remaining > 0 or not bonuses.is_empty()
 	if active and not explained_kinds.has(kind):
 		explained_kinds[kind] = true
 		explain_current = true
@@ -302,18 +469,12 @@ func _refresh_status() -> void:
 
 
 func _explanation() -> String:
-	match kind:
-		Kind.KINDLING:
-			return "Double your energy generation for %d seconds." % int(KINDLING_DURATION)
-		Kind.FLARE:
-			return "Damage all nearby enemies."
-		Kind.SENTINEL:
-			return "Summon a powerful turret for %d seconds." % int(SENTINEL_SCRIPT.DURATION)
-		_:
-			return "Freeze all enemies for %d seconds." % int(STILLNESS_DURATION)
+	return HINTS[kind]
 
 
 func _draw() -> void:
+	if not bonuses.is_empty():
+		_draw_bonuses()
 	if active:
 		_draw_marker(kind, pickup_position, remaining)
 

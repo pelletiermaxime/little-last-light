@@ -27,6 +27,7 @@ var profile_path := "user://progress-v1.json"
 @onready var clearing := $Clearing
 
 var encounters := ENCOUNTER_DIRECTOR.new()
+var night := preload("res://game/forest_night.gd").new()
 var achievements := preload("res://game/achievement_tracker.gd").new()
 var phase: Phase = Phase.PREPARATION
 var pickups: Node2D
@@ -115,6 +116,7 @@ func _ready() -> void:
 	lantern.died.connect(_on_lantern_died)
 	pickups = preload("res://game/run_pickups.gd").new()
 	add_child(pickups)
+	add_child(night)
 	load_progress()
 	configure_lantern()
 	for turret in get_tree().get_nodes_in_group("turrets"):
@@ -261,7 +263,12 @@ func quit_game() -> void:
 		get_tree().quit()
 
 
-func start_run() -> void:
+func start_tonight() -> void:
+	start_run($PreparationUI.forecast.selected)
+
+
+# Scripted encounters can still request a neutral, repeatable baseline.
+func start_run(sky := -1) -> void:
 	if phase != Phase.PREPARATION or $BuildController.placing:
 		return
 	get_node("/root/GameAudio").play(&"confirm")
@@ -285,6 +292,7 @@ func start_run() -> void:
 	boss_reward_notice_until = 0.0
 	autosave_elapsed = 0.0
 	phase = Phase.RUNNING
+	night.begin(sky)
 	lantern.running = true
 	# Retire the placement cursor and controls once when leaving preparation.
 	$BuildController.queue_redraw()
@@ -304,6 +312,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	$TouchLayer/TouchControls.reset()
 	get_tree().paused = false
 	lantern.running = false
+	night.reset()
 	pickups.reset()
 	# Capture the result before banking clears this run's energy.
 	var survival := minf(lantern.elapsed, night_duration())
@@ -362,6 +371,7 @@ func continue_to_preparation() -> void:
 	clearing.reset()
 	lantern.get_node("Light").reset()
 	$ResultsScreen.hide_results()
+	$PreparationUI.forecast.roll()
 	$PreparationUI.open_view(0)
 	$BuildController._update_interface()
 	lantern._update_status()
@@ -398,6 +408,7 @@ func _clear_enemies() -> void:
 
 func _set_turrets_active(active: bool) -> void:
 	for turret in get_tree().get_nodes_in_group("turrets"):
+		turret.pickups = pickups if active else null
 		turret.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 		turret.reset_attack()
 

@@ -136,7 +136,11 @@ func set_stage(value: float, light := Vector2.ZERO, hush := 0.0) -> void:
 	stage = value
 	moonlight = light
 	weather.set_stage(value, light.x, hush)
-	sky.set_shader_parameter("moonlight", light)
+	var night = get_parent().night
+	var illumination := light
+	if night.sky == night.Skies.MOON:
+		illumination.y = maxf(light.y, 0.43 * (1.0 - smoothstep(1.2, 2.0, stage)))
+	sky.set_shader_parameter("moonlight", illumination)
 	var i := mini(floori(value), 4)
 	var blend := smoothstep(0.0, 1.0, value - i)
 	sky.set_shader_parameter("tint", TINT[i].lerp(TINT[i + 1], blend))
@@ -149,6 +153,8 @@ func set_stage(value: float, light := Vector2.ZERO, hush := 0.0) -> void:
 	sky.set_shader_parameter("dawn", maxf(0.0, stage - 4.0))
 	_refresh_mist()
 	firefly_strength = lerpf(lerpf(FIREFLIES[i], FIREFLIES[i + 1], blend), 0.86, light.x)
+	if night.sky == night.Skies.FIREFLIES:
+		firefly_strength += 0.55 * (1.0 - smoothstep(3.5, 3.9, stage))
 	insects.visible = banks[0].visible and firefly_strength > 0.0
 	pollen.visible = banks[0].visible and stage > 4.0
 

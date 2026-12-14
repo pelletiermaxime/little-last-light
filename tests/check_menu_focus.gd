@@ -45,6 +45,26 @@ func check() -> void:
 	press(JOY_BUTTON_A)
 	press(JOY_BUTTON_B)
 	expect_focus(prep.records_button, "Back restores the Records entry button")
+	prep.codex_button.grab_focus()
+	press(JOY_BUTTON_A)
+	var codex = prep.codex_page
+	await process_frame
+	await process_frame
+	expect_focus(codex.tabs.get_child(0), "Codex opens on Powerups")
+	press(JOY_BUTTON_DPAD_RIGHT)
+	press(JOY_BUTTON_A)
+	expect_focus(codex.tabs.get_child(1), "Right opens the next section with Confirm")
+	assert(codex.rows.pursuer.unknown.is_visible_in_tree())
+	press(JOY_BUTTON_DPAD_RIGHT)
+	press(JOY_BUTTON_A)
+	assert(codex.rows.drencher.unknown.is_visible_in_tree())
+	for section in [3, 4]:
+		press(JOY_BUTTON_DPAD_RIGHT)
+		press(JOY_BUTTON_A)
+		expect_focus(codex.tabs.get_child(section), "Controller reaches events and forecasts")
+		assert(codex.pages.get_child(section).is_visible_in_tree())
+	press(JOY_BUTTON_B)
+	expect_focus(prep.codex_button, "Back restores the Codex entry button")
 	prep.open_view(prep.View.PLACEMENT)
 	controls._process(0.1)
 	expect_focus(null, "Placement leaves the arena cursor in control")

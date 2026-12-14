@@ -8,6 +8,13 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Added
+
+- Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
+- Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars, protect wandering spirits and survive eclipses and blood moons without pausing the night.
+- Eight new temporary pickups let you speed up turrets, extend their boosts, summon a ghost lantern, call lightning, surround yourself with fireflies, leave burning trails, shield the lantern or draw shadows into a vortex.
+- The refuge Codex records the powerups you collect, enemies and bosses you encounter, forest events you witness and forecasts you play. Look up effects, durations and tips for your next run.
+
 ### Changed
 
 - The 1.0 desktop alpha saves progress locally across alpha updates and keeps Free Edition saves separate. Online score submissions are disabled during the alpha.

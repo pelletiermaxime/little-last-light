@@ -1,0 +1,97 @@
+extends SceneTree
+
+const NIGHT := preload("res://game/forest_night.gd")
+var path := "user://codex-check-%d.json" % OS.get_process_id()
+
+
+func _initialize() -> void:
+	check.call_deferred()
+
+
+func new_game():
+	var game = load("res://main.tscn").instantiate()
+	game.save_path = path
+	root.add_child(game)
+	current_scene = game
+	return game
+
+
+func check() -> void:
+	ProjectSettings.set_setting("leaderboard/api_url", "")
+	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
+	var game = new_game()
+	game.encounters._spawn_enemy()
+	game.encounters._spawn_boss()
+	assert(game.encounters.seen.is_empty())
+	game.start_run()
+	game.encounters._spawn_enemy()
+	game.encounters._spawn_enemy()
+	game.encounters._spawn_charger()
+	game.encounters._spawn_boss()
+	assert(game.encounters.seen.size() == 3)
+	game.lantern.take_damage(999)
+	game.free()
+	game = new_game()
+	await process_frame
+	var prep = game.get_node("PreparationUI")
+	var codex = prep.codex_page
+	prep.codex_button.pressed.emit()
+	codex.select(1)
+	assert(codex.rows.pursuer.info.is_visible_in_tree() and codex.rows.charger.info.is_visible_in_tree())
+	codex.select(2)
+	assert(codex.rows.drencher.info.is_visible_in_tree() and codex.rows.drencher.portrait.revealed)
+	assert(codex.rows.rainkeeper.unknown.is_visible_in_tree() and not codex.rows.rainkeeper.portrait.revealed)
+	assert(not codex.rows.snuffer.info.is_visible_in_tree())
+	prep.go_back()
+	game.start_run()
+	game.lantern.elapsed = 600
+	game.encounters.update_rainkeeper_encounter()
+	assert(game.encounters.seen.has("rainkeeper") and not game.encounters.seen.has("snuffer"))
+	game.lantern.elapsed = game.night_duration()
+	game.encounters.update_final_encounter()
+	game.end_run(true)
+	game.continue_to_preparation()
+	prep.codex_button.pressed.emit()
+	assert(game.encounters.seen.size() == 5)
+	assert(codex.rows.snuffer.info.is_visible_in_tree() and codex.rows.rainkeeper.portrait.revealed)
+	codex.select(3)
+	var star := NIGHT.event_key(NIGHT.Event.STAR)
+	assert(codex.rows[star].unknown.is_visible_in_tree())
+	prep.go_back()
+	prep.forecast.choose(1)
+	var played := NIGHT.forecast_key(prep.forecast.selected)
+	var unplayed := NIGHT.forecast_key(prep.forecast.offers[0])
+	assert(not game.encounters.seen.has(played))
+	game.start_tonight()
+	assert(game.encounters.seen.has(played) and not game.encounters.seen.has(unplayed))
+	for i in 2:
+		game.night.start_event(NIGHT.Event.STAR)
+		game.night._advance_event(10)
+	assert(game.pickups.discovered.is_empty(), "Missing the star should not reveal Overcharge")
+	game.end_run(true)
+	game.free()
+	game = new_game()
+	await process_frame
+	prep = game.get_node("PreparationUI")
+	codex = prep.codex_page
+	prep.codex_button.pressed.emit()
+	codex.select(3)
+	assert(codex.rows[star].info.is_visible_in_tree() and codex.rows[star].portrait.revealed)
+	assert(game.encounters.seen.size() == 7)
+	codex.select(4)
+	assert(codex.rows[played].info.is_visible_in_tree() and codex.rows[unplayed].unknown.is_visible_in_tree())
+	prep.go_back()
+	for sky in NIGHT.Skies.values():
+		game.start_run(sky)
+		for kind in NIGHT.Event.values():
+			game.night.start_event(kind)
+		game.end_run(true)
+		game.continue_to_preparation()
+	assert(game.encounters.seen.size() == 14)
+	prep.codex_button.pressed.emit()
+	for key in codex.rows:
+		assert(codex.rows[key].portrait.revealed)
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("PASS: Codex sightings, duplicates, defeat, reload, hidden entries, missed events and played forecasts")
+	quit()

@@ -123,6 +123,9 @@ func set_stage(stage: float, break_strength := 0.0, silence := 0.0) -> void:
 		ending_storm = false
 	intensity = (0.04 * smoothstep(0.85, 1.45, stage) + 0.22 * smoothstep(1.45, 2.1, stage)
 		+ 0.74 * smoothstep(2.05, 3.0, stage)) * (1.0 - smoothstep(3.24, 3.9, stage))
+	var night = lantern.get_parent().night
+	if night.sky == night.Skies.STORM:
+		intensity = maxf(intensity, 0.26 * (1.0 - smoothstep(1.6, 2.1, stage)))
 	intensity *= 1.0 - maxf(rest, hush)
 	storm = smoothstep(2.28, 2.98, stage) * (1.0 - smoothstep(3.26, 3.72, stage))
 	storm *= 1.0 - maxf(rest, hush)

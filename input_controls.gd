@@ -27,7 +27,7 @@ func _ready() -> void:
 	var results = main.get_node("ResultsScreen")
 	var settings = main.get_node("SettingsScreen")
 	# These actions play their own cue after validating the game action.
-	get_node("/root/GameAudio").bind_buttons(main, [prep.place_button, prep.upgrades_button, prep.records_button, prep.back_button, prep.hide_button, prep.show_button, build.start_button, build.cancel_button, build.damage_button, build.rate_button, build.health_button, pause.resume_button, pause.end_run_button, pause.settings_button, prep.settings_button, settings.volume_button, settings.mute_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button, results.page_button, results.continue_button])
+	get_node("/root/GameAudio").bind_buttons(main, [prep.place_button, prep.upgrades_button, prep.codex_button, prep.records_button, prep.back_button, prep.hide_button, prep.show_button, build.start_button, build.cancel_button, build.damage_button, build.rate_button, build.health_button, pause.resume_button, pause.end_run_button, pause.settings_button, prep.settings_button, settings.volume_button, settings.mute_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button, results.page_button, results.continue_button])
 	# The autoload remembers the device across scene resets. A new BuildController
 	# must inherit it even when the next controller event does not change devices.
 	_input_type_changed(prompts.get_last_input_type(), prompts._last_controller)
@@ -165,7 +165,7 @@ func _input(event: InputEvent) -> void:
 	elif event.is_action_pressed("sell_turret") and placement:
 		main.get_node("BuildController").sell_selected_turret()
 	elif event.is_action_pressed("start_run") and main.phase == main.Phase.PREPARATION:
-		main.start_run()
+		main.start_tonight()
 	elif event.button_index == JOY_BUTTON_DPAD_LEFT:
 		move_menu_direction(JOY_AXIS_LEFT_X, -1)
 	elif event.button_index == JOY_BUTTON_DPAD_RIGHT:
@@ -270,6 +270,8 @@ func focus_default(allow_placement_toolbar := false) -> void:
 		preferred = main.get_node("GameHUD").leaderboard.default_control()
 		if preferred == null:
 			preferred = prep.back_button
+	elif prep.view == prep.View.CODEX:
+		preferred = prep.codex_page.selected
 	elif prep.view == prep.View.ACHIEVEMENTS:
 		preferred = prep.back_button
 	var controls := menu_controls()
@@ -295,8 +297,13 @@ func move_focus(direction: int) -> void:
 func move_menu_direction(axis: int, direction: int) -> void:
 	var prep = main.get_node("PreparationUI")
 	var settings = main.get_node("SettingsScreen")
-	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view == prep.View.UPGRADES and not settings.is_open() and not get_tree().paused
+	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view in [prep.View.UPGRADES, prep.View.CODEX] and not settings.is_open() and not get_tree().paused
 	var focused := get_viewport().gui_get_focus_owner()
+	if prep.forecast.visible and focused != null and prep.forecast.is_ancestor_of(focused):
+		spatial = true
+	elif focused == main.get_node("BuildController").start_button and axis == JOY_AXIS_LEFT_Y and direction < 0:
+		prep.forecast.row.get_child(prep.forecast.offers.find(prep.forecast.selected)).grab_focus()
+		return
 	if settings.is_open() and settings.menu.options.columns == 2 and focused and settings.menu.options.is_ancestor_of(focused):
 		spatial = true
 	if not spatial or focused == null:
