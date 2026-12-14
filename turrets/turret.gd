@@ -1,5 +1,19 @@
 extends Node2D
 
+# Kept by the run even after a temporary Sentinel disappears.
+var performance: Dictionary = {}
+
+
+func track_run(entries: Array, arena: Vector2) -> void:
+	performance = {"kind": turret_type, "point": position / arena, "hits": 0, "damage": 0.0}
+	entries.append(performance)
+
+
+func record_hit(amount: float) -> void:
+	if not performance.is_empty():
+		performance.hits += 1
+		performance.damage += amount
+
 # Idle turrets throttle target searches, even with a large swarm.
 const IDLE_SEARCH_INTERVAL: float = 0.1
 const BOOST_RADIUS: float = 110.0
@@ -153,6 +167,7 @@ func _attack(delta: float) -> void:
 			get_node("/root/GameAudio").play(SHOT_SOUNDS[turret_type], global_position)
 			var before: float = enemy.health
 			enemy.take_damage(damage * multiplier)
+			record_hit(before - enemy.health)
 			if effects and enemy.health < before and shot_time > 0.0 and not is_queued_for_deletion():
 				effects.shot(turret_type, global_position, shot_endpoint)
 			queue_redraw()

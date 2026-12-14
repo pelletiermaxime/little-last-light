@@ -130,7 +130,7 @@ func _input(event: InputEvent) -> void:
 			main.get_node("PauseScreen").resume()
 		elif main.phase == main.Phase.RESULTS:
 			var results = main.get_node("ResultsScreen")
-			if results.showing_records:
+			if results.showing_records or results.defense.visible:
 				results.show_page(false)
 			else:
 				main.continue_to_preparation()

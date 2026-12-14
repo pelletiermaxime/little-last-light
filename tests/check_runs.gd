@@ -49,6 +49,9 @@ func check() -> void:
 	expect(game.phase == game.Phase.PREPARATION, "Cannot start mid-placement")
 	key(KEY_ESCAPE)
 	expect(turret.visible and turret.position == original and not build.placing, "Cancelled move restores original")
+	# This accounting test uses base income. A random Full Moon adds 25%.
+	var forecast = game.get_node("PreparationUI").forecast
+	forecast.choose(1 if forecast.offers[0] == game.night.Skies.MOON else 0)
 	key(KEY_ENTER)
 	expect(game.phase == game.Phase.RUNNING and lantern.running, "Enter starts combat")
 	game.banked_energy = 60.0

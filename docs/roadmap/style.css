@@ -1,0 +1,146 @@
+* {box-sizing:border-box}
+:root {
+  --rail:266px; --gold:#f1c482; --paper:#f6edda; --muted:#a0b2c1;
+  --line:#263443; --surface:#101d29; --mint:#96d4bc;
+  --serif:Georgia,"Liberation Serif",serif;
+  font:15px/1.55 system-ui,sans-serif; color:var(--paper); background:#09111b;
+}
+body,h1,h2,h3,p {margin:0}
+body {padding-left:var(--rail); min-height:100vh; background:radial-gradient(ellipse at 60% 0%,#132438,transparent 65vh)}
+a {color:var(--gold);text-decoration:none}
+button,a,select {cursor:pointer}
+button,select,input,textarea {font:inherit;color:inherit;background:#0b1520;border:1px solid #344553;border-radius:7px;padding:8px 13px}
+button {font-size:13px;font-weight:550}
+button:hover:not(:disabled),select:hover {border-color:var(--gold);color:var(--gold)}
+button:disabled {opacity:.5;cursor:default}
+:focus-visible {outline:2px solid var(--gold);outline-offset:3px}
+main:focus {outline:none}
+svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+aside {position:fixed;inset:0 auto 0 0;width:var(--rail);background:#0b141f;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.brand {display:flex;align-items:center;gap:10px;padding:0 21px;min-height:83px;font:600 23px var(--serif);color:var(--paper)}
+.brand img {filter:drop-shadow(0 0 11px #f99c3b52)}
+nav {padding:4px 13px;overflow:auto;flex:1;scrollbar-width:thin}
+nav a {color:#b5c4d3;display:flex;align-items:center;gap:12px;font-size:14px;padding:10px 12px;border-radius:7px;line-height:1.45;margin:2px 0}
+nav small {font-size:11px;letter-spacing:.03em;font-weight:650;color:#849bae}
+nav a:hover {background:#152536}
+nav a[aria-current] {color:var(--gold);background:#302a23;box-shadow:inset 2px 0 #f6bd6d}
+nav a[aria-current] small {color:inherit}
+nav i,#count {margin-left:auto;font-size:11px;font-style:normal}
+#count {background:#203142;color:#d6e4ed;min-width:21px;padding:2px;text-align:center;border-radius:15px}
+.storage {padding:16px 22px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+#status::before {content:'';background:var(--mint);display:inline-block;width:6px;height:6px;margin:0 9px 2px 0;border-radius:100%}
+.error {color:#ffafa1}
+#status.error::before {background:currentColor}
+#save {margin-top:9px}
+.label {font:650 11px/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.16em;color:var(--gold)}
+nav h2.label {padding:0 12px;color:#889caf;margin:26px 0 12px}
+header,main {width:min(1100px,92%);margin:auto}
+header {height:82px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:14px;gap:10px}
+#download,.comment,.primary,footer a {display:inline-flex;gap:9px;align-items:center;justify-content:center}
+#download {color:#e6ddca;background:#142231}
+#jump {display:none}
+main {padding-bottom:80px}
+h1,h2,h3 {font-family:var(--serif);font-weight:500;line-height:1.13;text-wrap:balance}
+h1 {font-size:clamp(42px,4.6vw,68px);letter-spacing:-.035em;margin:13px 0}
+h2 {font-size:32px;margin:42px 0 17px}
+h3 {font-size:25px;margin:6px 0}
+p {color:#b7c7d5;max-width:75ch}
+.hero {
+  background:linear-gradient(90deg,#0c1c2c 39%,#0c1c2bb0 51%,#07132300 71%),
+    url('../../art/refuge.png') right 64% / 61% auto no-repeat;
+  border:1px solid #43505a;border-radius:18px;overflow:hidden;
+  padding:clamp(28px,3.3vw,53px);box-shadow:0 14px 44px #0002;
+}
+.hero p {max-width:min(51%,440px);font-size:17px;color:#c6d4dc}
+.primary {border-radius:7px;margin-top:26px;color:#271d10;font-weight:650;font-size:14px;padding:12px 19px;background:linear-gradient(#fcd998,#e9b672);box-shadow:0 2px 16px #ffbe5120}
+.primary:hover {filter:brightness(1.1)}
+.heading,.progress,.actions,footer,.filters {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.heading {margin:34px 0 6px}
+.heading h2 {margin:0}
+.progress,.meta,.hint {color:var(--muted);font-size:13px}
+progress {height:6px;width:110px;appearance:none;border:none;background:#283848;overflow:hidden;border-radius:9px}
+progress::-webkit-progress-bar {background:#283848}
+progress::-webkit-progress-value {background:var(--gold)}
+progress::-moz-progress-bar {background:var(--gold)}
+.grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.tile,article,.result {border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--paper)}
+.tile {display:flex;gap:18px;padding:25px 22px;background:linear-gradient(115deg,#152533,#0f1b28);transition:border-color .16s}
+.tile:hover,.result:hover,article.found {border-color:#b29364}
+.tile .label {font-size:10.5px;color:#c9b493}
+.tile p {font-size:14px;color:#adbfcd}
+.meta {margin-top:15px}
+.arrow {margin-left:auto;color:#829aab;align-self:center}
+.tile:hover .arrow {color:var(--gold)}
+.badge {width:49px;height:49px;display:grid;place-items:center;border-radius:50%;flex-shrink:0;color:var(--accent);border:1px solid color-mix(in srgb,currentColor 32%,transparent);background:color-mix(in srgb,currentColor 8%,transparent)}
+.badge svg {width:26px;height:26px;stroke-width:1.55;filter:drop-shadow(0 0 7px currentColor)}
+.intro {margin:21px 0}
+.intro .badge {float:right;width:75px;height:75px;margin-left:12px}
+.intro .badge svg {width:38px;height:38px}
+.intro p {font-size:18px;color:#ccdae5}
+.trial {margin:26px 0;padding:4px 0 4px 20px;border-left:2px solid #9e825b;color:#b7c8d6;max-width:85ch}
+.trial strong {display:block;color:var(--gold);margin-bottom:4px}
+main h2.label {margin:24px 0 8px}
+details {border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:7px 0}
+summary {padding:12px 16px;cursor:pointer;font-weight:550}
+summary:hover,summary::marker {color:var(--gold)}
+summary i {float:right;font-size:12px;font-style:normal}
+details article {margin:0;padding:0 16px 16px;border:none}
+details ul {margin:0;padding-left:20px;color:#c0cfdd;max-width:76ch}
+details li+li {margin-top:8px}
+article,.result {margin:12px 0;padding:21px 25px}
+article h3 {margin:0 0 8px}
+article.whole {background:linear-gradient(105deg,#24292c,#121e2c);border-color:#534a3f}
+.actions {margin-top:18px}
+.votes {display:flex;gap:8px;flex-wrap:wrap}
+[data-vote] {--vote:var(--muted);color:var(--vote)}
+[data-vote="Love it"] {--vote:#ffafc9}
+[data-vote="Keep"] {--vote:#94dfbb}
+[data-vote="Discuss"] {--vote:#f2cc8c}
+[data-vote="Later"] {--vote:#a9c6ff}
+[data-vote="Reject"] {--vote:#f79c91}
+button[aria-pressed="true"],button[aria-pressed="true"]:hover:not(:disabled) {background:var(--vote);color:#0c1721;border-color:var(--vote)}
+.comment {color:#ccdae6;background:transparent;border-color:transparent}
+textarea {margin-top:15px;width:100%;resize:vertical;min-height:76px;vertical-align:top}
+footer {margin-top:35px}
+footer a:hover,#crumb a:hover {text-decoration:underline}
+.filters {margin:27px 0}
+.filters input {flex:1;min-width:140px}
+.result {display:block;overflow-wrap:anywhere}
+.result span {margin-left:14px;font-size:13px}
+.result p {white-space:pre-wrap;margin-top:6px}
+@media (max-width:1160px) {
+  :root {--rail:244px}
+  .tile {gap:13px;padding:20px 15px}
+  .tile .arrow {display:none}
+  .badge {width:40px;height:40px}
+  nav a {font-size:13px;gap:9px}
+}
+@media (max-width:960px) {
+  body {padding:0}
+  aside,#crumb {display:none}
+  #jump {display:block;min-width:0;max-width:52%}
+  .storage {position:fixed;left:0;bottom:0;right:0;background:#0a131ff7;padding:9px 4%;z-index:2}
+  aside {display:contents}
+  nav,.brand {display:none}
+  header {height:70px}
+}
+@media (max-width:720px) {
+  .grid {grid-template-columns:1fr}
+  .hero {padding:167px 23px 24px;background:linear-gradient(transparent 100px,#0c1c2c 183px),url('../../art/refuge.png') center calc(83px - 55vw) / 100% auto no-repeat}
+  .hero p {max-width:none;font-size:15px}
+  .hero .label {font-size:10px;text-shadow:0 1px 4px black}
+  .hero h1 {font-size:39px}
+  .heading {align-items:flex-start;gap:6px}
+  h2 {font-size:28px}
+  .intro .badge {width:42px;height:42px}
+  .intro .badge svg {width:23px;height:23px}
+  .intro p {font-size:16px}
+  article,.result {padding:18px 15px}
+  .votes {gap:6px}
+  .votes button,#download {padding:8px;font-size:12px}
+  #download svg {display:none}
+  .actions {gap:7px}
+  .comment {padding:6px 0}
+  header select {font-size:13px;padding:8px}
+  main {padding-bottom:120px}
+}

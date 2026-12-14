@@ -28,6 +28,7 @@ func _attack(delta: float) -> void:
 				continue
 			if global_position.distance_squared_to(enemy.global_position) <= attack_range * attack_range:
 				enemy.apply_slow(slow_factor, slow_duration)
+				record_hit(0.0)
 				if effects and visual.motion:
 					effects.ripple(global_position, enemy, attack_range, FLASH_DURATION)
 				hit = true

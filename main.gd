@@ -49,6 +49,7 @@ var save_message: String = ""
 var previous_viewport_size: Vector2
 var save_is_readable: bool = true
 var last_run: Dictionary = {}
+var defense: Array = []
 var run_energy_invested: float = 0.0
 # Editor runs share the dev leaderboard; exports use the stamped release.
 var game_version: String = "dev" if OS.has_feature("editor") else str(ProjectSettings.get_setting("application/config/version", "0.0.1"))
@@ -277,6 +278,9 @@ func start_run(sky := -1) -> void:
 	pickups.reset()
 	# Snapshot the defense budget before the run. Unspent savings do not help survival.
 	run_energy_invested = defense_investment()
+	defense = []
+	for turret in get_tree().get_nodes_in_group("turrets"):
+		turret.track_run(defense, get_arena_rect().size)
 	run_assisted = not leaderboard_eligible()
 	achievements.enroll()
 	assisted_progress = assisted_progress or run_assisted
@@ -321,6 +325,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	var new_clear: bool = eligible and victory and (previous_clear == 0.0 or lantern.elapsed < previous_clear)
 	last_run = {"duration": lantern.elapsed, "survival": survival, "victory": victory, "energy": lantern.energy, "new_best": new_clear if victory else survival > best_time, "voluntary": voluntary}
 	last_run.boss_bonus = boss_reward_amount
+	last_run.defense = defense
 	last_run.assisted = not eligible
 	last_run.new_best = eligible and last_run.new_best
 	if eligible:

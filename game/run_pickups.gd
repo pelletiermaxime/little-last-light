@@ -255,6 +255,7 @@ func _collect() -> void:
 		sentinel.effects = main.get_node("CombatEffects")
 		sentinel.damage = maxf(4.0, main.turret_damage() * 2.0)
 		sentinel.position = pickup_position
+		sentinel.track_run(main.defense, main.get_arena_rect().size)
 		add_child(sentinel)
 	elif kind == Kind.STILLNESS:
 		get_node("/root/GameAudio").play(&"stillness")

@@ -10,6 +10,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
 - Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
 - Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars, protect wandering spirits and survive eclipses and blood moons without pausing the night.
 - Eight new temporary pickups let you speed up turrets, extend their boosts, summon a ghost lantern, call lightning, surround yourself with fireflies, leave burning trails, shield the lantern or draw shadows into a vortex.

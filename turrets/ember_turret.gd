@@ -54,7 +54,9 @@ func _release_attack() -> void:
 		if enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 			continue
 		if enemy.global_position.distance_squared_to(shot_endpoint) <= SPLASH_RADIUS * SPLASH_RADIUS:
+			var before: float = enemy.health
 			enemy.take_damage(launched_damage)
+			record_hit(before - enemy.health)
 	shot_time = FLASH_TIME
 
 

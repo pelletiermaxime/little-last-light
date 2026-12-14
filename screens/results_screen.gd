@@ -19,6 +19,8 @@ var content: VBoxContainer
 var continue_button: Button
 var page_button: Button
 var showing_records := false
+@onready var defense = $Overlay/Card/Content/DefenseStats
+@onready var defense_button: Button = $Overlay/Card/Content/DefenseButton
 var dawn_tween: Tween
 var defeat_tween: Tween
 var normal_overlay_color: Color
@@ -41,6 +43,8 @@ func _ready() -> void:
 	page_button = $Overlay/Card/Content/PageButton
 	continue_button = $Overlay/Card/Content/ContinueButton
 	MENU.link(page_button)
+	MENU.link(defense_button, MENU.ICE)
+	defense_button.pressed.connect(func(): show_page(false, not defense.visible))
 	$Overlay/Card/Content/RecordsCrest.motif = crest.Motif.BOOK
 	MENU.heading($Overlay/Card/Content/RecordsHeading, 32, MENU.PALE)
 	rule.draw.connect(func(): MENU.rule(rule, rule.size / 2.0, rule.size.x * 0.46, MENU.GOLD if main.last_run.get("victory", false) else MENU.ICE))
@@ -51,27 +55,38 @@ func _ready() -> void:
 	overlay.hide()
 
 
-func show_page(records: bool) -> void:
-	var changed := showing_records != records
-	if overlay.visible and showing_records != records:
-		get_node("/root/GameAudio").play(&"confirm" if records else &"back")
+func show_page(records: bool, report := false) -> void:
+	var was_report: bool = defense.visible
+	var changed: bool = showing_records != records or was_report != report
+	var detail := records or report
+	if overlay.visible and changed:
+		get_node("/root/GameAudio").play(&"confirm" if detail else &"back")
 	showing_records = records
-	summary_page.visible = not records
+	summary_page.visible = not detail
 	content.visible = records
-	$Overlay/Card/Content/RecordsCrest.visible = records
-	$Overlay/Card/Content/RecordsHeading.visible = records
+	defense.visible = report
+	defense_button.visible = not records
+	page_button.visible = not report
+	defense_button.text = "Back to summary" if report else "Defense stats"
+	if report:
+		defense.present(main.last_run)
+	$Overlay/Card/Content/RecordsCrest.visible = detail
+	$Overlay/Card/Content/RecordsHeading.visible = detail
+	$Overlay/Card/Content/RecordsHeading.text = "Defense stats" if report else "Records"
 	page_button.text = "Back to summary" if records else ("Leaderboard & publish record" if not main.leaderboard_profile.pending.is_empty() else "Leaderboard")
-	if records:
+	if detail:
 		card.add_theme_stylebox_override("panel", MENU.panel(22))
 	else:
 		var panel := MENU.box(Color.TRANSPARENT)
 		panel.set_content_margin_all(20)
 		card.add_theme_stylebox_override("panel", panel)
-	forest.visible = not records
-	overlay.color = MENU.VEIL if records else Color.TRANSPARENT
+	forest.visible = not detail
+	overlay.color = MENU.VEIL if detail else Color.TRANSPARENT
 	if changed and overlay.visible:
 		if records:
 			main.get_node("Controls").focus_default()
+		elif report or was_report:
+			defense_button.grab_focus()
 		else:
 			page_button.grab_focus()
 	call_deferred("_layout")
@@ -81,9 +96,10 @@ func _layout() -> void:
 	if not is_inside_tree() or not overlay.visible:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	card.size = Vector2(minf(560 if showing_records else 448, viewport_size.x - 32), 0)
+	var width := 640 if defense.visible else (560 if showing_records else 448)
+	card.size = Vector2(minf(width, viewport_size.x - 32), 0)
 	STYLE.fit_card(card, viewport_size)
-	if not showing_records:
+	if summary_page.visible:
 		forest.arrange(viewport_size, card)
 
 
@@ -182,7 +198,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
 	if event.is_action_pressed("start_run") or event.is_action_pressed("cancel_placement"):
-		if showing_records and event.is_action_pressed("cancel_placement"):
+		if (showing_records or defense.visible) and event.is_action_pressed("cancel_placement"):
 			show_page(false)
 		else:
 			main.continue_to_preparation()
