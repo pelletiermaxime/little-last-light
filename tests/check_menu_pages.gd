@@ -101,7 +101,7 @@ func check() -> void:
 			panel.previous_page.pressed.emit()
 			await settle()
 			assert(records_layout(panel, prep.card, prep.back_button) == full_page, "Previous restores the scores without moving controls")
-		visible_inside(prep.card)
+		visible_inside(prep.forest_map.canvas if view == prep.View.MAP else prep.card)
 		for button in controls.menu_controls():
 			if view == prep.View.UPGRADES:
 				button.grab_focus()

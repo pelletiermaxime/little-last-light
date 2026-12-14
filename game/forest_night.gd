@@ -42,7 +42,7 @@ var flash := 0.0
 var income: float:
 	get: return (1.25 if sky == Skies.MOON else 1.0) * (2.0 if event == Event.ECLIPSE else 1.0)
 var swarm_rate: float:
-	get: return 4.0 if event == Event.SWARM and game.lantern.position.distance_to(point) <= SWARM_RADIUS else 0.0
+	get: return 4.0 * game.forests.rate() if event == Event.SWARM and game.lantern.position.distance_to(point) <= SWARM_RADIUS else 0.0
 var pressure: float:
 	get: return 2.0 if event == Event.BLOOD else (1.4 if event == Event.ECLIPSE else 1.0)
 var health_factor: float:
@@ -171,7 +171,7 @@ func _advance_event(delta: float) -> void:
 		if spirit.hp <= 0:
 			_finish_event()
 		elif event_left <= 0:
-			game.lantern.energy += 60.0
+			game.lantern.energy += 60.0 * game.forests.rate()
 			get_node("/root/GameAudio").play(&"upgrade")
 	elif event == Event.SWARM:
 		game.lantern.energy += swarm_rate * delta

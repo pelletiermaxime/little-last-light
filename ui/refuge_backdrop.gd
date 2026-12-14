@@ -12,6 +12,7 @@ var narrow := false
 var title := FontVariation.new()
 var small := FontVariation.new()
 var lettering := Control.new()
+var seals: Array = []
 
 
 func _ready() -> void:
@@ -102,3 +103,8 @@ func _paint_home() -> void:
 		MENU.diamond(lettering, Vector2(334 + s * 121, 183), 3, MENU.GOLD)
 	MENU.diamond(lettering, Vector2(334,183), 11, MENU.GOLD)
 	lettering.draw_line(Vector2(324, 183), Vector2(344, 183), MENU.GOLD, 1.4, true)
+	for i in seals.size():
+		var p := Vector2(334 + 48 * (i - (seals.size() - 1) * 0.5), 218)
+		var tint: Color = MENU.FOREST_COLORS[seals[i]]
+		lettering.draw_texture_rect(MENU.GLOW, Rect2(p - Vector2.ONE * 35, Vector2.ONE * 70), false, Color(tint, 0.5))
+		MENU.seal(lettering, p, tint)

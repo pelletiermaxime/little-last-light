@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS, CODEX }
+enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS, CODEX, MAP }
 const STYLE = preload("res://ui/ui_style.gd")
 const MENU = preload("res://ui/night_menu.gd")
 const CREST = preload("res://ui/night_crest.gd")
@@ -54,6 +54,8 @@ var codex_page := preload("res://screens/codex_page.gd").new()
 @onready var heading := $Card/Padding/Content/Heading
 var dialog_style := MENU.panel(22)
 var forecast := preload("res://ui/forecast_picker.gd").new()
+var map_button := Button.new()
+var forest_map := preload("res://screens/forest_map.gd").new()
 
 
 func using_touch() -> bool:
@@ -95,6 +97,13 @@ func _ready() -> void:
 	hide_button = $Card/Padding/Content/Footer/HideButton
 	records_button = $Card/Padding/Content/Footer/RecordsButton
 	settings_button = $Card/Padding/Content/Footer/SettingsButton
+	map_button.name = "ForestMapButton"
+	map_button.custom_minimum_size.y = 44
+	footer.add_child(map_button)
+	footer.move_child(map_button, codex_button.get_index())
+	map_button.pressed.connect(func(): open_view(View.MAP))
+	add_child(forest_map)
+	forest_map.setup(self)
 	achievements_button = Button.new()
 	achievements_button.name = "AchievementsButton"
 	achievements_button.text = "Achievements"
@@ -186,6 +195,8 @@ func open_view(next: View) -> void:
 	if main.phase != main.Phase.PREPARATION:
 		return
 	if view != next:
+		if view == View.MAP:
+			main.forests.reveal = ""
 		get_node("/root/GameAudio").play(&"back" if next == View.HOME else &"confirm")
 		build.cancel_placement(false)
 		controls_hidden = false
@@ -215,6 +226,8 @@ func go_back() -> void:
 			achievements_button.grab_focus()
 		View.CODEX:
 			codex_button.grab_focus()
+		View.MAP:
+			map_button.grab_focus()
 		View.PLACEMENT:
 			place_button.grab_focus()
 
@@ -292,16 +305,20 @@ func refresh() -> void:
 	if not is_instance_valid(card):
 		return
 	var preparing: bool = main.phase == main.Phase.PREPARATION
-	card.visible = preparing and not (view == View.PLACEMENT and controls_hidden)
+	forest_map.visible = preparing and view == View.MAP
+	card.visible = preparing and view != View.MAP and not (view == View.PLACEMENT and controls_hidden)
 	forest.visible = preparing and view == View.HOME
 	shade.visible = preparing and DIALOGS.has(view)
 	show_button.visible = preparing and view == View.PLACEMENT and controls_hidden
-	if not preparing:
+	if not preparing or forest_map.visible:
 		return
 	var touch := using_touch()
 	if touch:
 		_enable_touch_layout()
 	var home := view == View.HOME
+	map_button.visible = home
+	map_button.text = "Forest map   ·   " + main.forests.REGIONS[main.forests.current].title
+	forest.seals = main.forests.cleared.keys()
 	refuge.visible = home
 	forecast.visible = home
 	counters.visible = home
@@ -457,7 +474,7 @@ func refresh() -> void:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE if placement else Control.MOUSE_FILTER_PASS
 	for parent in [actions, footer]:
 		for child in parent.get_children():
-			if child is Button and child not in [build.start_button, place_button, upgrades_button, codex_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
+			if child is Button and child not in [build.start_button, place_button, upgrades_button, map_button, codex_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
 				for state in ["normal", "hover", "pressed", "disabled"]:
 					var style = child.get_theme_stylebox(state)
 					style.bg_color.a = 0.45 if placement else 1.0

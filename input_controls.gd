@@ -272,6 +272,8 @@ func focus_default(allow_placement_toolbar := false) -> void:
 			preferred = prep.back_button
 	elif prep.view == prep.View.CODEX:
 		preferred = prep.codex_page.selected
+	elif prep.view == prep.View.MAP:
+		preferred = prep.forest_map.buttons[main.forests.current]
 	elif prep.view == prep.View.ACHIEVEMENTS:
 		preferred = prep.back_button
 	var controls := menu_controls()
@@ -297,7 +299,7 @@ func move_focus(direction: int) -> void:
 func move_menu_direction(axis: int, direction: int) -> void:
 	var prep = main.get_node("PreparationUI")
 	var settings = main.get_node("SettingsScreen")
-	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view in [prep.View.UPGRADES, prep.View.CODEX] and not settings.is_open() and not get_tree().paused
+	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view in [prep.View.UPGRADES, prep.View.CODEX, prep.View.MAP] and not settings.is_open() and not get_tree().paused
 	var focused := get_viewport().gui_get_focus_owner()
 	if prep.forecast.visible and focused != null and prep.forecast.is_ancestor_of(focused):
 		spatial = true

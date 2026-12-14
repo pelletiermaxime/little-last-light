@@ -99,11 +99,14 @@ func check() -> void:
 	assert(alpha_slot.ends_with("-1.0-alpha.json") and scene.banked_energy == 0)
 	assert(not scene.PROGRESS_STORE.same_board("1.0.0-alpha.1", "1.0.0-alpha.01"))
 	scene.banked_energy = 123
+	scene.forests.lifetime = 41620
+	scene.forests.cleared.woods = true
 	assert(scene.save_progress())
 	scene.free()
 	await process_frame
 	scene = game("1.0.0-alpha.12")
 	assert(scene.save_path == alpha_slot and scene.banked_energy == 123, "Alpha updates share progress")
+	assert(scene.forests.unlocked("wilds") and scene.forests.cleared.has("woods"))
 	scene.free()
 	await process_frame
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -112,6 +115,7 @@ func check() -> void:
 	scene = game("1.0.0")
 	assert(scene.save_path != alpha_slot and not scene.PROGRESS_STORE.same_board("1.0.0-alpha.1", "1.0.0"))
 	assert(scene.banked_energy == 0.0 and scene.best_time == 0.0, "Unversioned old saves start fresh")
+	assert(scene.forests.lifetime == 0 and scene.forests.cleared.is_empty(), "1.0 starts with no alpha earnings or seals")
 	scene.free()
 	ProjectSettings.set_setting("application/config/version", original)
 	for slot in slots:

@@ -35,13 +35,7 @@ static func slot_path(profile: String, editor: bool) -> String:
 	return profile.get_basename() + ("-editor-" if editor else "-") + board + ".json"
 
 
-static func save_progress(game: Node2D) -> bool:
-	if not game.save_is_readable:
-		# An intentionally emptied file is a fresh profile, not corrupt data to protect.
-		if not FileAccess.file_exists(game.save_path) or FileAccess.get_file_as_string(game.save_path).strip_edges().is_empty():
-			game.save_is_readable = true
-		else:
-			return false
+static func _layout(game: Node2D) -> Dictionary:
 	var positions: Array = []
 	var purchase_costs: Array = []
 	var turret_types: Array = []
@@ -51,11 +45,38 @@ static func save_progress(game: Node2D) -> bool:
 		positions.append([point.x, point.y])
 		purchase_costs.append(turret.purchase_cost)
 		turret_types.append(turret.turret_type)
+	return {"turrets": positions, "turret_costs": purchase_costs, "turret_types": turret_types,
+		"version_bests": game.version_bests, "version_clears": game.version_clears,
+		"best_time": game.best_time, "legacy_best_time": game.legacy_best_time}
+
+
+static func switch_layout(game: Node2D, id: String) -> void:
+	var forests = game.forests
+	forests.stored[forests.current] = _layout(game)
+	forests.current = id
+	var size: Vector2 = game.get_arena_rect().size
+	var starter := Vector2(0.5, 0.5) + Vector2(80, 0) / size
+	var fresh := {"turrets":[[starter.x, starter.y]], "best_time":0.0}
+	_restore_layout(game, forests.stored.get(id, fresh))
+	forests.stored.erase(id)
+
+
+static func save_progress(game: Node2D) -> bool:
+	if not game.save_is_readable:
+		# An intentionally emptied file is a fresh profile, not corrupt data to protect.
+		if not FileAccess.file_exists(game.save_path) or FileAccess.get_file_as_string(game.save_path).strip_edges().is_empty():
+			game.save_is_readable = true
+		else:
+			return false
 	# Include current earnings without banking them twice in the live game.
-	var data := {"version": 1, "energy": game.banked_energy + game.lantern.energy, "best_time": game.best_time, "turrets": positions, "version_bests": game.version_bests, "legacy_best_time": game.legacy_best_time, "leaderboard": game.leaderboard_profile}
-	data.turret_costs = purchase_costs
-	data.version_clears = game.version_clears
-	data.turret_types = turret_types
+	var data := _layout(game)
+	data.version = 1
+	data.energy = game.banked_energy + game.lantern.energy
+	data.lifetime_energy = game.forests.lifetime + game.lantern.energy
+	data.forest = game.forests.current
+	data.other_forests = game.forests.stored
+	data.dawn_seals = game.forests.cleared.keys()
+	data.leaderboard = game.leaderboard_profile
 	data.upgrades = game.upgrade_levels()
 	data.discovered_powerups = game.pickups.discovered
 	data.encountered = game.encounters.seen.keys()
@@ -132,6 +153,22 @@ static func load_progress(game: Node2D) -> void:
 	game.proximity_level = int(upgrades.get("proximity", 0))
 	for kind in game.slow_levels:
 		game.slow_levels[kind] = int(upgrades.get(kind, 0))
+	var forests = game.forests
+	forests.current = data.get("forest", forests.WOODS)
+	forests.stored = data.get("other_forests", {})
+	for id in data.get("dawn_seals", []):
+		forests.cleared[id] = true
+	_restore_layout(game, data)
+	if game.version_clears.has(game.game_version):
+		forests.cleared[forests.current] = true
+	forests.lifetime = data.get("lifetime_energy", 0.0)
+	game.leaderboard_profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
+	if game.assisted_progress or (not game.leaderboard_profile.pending.is_empty() and not same_board(game.leaderboard_profile.pending.version, game.game_version)):
+		game.leaderboard_profile.pending = {}
+	game.summary = "Welcome back. Your energy and turret layout are ready.\nBest run: %ds" % int(game.best_time)
+
+
+static func _restore_layout(game: Node2D, data: Dictionary) -> void:
 	# A legacy record's release cannot be inferred; preserve it separately.
 	game.legacy_best_time = float(data.get("legacy_best_time", data.best_time if not data.has("version_bests") else 0.0))
 	game.version_bests = data.get("version_bests", {})
@@ -150,9 +187,6 @@ static func load_progress(game: Node2D) -> void:
 				fastest = elapsed
 	if fastest > 0.0:
 		game.version_clears[game.game_version] = fastest
-	game.leaderboard_profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
-	if game.assisted_progress or (not game.leaderboard_profile.pending.is_empty() and not same_board(game.leaderboard_profile.pending.version, game.game_version)):
-		game.leaderboard_profile.pending = {}
 	for turret in game.get_tree().get_nodes_in_group("turrets"):
 		turret.remove_from_group("turrets")
 		turret.queue_free()
@@ -166,7 +200,6 @@ static func load_progress(game: Node2D) -> void:
 		game.configure_turret(turret)
 		game.add_child(turret)
 		turret.position = Vector2(coordinates[0], coordinates[1]) * game.get_arena_rect().size
-	game.summary = "Welcome back. Your energy and turret layout are ready.\nBest run: %ds" % int(game.best_time)
 
 
 static func is_valid(data: Variant, game: Node2D) -> bool:
@@ -190,21 +223,6 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 			return false
 		if level < 0 or level > game.MAX_UPGRADE_LEVEL or level != floor(level):
 			return false
-	var records = data.get("version_bests", {})
-	var clears = data.get("version_clears", {})
-	if not clears is Dictionary:
-		return false
-	for clear_time in clears.values():
-		if not _is_finite_number(clear_time) or clear_time < game.encounters.final_boss_time:
-			return false
-	if not records is Dictionary:
-		return false
-	for record in records.values():
-		if not _is_finite_number(record) or record < 0:
-			return false
-	var legacy = data.get("legacy_best_time", 0.0)
-	if not _is_finite_number(legacy) or legacy < 0:
-		return false
 	var profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
 	if not profile is Dictionary or not profile.get("token") is String or not profile.get("username") is String or not profile.get("pending") is Dictionary:
 		return false
@@ -231,8 +249,37 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 					return false
 		if pending.has("turretLayout") and not valid_run_layout(pending.turretLayout):
 			return false
-	for key in ["energy", "best_time"]:
-		var value = data.get(key)
+	var lifetime = data.get("lifetime_energy", 0)
+	if not _is_finite_number(lifetime) or lifetime < 0:
+		return false
+	var regions: Dictionary = game.forests.REGIONS
+	var current = data.get("forest", game.forests.WOODS)
+	if not regions.has(current) or not regions[current].playable or lifetime < regions[current].gate:
+		return false
+	var saved = data.get("other_forests", {})
+	if not saved is Dictionary or saved.has(current) or not data.get("dawn_seals", []) is Array:
+		return false
+	for id in data.get("dawn_seals", []):
+		if not id is String or not regions.has(id):
+			return false
+	for id in saved:
+		if not regions.has(id) or not saved[id] is Dictionary or not _valid_layout(saved[id], game):
+			return false
+	return _is_finite_number(data.get("energy")) and data.energy >= 0 and _valid_layout(data, game)
+
+
+static func _valid_layout(data: Dictionary, game: Node2D) -> bool:
+	var records = data.get("version_bests", {})
+	var clears = data.get("version_clears", {})
+	if not clears is Dictionary or not records is Dictionary:
+		return false
+	for clear_time in clears.values():
+		if not _is_finite_number(clear_time) or clear_time < game.encounters.final_boss_time:
+			return false
+	for record in records.values():
+		if not _is_finite_number(record) or record < 0:
+			return false
+	for value in [data.get("best_time"), data.get("legacy_best_time", 0.0)]:
 		if not (value is float or value is int):
 			return false
 		if not is_finite(float(value)) or value < 0:

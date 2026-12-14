@@ -6,6 +6,7 @@ const SILVER := Color("#dce6f2")
 const ICE := Color("#a8dcfa")
 const RULE := Color("#a2bcdc43")
 const GLOW := preload("res://art/glow.svg")
+const FOREST_COLORS := {"woods":Color("#ffce7b"), "grove":Color("#ff9a64"), "wilds":Color("#7cead5")}
 const VEIL := Color(0.015, 0.036, 0.075, 0.66)
 const NOTE := Color("#a9c0d4")
 const WARNING := Color("#ffbba1")
@@ -114,6 +115,14 @@ static func link(button: Button, tint := SILVER, inset := 0) -> void:
 static func diamond(canvas: CanvasItem, p: Vector2, r: float, color: Color) -> void:
 	canvas.draw_colored_polygon(PackedVector2Array([p + Vector2.UP * r, p + Vector2.RIGHT * r * 0.63,
 		p + Vector2.DOWN * r, p + Vector2.LEFT * r * 0.63]), color)
+
+
+static func seal(canvas: CanvasItem, p: Vector2, tint: Color) -> void:
+	for i in 8:
+		var ray := Vector2.from_angle(i * PI / 4)
+		canvas.draw_line(p + 9 * ray, p + (15 if i % 2 == 0 else 12) * ray, tint, 2, true)
+	canvas.draw_circle(p, 6.5, tint, true, -1, true)
+	canvas.draw_circle(p + Vector2(2,-2), 4.5, Color("#342220"), true, -1, true)
 
 
 static func rule(canvas: CanvasItem, p: Vector2, half: float, color: Color) -> void:

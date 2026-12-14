@@ -27,6 +27,7 @@ var profile_path := "user://progress-v1.json"
 @onready var clearing := $Clearing
 
 var encounters := ENCOUNTER_DIRECTOR.new()
+var forests := preload("res://game/forest_progress.gd").new()
 var night := preload("res://game/forest_night.gd").new()
 var achievements := preload("res://game/achievement_tracker.gd").new()
 var phase: Phase = Phase.PREPARATION
@@ -199,7 +200,7 @@ func upgrade_levels() -> Dictionary:
 
 
 func energy_multiplier() -> float:
-	return 1.0 + 0.25 * energy_level
+	return (1.0 + 0.25 * energy_level) * forests.rate()
 
 
 func proximity_multiplier() -> float:
@@ -268,6 +269,18 @@ func start_tonight() -> void:
 	start_run($PreparationUI.forecast.selected)
 
 
+func select_forest(id: String) -> bool:
+	if phase != Phase.PREPARATION or $BuildController.placing or not forests.available(id):
+		return false
+	if id != forests.current:
+		PROGRESS_STORE.switch_layout(self, id)
+		_set_turrets_active(false)
+		save_progress()
+		$BuildController._update_interface()
+		lantern._update_status()
+	return true
+
+
 # Scripted encounters can still request a neutral, repeatable baseline.
 func start_run(sky := -1) -> void:
 	if phase != Phase.PREPARATION or $BuildController.placing:
@@ -333,7 +346,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	if new_clear:
 		version_clears[game_version] = lantern.elapsed
 	version_bests[game_version] = best_time
-	if eligible and (new_clear or (last_run.new_best and previous_clear == 0.0)):
+	if eligible and forests.current == forests.WOODS and (new_clear or (last_run.new_best and previous_clear == 0.0)):
 		leaderboard_profile.pending = {
 			"version": game_version,
 			"durationMs": maxi(1, int(survival * 1000.0)),
@@ -347,6 +360,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	summary = "%s · %ds survived · +%d energy\nImprove your layout and try again. Best: %ds" % [result, int(lantern.elapsed), int(lantern.energy), int(best_time)]
 	if victory:
 		summary = "Dawn has come · cleared in %ds · +%d energy" % [int(lantern.elapsed), int(lantern.energy)]
+	forests.finish(lantern.energy, victory)
 	banked_energy += lantern.energy
 	lantern.energy = 0.0
 	_clear_enemies()
@@ -377,7 +391,7 @@ func continue_to_preparation() -> void:
 	lantern.get_node("Light").reset()
 	$ResultsScreen.hide_results()
 	$PreparationUI.forecast.roll()
-	$PreparationUI.open_view(0)
+	$PreparationUI.open_view($PreparationUI.View.MAP if not forests.reveal.is_empty() else $PreparationUI.View.HOME)
 	$BuildController._update_interface()
 	lantern._update_status()
 

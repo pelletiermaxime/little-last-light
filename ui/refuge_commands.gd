@@ -8,7 +8,7 @@ static func setup(prep) -> void:
 	start.draw.connect(_draw_start.bind(start))
 	var rows := {
 		prep.place_button: "tower", prep.upgrades_button: "upgrade",
-		prep.codex_button: "spark",
+		prep.map_button: "map", prep.codex_button: "spark",
 		prep.records_button: "records", prep.achievements_button: "trophy",
 		prep.settings_button: "gear", prep.build.quit_button: "door"
 	}
@@ -74,6 +74,10 @@ static func _path(canvas: CanvasItem, points: Array, c: Color, w := 1.65) -> voi
 static func _icon(canvas: CanvasItem, kind: String, x: float, y: float, c: Color) -> void:
 	canvas.draw_set_transform(Vector2(x, y))
 	match kind:
+		"map":
+			_path(canvas, [Vector2(-10,-7), Vector2(-3,-10), Vector2(3,-7), Vector2(10,-10), Vector2(10,7), Vector2(3,10), Vector2(-3,7), Vector2(-10,10), Vector2(-10,-7)], c)
+			for s in [-1, 1]:
+				canvas.draw_line(Vector2(3*s, -8+s), Vector2(3*s, 8+s), c, 1.5, true)
 		"spark":
 			MENU.diamond(canvas, Vector2(-2, 1), 10, c)
 			MENU.diamond(canvas, Vector2(6, -7), 4, c)
