@@ -8,6 +8,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-14
+
 ### Added
 
 - Press Alt+Enter on desktop to switch between windowed and fullscreen play. The game remembers your choice.
