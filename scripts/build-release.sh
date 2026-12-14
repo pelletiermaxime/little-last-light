@@ -1,58 +1,67 @@
 #!/usr/bin/env bash
+# Build the 1.x edition locally. This script never uploads a build.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-godot_bin="${GODOT_BIN:-godot}"
-kind=${RELEASE_KIND:-build-only}
-# Keep local testing from changing the editor's save directory or online settings.
-original="$(mktemp)"
-cp project.godot "$original"
-trap 'cp "$original" project.godot; rm -f -- "$original"' EXIT
-python3 scripts/prepare-release.py --kind "$kind"
-if [[ "$kind" == build-only ]]; then
-  export LEADERBOARD_API_URL=""
+root=$PWD
+godot_bin=${GODOT_BIN:-godot}
+if [[ ${RELEASE_KIND:-build-only} != build-only ]]; then
+  echo "Free Edition release increments belong on main." >&2
+  exit 2
 fi
-python3 scripts/configure-leaderboard.py
 
-# Keep desktop binaries outside the directory uploaded to Pages.
-mkdir -p export/{web,windows,linux,downloads}
-touch export/.gdignore
+version=1.0.0-dev
+windows_version=1.0.0.0
+edition=Preview
+if (( $# )); then
+  if [[ $# != 2 || $1 != --alpha || ! ${2:-} =~ ^[1-9][0-9]{0,4}$ || $2 -gt 65535 ]]; then
+    echo "Usage: bash scripts/build-release.sh [--alpha 1..65535]" >&2
+    exit 2
+  fi
+  version=1.0.0-alpha.$2
+  windows_version=1.0.0.$2
+  edition=Alpha
+fi
+
+# Build in a clean copy. Never stamp the checkout or reuse a Free Edition export.
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir "$work/game" "$work/windows" "$work/linux" "$work/web"
+git ls-files -z -- . ':!leaderboard' ':!launcher' ':!docs' ':!.github' |
+  tar --null -T - -cf - | tar -xf - -C "$work/game"
+cd "$work/game"
+# Windows resource fields require numeric versions even for prereleases.
+sed -i -E "s#^(application/(file_version|product_version))=.*#\\1=\"$windows_version\"#" export_presets.cfg
+sed -i -E \
+  -e "s/^config\\/version=.*/config\\/version=\"$version\"/" \
+  -e "s/^config\\/name=.*/config\\/name=\"Little Last Light $edition\"/" \
+  -e 's/^(api_url|dev_api_url|site_url)=.*/\1=""/' project.godot
+# Fail closed if a project setting changes its name or format.
+for setting in "config/version=\"$version\"" "config/name=\"Little Last Light $edition\"" \
+               'api_url=""' 'dev_api_url=""' 'site_url=""'; do
+  grep -Fxq "$setting" project.godot || { echo "Missing $setting" >&2; exit 1; }
+done
+
 "$godot_bin" --headless --editor --import
 for check in tests/check_*.gd; do
+  echo "Running $check"
   "$godot_bin" --headless --script "$check"
 done
-"$godot_bin" --headless --export-release Web export/web/index.html
-"$godot_bin" --headless --export-release Windows export/windows/little-last-light.exe
-"$godot_bin" --headless --export-release Linux export/linux/little-last-light.x86_64
-
-test -s export/web/index.html
-test -s export/web/index.wasm
-test -s export/web/index.pck
-test -s export/windows/little-last-light.exe
-test -s export/linux/little-last-light.x86_64
-chmod +x export/linux/little-last-light.x86_64
-cp export/release/version.txt export/web/version.txt
-cp export/release/version.txt export/windows/version.txt
-cp export/release/version.txt export/linux/version.txt
-# Supply matching game source with every build, including browser downloads.
-# The independently hosted backend is not linked into the game executable.
-git archive --format=zip --output=export/downloads/little-last-light-source.zip HEAD -- . ':!leaderboard' ':!.github' ':!.agents' ':!.codex'
-# Release preparation stamps these files after checkout; include their exact
-# exported versions instead of the pre-stamp copies from the source commit.
-zip -q export/downloads/little-last-light-source.zip project.godot export_presets.cfg
-for platform in web windows linux; do
-  cp LICENSE.txt THIRD_PARTY_NOTICES.txt README.md export/downloads/little-last-light-source.zip "export/$platform/"
+"$godot_bin" --headless --export-release Web "$work/web/index.html"
+"$godot_bin" --headless --export-release Windows "$work/windows/little-last-light.exe"
+"$godot_bin" --headless --export-release Linux "$work/linux/little-last-light.x86_64"
+for file in web/index.{html,wasm,pck} windows/little-last-light.exe linux/little-last-light.x86_64; do
+  test -s "$work/$file"
 done
-python3 scripts/stamp-web-version.py export/web/index.html
-touch export/web/.nojekyll
+chmod +x "$work/linux/little-last-light.x86_64"
+for platform in windows linux; do
+  cp LICENSE.txt THIRD_PARTY_NOTICES.txt "$work/$platform/"
+  printf '%s\n' "$version" > "$work/$platform/version.txt"
+done
 
-# tar preserves the Linux executable permission; Windows gets a zip.
-rm -f export/downloads/little-last-light-windows-x86_64.zip
-(cd export/windows && zip -q -r ../downloads/little-last-light-windows-x86_64.zip .)
-tar -czf export/downloads/little-last-light-linux-x86_64.tar.gz -C export/linux .
-# Keep the launcher separate. It downloads the ordinary game archive.
-bash launcher/build.sh windows
-bash launcher/build.sh linux
-cp export/launcher/little-last-light-launcher-{windows-x86_64.zip,linux-x86_64.tar.gz} export/downloads/
-cp export/launcher/little-last-light-setup-windows-x86_64.exe export/downloads/
-(cd export/downloads && sha256sum ./*.zip ./*.tar.gz ./*.exe > SHA256SUMS.txt)
+# Keep each run separate so a failed export cannot overwrite a tested build.
+mkdir -p "$root/export/1.x"
+touch "$root/export/.gdignore"
+out=$(mktemp -d "$root/export/1.x/$version.XXXXXXXX")
+mv "$work/windows" "$work/linux" "$out/"
+echo "Desktop builds for $version: $out"

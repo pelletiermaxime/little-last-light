@@ -1,6 +1,24 @@
 # Little Last Light
 
-A small Godot learning project: defend a mobile lantern with fixed, automatically firing turrets.
+Keep a moving lantern lit until dawn. Place defenses before nightfall, then
+dodge the swarm and stay near your turrets to boost them.
+
+## Choose an edition
+
+- **Free Edition (0.x)** — [Play in the browser](https://pelletiermaxime.github.io/little-last-light-web/),
+  [download a desktop release](https://github.com/pelletiermaxime/little-last-light/releases/latest)
+  or visit [the GPL-3.0-only source on main](https://github.com/pelletiermaxime/little-last-light/tree/main).
+  The existing launcher follows these releases.
+- **1.x development** — This branch (`feat/1.x`) is source-available. You can
+  study, play, modify and export it privately for free. You can also monetize
+  gameplay videos and streams. Please don't redistribute the project, publish
+  builds, host a playable copy or sell the game. See [the license](LICENSE.txt)
+  for the full terms and exceptions, including GitHub forks and contributions.
+
+The [Free Edition at the branch point](https://github.com/pelletiermaxime/little-last-light/tree/2fed27394375206c00dc73b79426b866b1e7c7eb)
+and material already released under [GPLv3](LICENSES/GPL-3.0-only.txt) retain
+those permissions. [Third-party licenses](THIRD_PARTY_NOTICES.txt) still apply.
+See [contribution terms](CONTRIBUTING.md) before opening a pull request.
 
 ## Run the project
 
@@ -37,11 +55,14 @@ Progress saves locally after purchases, upgrades, sales, moves, defeat, every fi
 
 **Reset layout** refunds the actual recorded cost of all purchased turrets, restores one free starter to its original position, and saves. Use its button or **R**; with a controller, select the refund button and confirm. Global upgrades, records, and other earned energy remain intact. Upgrading, selling, and resetting are available only in preparation, never during a paused run.
 
-## Online leaderboard
+## Saves and scores in development
 
-The in-game Records view and results screen show the current minor version's published leaderboard: all `0.0.x` patches share a board, while `0.1.x` starts a separate board. Each board shows one best published run per device across its patches, including existing scores. Editor runs use `dev` as a separate leaderboard: you can publish records, view rankings, and retry failed requests just like a release. The All versions link opens the website to browse minor versions.
+The editor uses a separate development profile and the dev leaderboard.
+Numbered 1.0 desktop alphas share their own local progress. Previews, the Free
+Edition and a future stable 1.0 have separate profiles. Packaged previews and
+alphas keep records on the device and disable online submissions.
 
-The results screen offers to publish a new survival record with a username. Pending offers remain available through **Records** in preparation. New records include earned energy, defense investment, and a turret-layout diagram with upgrade levels. Publication is optional. Retrying after a patch still submits the original run's exact version. The Nuxt website and Convex backend live in [`leaderboard/`](leaderboard/README.md), including setup, deployment, and verification instructions. Unconfigured builds keep records locally.
+The [leaderboard service](leaderboard/README.md) is deployed separately.
 
 ## Learn and explore
 
@@ -72,29 +93,6 @@ The results screen offers to publish a new survival record with a username. Pend
 - [Audio and display settings](docs/settings.md)
 - [Editing menu scenes and the shared Theme](docs/menu-scenes.md)
 - [Design concept](docs/concept.html) — open this HTML file in a browser.
-- [Play in your browser](https://pelletiermaxime.github.io/little-last-light-web/) — updated when a release is published.
-
-## Desktop launcher
-
-On Windows, download [Little Last Light Setup](https://github.com/pelletiermaxime/little-last-light/releases/latest/download/little-last-light-setup-windows-x86_64.exe) and choose **Install**. Setup installs the launcher in `%LOCALAPPDATA%\Programs\Little Last Light` for your account. The launcher opens and downloads the game if needed. Choose **Play** when you're ready. Once installed, you can delete the download. Open **Little Last Light** from Start. Manage Start menu and desktop shortcuts in launcher **Settings**. Uninstall from **Settings → Apps → Installed apps** to remove the launcher and its downloaded builds while keeping your game saves.
-
-For a portable launcher, select **Portable launcher** in Setup or extract the entire [Windows launcher ZIP](https://github.com/pelletiermaxime/little-last-light/releases/latest/download/little-last-light-launcher-windows-x86_64.zip) into its own folder. Run `Little Last Light.exe` and keep `keeper.exe` beside it. Portable and installed launchers share game downloads and preferences in your Windows profile. On Linux, extract the [Linux launcher tarball](https://github.com/pelletiermaxime/little-last-light/releases/latest/download/little-last-light-launcher-linux-x86_64.tar.gz), run `'./Little Last Light'` and keep `keeper` in the same folder.
-
-Open **Little Last Light** to check for the latest published game, read the release notes and play. The launcher downloads updates directly from public GitHub Releases without an account or extra software. An installed game works offline. With automatic updates enabled, the installed Windows launcher also verifies and installs new launcher releases and restarts itself. Portable and Linux launchers update the game only.
-
-The launcher verifies each platform archive against GitHub's SHA-256 digest, checks the version inside, then switches to the new folder. **Settings** lets you switch back one version and pauses automatic updates when you do. Re-enable **Automatic updates** to follow new releases again. The builds share the game's usual saves. Switching builds does not restore an older save.
-
-Enable **Quick play** to launch automatically after a three-second countdown. Press Escape to cancel. The Linux menu installation also lets you open your local Godot checkout from Settings.
-
-Build on Linux with Go 1.24 or newer, a C compiler for the Linux helper, Godot 4.8 and matching export templates. The Windows build also needs NSIS 3 (`makensis`). Run `bash launcher/build.sh linux` or `bash launcher/build.sh windows`. The Windows installer and portable ZIP appear in `export/launcher/`. Keep the launcher and its `keeper` helper together in `export/launcher/<platform>/`. For the Linux application menu run `bash launcher/install-linux.sh`. Run updater tests with `(cd launcher/updater && go test ./...)`. The game and Web exports exclude the launcher project.
-
-The updater uses the public GitHub release API and downloads the archive for the selected tag. Linux uses the system copy of `curl` when available. Windows and Linux systems without it use the built-in HTTPS client.
-
-## Export
-
-Linux, Windows, and Web presets are included in `export_presets.cfg`. Install matching Godot 4.8 export templates and create the `export` folder before exporting through Project → Export. Generated builds and Godot caches are excluded from Git.
-
-Game exports exclude the scenes and scripts under `tests/`. The accompanying source archive keeps them. The benchmark runner enables them in its temporary project.
 
 ### M16: survive until dawn
 
@@ -113,45 +111,58 @@ time. Clears rank ahead of survival-only scores, fastest clear first. Existing
 records and saves remain readable. The isolated one-minute boss launcher is for
 local testing only and disables online publishing.
 
-### Automated builds and publishing
+## Build a 1.x preview or alpha
 
-`.github/workflows/publish.yml` builds and tests Windows, Linux and Web on pushes to `main` and `feat/**` branches and on pull requests to `main`. Download previews from the run's artifacts. Preview games keep the current version, use a separate desktop data directory and disable online submissions. The launcher always downloads published releases, so run the game archive directly to try a preview.
+Start from `feat/1.x` and target that branch with 1.x pull requests. Keep
+`main` for the GPL game. Before porting a Free Edition fix, check the rights
+to the change. Never merge the 1.x branch into the Free Edition.
 
-To publish, open **Actions → Build and publish game → Run workflow**, select `main` and choose **patch**, **minor** or **major**. Optionally enter a release name such as **The Living Light**. The default **build-only** leaves all public downloads, browser sites, versions and tags alone. Other branches always build previews. If `main` advances during a release build, restart the workflow on the updated commit.
+On Linux, install Godot 4.8 with matching Windows x86_64, Linux x86_64 and
+non-threaded Web export templates, Git, Bash, GNU tar and GNU sed. Use a clean
+checkout for a release candidate. The script reads working copies of tracked
+game files, so add new assets to Git before building.
 
-After both test jobs pass, a manual release publishes desktop downloads, launcher archives, source and checksums to [GitHub Releases](https://github.com/pelletiermaxime/little-last-light/releases). The launcher discovers the update there. The version writeback, [GitHub Pages](https://pelletiermaxime.github.io/little-last-light-web/) and configured itch.io uploads follow desktop publication. The separate leaderboard site has [its own deployment](leaderboard/README.md).
+```sh
+bash scripts/build-release.sh              # local preview
+bash scripts/build-release.sh --alpha 1    # example numbered alpha
+```
 
-Godot and the three required release templates are cached by engine version, runner OS, and architecture. A cache hit skips the download and installation steps. The first run, a Godot version change, or an evicted cache requires a fresh download; the game itself is rebuilt every run.
+Each run tests the game, verifies all three exports, discards the Web build
+and prints a fresh directory under `export/1.x/`. Inside it, run
+`windows/little-last-light.exe` or `linux/little-last-light.x86_64`. Keep the
+license, notices and version file beside the executable. No launcher is needed.
+The script leaves your checkout, tags and Free Edition exports alone.
 
-**Deployment setup**
+The [1.x workflow](.github/workflows/publish.yml) only checks the project.
+It does not upload artifacts, create releases, or deploy to Pages or itch.io.
+The Free Edition publishing instructions and launcher live on
+[main](https://github.com/pelletiermaxime/little-last-light/tree/main#desktop-launcher).
 
-The public `pelletiermaxime/little-last-light-web` repository serves Pages from `main`, at `/`. A write-enabled deploy key on that repository has its private key stored in this source repository's `PAGES_DEPLOY_KEY` Actions secret. This key is restricted to the web repository and used only in the `pages` job on `main`. Keep the `github-pages` environment open to `main` deployments. Publishing preserves the public README and replaces the exported site files. GitHub then builds the public Pages site. Desktop releases use the source repository's built-in `GITHUB_TOKEN`. Pages does not need to be enabled on the source repository.
+### Maintainer checklist for a paid itch.io alpha
 
-### itch.io browser uploads
-
-The `itch` job reuses the same `web-build` artifact as Pages and uploads it with [Butler](https://itch.io/docs/butler/) to the `html5` channel, using CI's assigned release version. Until `ITCH_TARGET` is configured, this job is skipped.
-
-One-time setup in this source repository's **Settings → Secrets and variables → Actions**:
-
-1. Install [Butler](https://itch.io/docs/butler/installing.html), run `butler login`, and store its credential as the **secret** `BUTLER_API_KEY`. The [authentication documentation](https://itch.io/docs/butler/login.html) lists the credential file locations and the `wharf` key in itch.io's API-key settings. Enter the key directly in GitHub's secret form.
-2. Set the **variable** `ITCH_TARGET` to `username/game-slug`, without a URL scheme or channel suffix. For example, `https://username.itch.io/little-last-light` becomes `username/little-last-light`. The itch.io project must already exist and the key must have access to it.
-3. Choose a release increment when running the workflow on `main`.
-4. After the first upload, open itch.io's **Edit game** page, set the project kind to **HTML**, and mark the `html5` upload as **playable in the browser**, then save. See [Butler's HTML-game instructions](https://itch.io/docs/butler/pushing.html#html--playable-in-browser-games). Later uploads update the same channel automatically.
-
-An itch.io failure is visible as a failed job and does not block Pages or desktop publication. Retry the failed job to upload that run's existing artifact again. Remove `ITCH_TARGET` to disable future itch.io uploads.
+1. Review the license, asset permissions and contributor grants before launch.
+   Use a **separate paid downloadable project** for the alpha and final 1.0.
+   Keep the existing free browser page and its HTML5 channel intact.
+2. Start with [restricted access](https://itch.io/docs/creators/access-control).
+   Set a [project minimum price](https://itch.io/docs/creators/pricing) and
+   leave individual file prices unset. Explain current content, unfinished
+   features, save compatibility and which future downloads buyers will get.
+3. Build from the reviewed commit using a fresh alpha number. Test both
+   desktop builds, updates and save isolation. Record the commit and the
+   version from `version.txt` with the release notes.
+4. Only when authorized to publish, use [Butler](https://itch.io/docs/butler/pushing.html)
+   to push each platform directory to the paid project's matching
+   `windows` or `linux` channel, with `--userversion-file` pointing at that
+   directory's `version.txt`. Verify the target before each upload. Updates
+   can become available immediately. Keep the channels for future versions.
+5. Test access with a download key and verify pricing and visibility before
+   opening sales. Keep 1.x builds off public GitHub Releases and Pages.
 
 ### Automatic versions and changelog
 
-`scripts/prepare-release.py` calculates the selected increment from existing `vMAJOR.MINOR.PATCH` Git tags. From `0.1.5`, patch selects `0.1.6`, minor selects `0.2.0` and major selects `1.0.0`. The script stamps the selected version into the build and each export's `version.txt`. After desktop publication succeeds, CI commits the assigned version back to `project.godot` on `main`.
-
-Releases use [CHANGELOG.md](CHANGELOG.md) for their notes, with a comparison link and download instructions. The script selects a matching `## [X.Y.Z]` section if present, otherwise `## [Unreleased]`. Empty or previously published entries produce a short no-player-facing-changes note. An optional `docs/releases/X.Y.Z.md` adds a milestone recap to that release and the launcher's notes only. Retrying the same published source commit reuses its version and preserves the published assets and notes.
-
-Update Unreleased alongside player-facing changes, using `### Added`, `### Changed`, and `### Fixed` as needed. Development-only previews and test tools belong in PR descriptions, not player release notes. After publication, `--record-published` archives the exact release notes under the assigned version and GitHub's actual UTC publication date. It removes only matching published entries from Unreleased, preserving newer additions and edits. The workflow retries a rejected push against fresh `main`, never force-pushes, and fails visibly if writeback cannot finish. Retry the failed recording job to recover; already recorded releases are left unchanged. The bot uses `GITHUB_TOKEN` and a `[skip ci]` metadata commit, avoiding a release loop. Tags continue to identify the source used to build the release, not the subsequent metadata commit.
-
-The Pages job publishes the public repository commit. Final site deployment runs in the public repository's Pages workflow.
-
-The Web preset has threads disabled, allowing it to run on Pages without custom cross-origin isolation headers. Desktop downloads are unsigned. Extract the Windows zip and run `little-last-light.exe`; extract the Linux tarball and run `./little-last-light.x86_64` (the archive preserves executable permissions).
-
-To reproduce the build locally on Linux, install Godot 4.8, its matching export templates, Go 1.24 or newer, a C compiler, NSIS 3, Python 3, `zip`, `unzip` and `tar`, then run `bash scripts/build-release.sh`. Fetch the repository tags first to calculate the current version. Set `GODOT_BIN` if the executable has another name. The script imports assets before exporting and writes the site to `export/web`, separate game and launcher archives to `export/downloads`, and version/changelog metadata to `export/release`. When upgrading Godot, update `GODOT_VERSION` in the workflow and use matching local templates.
+The build labels are `1.0.0-dev` or `1.0.0-alpha.N`. Windows file metadata
+uses a numeric fourth component. These are temporary export settings.
+Keep the [changelog](CHANGELOG.md) current under Unreleased. Free Edition
+version increments and release writeback run only on `main`.
 
 **Lantern health:** start with 25 HP. Preparation offers four permanent +15 HP upgrades (40, 80, 160, 320 energy), up to 85 HP. Buy with the Lantern HP button, H, or controller R3. Every run starts at your upgraded maximum; resetting the turret layout preserves health upgrades.

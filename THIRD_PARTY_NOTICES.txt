@@ -1,7 +1,8 @@
 Little Last Light — Third-party notices
 
-Original Little Last Light code and assets are licensed under GPL-3.0-only;
-see LICENSE.txt and the copyright and license notice in README.md.
+The 1.x edition is covered by the Little Last Light Source-Available License
+in LICENSE.txt. Earlier GPL-3.0-only grants for the Free Edition remain valid.
+The GPL text is preserved in LICENSES/GPL-3.0-only.txt in the repository.
 The components below retain their own licenses and permissions.
 
 Godot Engine
@@ -12,6 +13,11 @@ Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
 
 Godot's license and links to its bundled third-party notices are available at:
 https://godotengine.org/license/
+
+The default Godot logo in the source tree (icon.svg) is from the Godot
+Engine project, licensed under CC BY 4.0.
+https://godotengine.org/press/
+https://creativecommons.org/licenses/by/4.0/
 
 Controller Icons addon
 ----------------------
@@ -39,6 +45,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Controller prompts by Nicolae (XELU) Berbece and additional community
+prompts are CC0 1.0. See the upstream credits at
+https://github.com/rsubtil/controller_icons#license
 
 Kenney sound effects
 --------------------

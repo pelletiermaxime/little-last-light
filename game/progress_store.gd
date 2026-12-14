@@ -6,6 +6,12 @@ static func build_version() -> String:
 
 
 static func minor_version(version: String) -> String:
+	# Numbered 1.0 alphas share progress without seeding the stable release.
+	if version.begins_with("1.0.0-alpha."):
+		var number := version.trim_prefix("1.0.0-alpha.")
+		if number.is_valid_int() and number.to_int() > 0 and str(number.to_int()) == number:
+			return "1.0-alpha"
+		return ""
 	var parts := version.split(".")
 	if parts.size() != 3:
 		return ""

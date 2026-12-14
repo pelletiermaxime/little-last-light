@@ -94,10 +94,23 @@ func check() -> void:
 	assert(scene.save_path != current and scene.banked_energy == 0 and scene.best_time == 0)
 	scene.free()
 	await process_frame
+	scene = game("1.0.0-alpha.1")
+	var alpha_slot: String = scene.save_path
+	assert(alpha_slot.ends_with("-1.0-alpha.json") and scene.banked_energy == 0)
+	assert(not scene.PROGRESS_STORE.same_board("1.0.0-alpha.1", "1.0.0-alpha.01"))
+	scene.banked_energy = 123
+	assert(scene.save_progress())
+	scene.free()
+	await process_frame
+	scene = game("1.0.0-alpha.12")
+	assert(scene.save_path == alpha_slot and scene.banked_energy == 123, "Alpha updates share progress")
+	scene.free()
+	await process_frame
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string('{"version":1,"energy":999,"best_time":300,"turrets":[[0.5,0.5]]}')
 	file.close()
 	scene = game("1.0.0")
+	assert(scene.save_path != alpha_slot and not scene.PROGRESS_STORE.same_board("1.0.0-alpha.1", "1.0.0"))
 	assert(scene.banked_energy == 0.0 and scene.best_time == 0.0, "Unversioned old saves start fresh")
 	scene.free()
 	ProjectSettings.set_setting("application/config/version", original)

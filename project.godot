@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Little Last Light"
+config/name="Little Last Light Development"
 config/version="0.3.2"
 run/main_scene="uid://cnjhfdvymo7wv"
 config/features=PackedStringArray("4.8", "Mobile")
@@ -141,8 +141,8 @@ toggle_build_controls={
 
 dev_api_url="https://notable-giraffe-170.convex.site"
 
-api_url="https://judicious-meerkat-207.convex.site"
-site_url="https://little-last-light-leaderboard.pages.dev"
+api_url=""
+site_url=""
 
 [physics]
 

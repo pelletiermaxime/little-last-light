@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- The 1.0 desktop alpha saves progress locally across alpha updates and keeps Free Edition saves separate. Online score submissions are disabled during the alpha.
+
 ## [0.3.2] - 2026-12-14
 
 ### Added
