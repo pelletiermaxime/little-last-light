@@ -1,6 +1,43 @@
-# Little Last Light
+# Little Last Light — Free Edition
 
-A small Godot learning project: defend a mobile lantern with fixed, automatically firing turrets.
+You're the lantern. Place your defenses before nightfall, then weave between
+them to boost their firepower. A brighter flame earns you more energy and
+draws more shadows. Survive 15 minutes and defeat the Snuffer to see the sunrise.
+
+**[Play free on itch.io](https://max94.itch.io/little-last-light)** ·
+[Download for Windows or Linux](https://github.com/pelletiermaxime/little-last-light/releases/latest) ·
+[Run from source](#run-the-project)
+
+## Which edition should I choose?
+
+**Free Edition (0.x)** — You're on `main`. This is a complete, playable night
+with three bosses, permanent upgrades and online rankings. Play in your
+browser or download the desktop game for free. The optional launcher keeps
+you on the Free Edition.
+
+**Early Access (1.x)** — A separate desktop edition is in development for
+Windows and Linux. Sales haven't opened yet. The planned introductory price
+is **$2.99 USD** on itch.io, including updates through 1.0 there. You can
+already [explore the 1.x branch](https://github.com/pelletiermaxime/little-last-light/tree/feat/1.x)
+and build it for personal use in Godot for free. Alpha saves are separate
+from Free Edition saves.
+
+## License
+
+Copyright © 2026 Maxime Pelletier.
+
+The original code and assets on `main` are licensed under the
+[GNU General Public License, version 3 only](LICENSE.txt) (`GPL-3.0-only`).
+You may study, modify and redistribute the Free Edition, including commercially,
+under those terms. When sharing builds, provide the corresponding source
+and preserve the required notices. See [third-party notices](THIRD_PARTY_NOTICES.txt)
+for components with their own terms.
+
+The [1.x source-available license](https://github.com/pelletiermaxime/little-last-light/blob/feat/1.x/LICENSE.txt)
+allows personal builds and private modifications, as well as monetized gameplay
+videos and streams. Sharing 1.x builds, hosting a playable copy or selling the
+game requires permission. The GPL rights already granted for Free Edition
+material remain in place.
 
 ## Run the project
 
