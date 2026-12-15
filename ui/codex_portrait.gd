@@ -9,9 +9,12 @@ const KEEPER := preload("res://art/rainkeeper.gd")
 const SNUFFER := preload("res://art/snuffer.gd")
 const FORECAST := preload("res://ui/forecast_picker.gd")
 const NIGHT := preload("res://game/forest_night.gd")
+const ART := preload("res://turrets/turret_art.gd")
+const TILE := ART.Tile
 
 var entry: String
 var color: Color
+var tinted_lock := false
 var revealed := false:
 	set(value):
 		if value != revealed:
@@ -35,19 +38,47 @@ func _draw() -> void:
 		draw_rect(scene, Color(color, 0.5), false, 1, true)
 		return
 	var radius := minf(size.x, size.y) * 0.42
-	var ink := color if revealed else MENU.NOTE
-	draw_texture_rect(MENU.GLOW, Rect2(center - Vector2.ONE * radius * 1.5, Vector2.ONE * radius * 3), false, Color(ink, 0.4 if revealed else 0.08))
+	var ink := color if revealed or tinted_lock else MENU.NOTE
+	var glow := 0.4 if revealed else (0.28 if tinted_lock else 0.08)
+	draw_texture_rect(MENU.GLOW, Rect2(center - Vector2.ONE * radius * 1.5, Vector2.ONE * radius * 3), false, Color(ink, glow))
 	draw_circle(center, radius, Color(ink, 0.23), false, 1, true)
 	for side in [-1, 1]:
 		MENU.diamond(self, center + Vector2(side * radius, 0), 5, ink)
 	if not revealed:
-		draw_string(ThemeDB.fallback_font, center + Vector2(-15, 10), "?", HORIZONTAL_ALIGNMENT_CENTER, 30, 28, MENU.NOTE)
+		draw_string(ThemeDB.fallback_font, center + Vector2(-15, 10), "?", HORIZONTAL_ALIGNMENT_CENTER, 30, 28, ink)
 		return
 	if entry.begins_with("event."):
 		draw_set_transform(center, 0, Vector2.ONE * radius / 36)
 		_draw_event(NIGHT.Event[entry.get_slice(".", 1)])
 		return
 	match entry:
+		"damage":
+			_tower_part(TILE.BASE)
+			_tower_part(TILE.ROTOR)
+			_tower_part(TILE.LAMP, -PI / 6)
+		"pulse":
+			_tower_part(TILE.SOCKET)
+			_tower_part(TILE.RING)
+			_tower_part(TILE.GEM, 0, Vector2(0, -8))
+			_tower_part(TILE.ORBIT)
+		"sniper":
+			_tower_part(TILE.TRIPOD)
+			_tower_part(TILE.SCOPE, -PI / 6)
+			_tower_part(TILE.LENS, -PI / 6)
+			for side in [-1, 1]:
+				_tower_part(TILE.SHUTTER, -PI / 6, Vector2(0, side * 6).rotated(-PI / 6), Vector2(1, -side))
+		"ember":
+			_tower_part(TILE.FEET)
+			_tower_part(TILE.FLAME)
+			_tower_part(TILE.BOWL)
+			for side in [-1, 1]:
+				_tower_part(TILE.HANDLE, 0, Vector2.ZERO, Vector2(side, 1))
+		"tidecaller":
+			_tower_part(TILE.SOCKET)
+			_tower_part(TILE.RING)
+			_tower_part(TILE.ORBIT)
+			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2(80, 80))
+			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), Vector2(0, -9), Vector2(146, 146))
 		"pursuer":
 			_part(ENEMY.PURSUER_ATLAS, ENEMY.BODY_REGIONS[2], Vector2.ZERO, Vector2(96, 84), PI / 2)
 		"charger":
@@ -73,6 +104,12 @@ func _draw() -> void:
 				_part(SNUFFER.ATLAS, SNUFFER.SHELL, Vector2.ZERO, Vector2(-96 * side, 96))
 			_part(SNUFFER.ATLAS, SNUFFER.EYE, Vector2.ZERO, Vector2(96, 96), 0, color)
 			_part(SNUFFER.ATLAS, SNUFFER.PUPIL, Vector2.ZERO, Vector2(96, 76))
+
+
+func _tower_part(index: int, angle := 0.0, offset := Vector2.ZERO, flip := Vector2.ONE) -> void:
+	var tile := ART.PARTS.get_size() / Vector2(4, 5)
+	var source := Rect2(Vector2(index % 4, index / 4) * tile, tile)
+	_part(ART.PARTS, source, offset, flip * 115, angle)
 
 
 func _draw_event(kind: NIGHT.Event) -> void:

@@ -124,12 +124,37 @@ chapter('m25.3', 'Upgrade Economy', 'Essential', '#edbc7b',
   });
 
 chapter('m25.4', 'Boss Towers', 'Essential', '#c6a3fa',
-  'Bring a piece of each defeated boss back to the refuge.',
-  'Does a first victory open up a new strategy in a forest you already know?',
-  'Try the first three rewards in the Weeping Woods. Each first defeat unlocks a tower type for every forest and its Codex entry. Placing the tower still costs energy.',
+  'The lantern absorbs a fallen boss’s power. Build it into your defenses.',
+  'Can you recognize the boss the first time its tower fires?',
+  'Keep the three Weeping Woods fights intact. On a first kill, unlock the tower and its Codex entry across all forests, even if the player dies later that night. Placement still costs energy.',
   {
     'First victories': [
-      ['woods', 'Weeping Woods rewards', ['The Drencher unlocks Tidecaller, which pushes enemies back with a wave.', 'The Rainkeeper unlocks Stormglass, whose lightning jumps between enemies.', 'The Snuffer unlocks Eclipse, which draws shadows into a cluster.']],
+      ['woods', 'Weeping Woods rewards', [
+        'Each tower inherits a physical feature, a signature attack rhythm and a softer variation of its boss’s sound. Keep friendly effects distinct from danger warnings.',
+        'Let a glowing fragment travel from the fallen boss to the lantern. Announce the unlock quietly and show the player what it does at the refuge. No pause, card choice or extra currency.',
+        'Design each of the next six bosses alongside its tower. Give players reasons to revisit earlier forests and experiment with combinations.'
+      ]],
+    ],
+    'Four playable steps': [
+      ['tidecaller', 'M25.4.1 · Tidecaller', [
+        'The Drencher’s heart floats over a stone basin. Water swells around it and breaks into a directional wave that pushes shadows back, leaving damaging pools in its wake.',
+        'Undertow increases knockback. High Tide widens the wave. Rising Waters keeps the pools active longer.',
+        'Keep existing layouts and progress. Returning players earn the reward on their next kill. Start 1.0 fresh. Check that a first kill followed by defeat still unlocks the tower.'
+      ]],
+      ['stormglass', 'M25.4.2 · Stormglass', [
+        'The Rainkeeper’s crown rises above a storm trapped in glass. Three rain strikes land with the boss’s familiar timing and smaller splashes. Chain lightning leaps from each impact.',
+        'Conduction adds jumps. Downpour widens the splash. Thunderhead preserves more damage between jumps. Keep the casting sound distinct from the rain warning.'
+      ]],
+      ['eclipse', 'M25.4.3 · Eclipse', [
+        'The Snuffer’s eye opens above obsidian. Its violet ring forms around a group and collapses inward, pulling shadows into a brief vortex. Echo the enraged pattern with up to three pulses.',
+        'Gravity strengthens the pull. Event Horizon widens the ring. Singularity holds the group together longer.'
+      ]],
+      ['testing', 'M25.4.4 · Build and balance', [
+        'Refine tower selection for controller, mouse and touch. Test all seven towers with the simulator, including upgrade costs and performance in crowded waves.',
+        'Try pushing shadows back through Pulse range, gathering them with Eclipse and landing Stormglass strikes and Ember Pot blasts on the cluster. Check that control effects cannot permanently stall bosses.'
+      ]]
+    ],
+    'Beyond the woods': [
       ['grove', 'Ashen Grove rewards for M26', ['The Smoldering One unlocks Wildfire, spreading flames when burning enemies die.', 'The Furnace unlocks Sunspire. Its beam grows stronger while focused on one target. Bring it back to fight the Snuffer.', 'The Ashen King unlocks Volcano, causing wide eruptions.']],
       ['wilds', 'Nine bosses, thirteen towers', 'Keep the four original towers. Reserve three more rewards for the Silent Wilds bosses in M31. Check for overlap with M28 before adding more types.']
     ]

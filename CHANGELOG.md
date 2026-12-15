@@ -10,6 +10,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Browse upgrades by tower in the refuge and preview the next level before spending energy. Gold dots mark categories with affordable upgrades.
+- Specialize Damage turrets for close defense, Watchlights for distant targets and Ember Pots for faster impacts and stronger blast centers.
+- Browse all four starting towers in the Codex, with portraits and tips for combining their abilities. Encounter bosses to reveal hints for locked towers.
+- Defeat the Drencher to unlock Tidecaller in the refuge and Codex. Its waves push shadows back through damaging pools. Upgrade the push, wave width and pool duration.
 - Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
 - Increase the Ember Pot’s blast radius from 65 to 100 across five upgrades.
 - Select a forest on the refuge map to inspect it before travelling. Track lifetime energy, preview the Ashen Grove and Silent Wilds, and defeat the Snuffer to earn a permanent Moonrise seal. Spending energy never delays a reveal.

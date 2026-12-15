@@ -38,7 +38,7 @@ func check() -> void:
 	expect_focus(build.start_button, "Home defaults to Start")
 	prep.upgrades_button.grab_focus()
 	press(JOY_BUTTON_A)
-	expect_focus(build.damage_button, "Upgrades starts at its first upgrade")
+	expect_focus(prep.workshop.tabs.lantern, "Upgrades starts on the Lantern tab")
 	press(JOY_BUTTON_B)
 	expect_focus(prep.upgrades_button, "Back restores the Upgrades entry button")
 	prep.records_button.grab_focus()

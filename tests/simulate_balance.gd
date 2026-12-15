@@ -267,6 +267,8 @@ func _buy() -> bool:
 			costs.tower = builder.turret_cost()
 		var levels: Dictionary = game.upgrade_levels()
 		for key in levels:
+			if key in game.tide_levels or key in game.specialist_levels:
+				continue # Keep the original benchmark shopping plans comparable.
 			if key.begins_with("slow_") and levels[key] >= _slow_cap(placed, levels.damage):
 				continue
 			if config.plan == "offense" and key in ["health", "proximity"]:

@@ -15,6 +15,7 @@ var build_button: Button
 var pulse_button: Button
 var sniper_button: Button
 var ember_button: Button
+var tide_button := Button.new()
 var placement_type: String = "damage"
 var cancel_button: Button
 var start_button: Button
@@ -63,6 +64,10 @@ func _ready() -> void:
 	actions.add_child(ember_button)
 	actions.move_child(ember_button, sniper_button.get_index() + 1)
 	ember_button.pressed.connect(begin_placement.bind("ember"))
+	tide_button.name = "TidecallerButton"
+	actions.add_child(tide_button)
+	actions.move_child(tide_button, ember_button.get_index() + 1)
+	tide_button.pressed.connect(begin_placement.bind("tidecaller"))
 	cancel_button.pressed.connect(cancel_placement)
 	start_button.pressed.connect(main.start_tonight)
 	sell_button.pressed.connect(sell_selected_turret)
@@ -175,18 +180,6 @@ func _update_interface() -> void:
 	if sell_button.visible:
 		sell_button.disabled = selected_turret.purchase_cost <= 0.0
 		sell_button.text = "Keep free starter turret" if sell_button.disabled else "Sell selected · +%d (%s)" % [int(selected_turret.purchase_cost), "R1 / RB" if using_controller else "X"]
-	damage_button.text = "Damage %.1f to %.1f\n%d energy" % [main.turret_damage(), main.turret_damage() + 1.5, int(main.upgrade_cost("damage"))]
-	rate_button.text = "Fire rate %.2f to %.2f/s\n%d energy" % [main.turret_shots_per_second(), main.turret_shots_per_second() + 0.25 / 1.5, int(main.upgrade_cost("fire_rate"))]
-	damage_button.disabled = placing or main.banked_energy < main.upgrade_cost("damage") or main.damage_level >= main.MAX_UPGRADE_LEVEL
-	rate_button.disabled = placing or main.banked_energy < main.upgrade_cost("fire_rate") or main.fire_rate_level >= main.MAX_UPGRADE_LEVEL
-	if main.damage_level >= main.MAX_UPGRADE_LEVEL:
-		damage_button.text = "Damage %.1f · MAX" % main.turret_damage()
-	if main.fire_rate_level >= main.MAX_UPGRADE_LEVEL:
-		rate_button.text = "Fire rate %.2f/s · MAX" % main.turret_shots_per_second()
-	health_button.text = "Lantern HP %.0f to %.0f\n%d energy" % [main.lantern_max_health(), main.lantern_max_health() + 15, int(main.upgrade_cost("health"))]
-	health_button.disabled = placing or main.banked_energy < main.upgrade_cost("health") or main.health_level >= main.MAX_UPGRADE_LEVEL
-	if main.health_level >= main.MAX_UPGRADE_LEVEL:
-		health_button.text = "Lantern HP %.0f · MAX" % main.lantern_max_health()
 	start_button.disabled = placing
 	build_button.text = "Build turret — %d energy" % int(turret_cost())
 	cancel_button.text = "Cancel (%s)" % ("Back" if using_controller else "Esc")
@@ -195,6 +188,7 @@ func _update_interface() -> void:
 	pulse_button.disabled = placing or main.banked_energy < turret_cost("pulse")
 	sniper_button.disabled = placing or main.banked_energy < turret_cost("sniper")
 	ember_button.disabled = placing or main.banked_energy < turret_cost("ember")
+	tide_button.disabled = placing or main.banked_energy < turret_cost("tidecaller")
 	var preparation := main.get_node_or_null("PreparationUI")
 	if preparation != null and preparation.is_node_ready():
 		preparation.refresh()
@@ -281,7 +275,7 @@ func _select_or_place(point: Vector2) -> void:
 
 
 func begin_placement(kind: String = "damage") -> void:
-	if kind not in ["damage", "pulse", "sniper", "ember"]:
+	if kind not in ["damage", "pulse", "sniper", "ember"] and kind not in main.unlocked_towers:
 		return
 	if main.phase == main.Phase.PREPARATION:
 		main.get_node("PreparationUI").open_view(1)

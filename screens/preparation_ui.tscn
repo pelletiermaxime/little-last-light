@@ -223,13 +223,6 @@ layout_mode = 2
 size_flags_vertical = 3
 visible = false
 
-[node name="Groups" type="GridContainer" parent="Card/Padding/Content/UpgradePanel"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/h_separation = 18
-theme_override_constants/v_separation = 12
-columns = 3
-
 [node name="RecordsHost" type="VBoxContainer" parent="Card/Padding/Content"]
 layout_mode = 2
 visible = false

@@ -2,6 +2,7 @@ extends Node2D
 ## Presentation only. All poses use the owner's clocks, including boost and pause.
 
 const PARTS := preload("res://art/turret_parts.svg")
+const WATER := preload("res://art/drencher.gd")
 enum Tile { BASE, ROTOR, LAMP, GLOW, SOCKET, RING, GEM, ORBIT, TRIPOD, SCOPE, LENS, SHUTTER,
 	FEET, FLAME, BOWL, HANDLE, SPIRIT, WING, INLAY, STAR }
 
@@ -65,6 +66,26 @@ func _ready() -> void:
 			left.flip_h = true
 			right = _part(Tile.HANDLE)
 			glow.modulate = Color("#ff6728")
+		"tidecaller":
+			_part(Tile.SOCKET)
+			left = _part(Tile.RING)
+			right = _part(Tile.ORBIT)
+			var crest := Sprite2D.new()
+			crest.texture = WATER.ATLAS
+			crest.region_enabled = true
+			crest.region_rect = WATER.region(WATER.Tile.BREAKER)
+			crest.scale = Vector2.ONE * 0.09
+			var water := ShaderMaterial.new()
+			water.shader = preload("res://art/drencher.gdshader")
+			crest.material = water
+			add_child(crest)
+			head = crest
+			core = Sprite2D.new()
+			core.texture = WATER.ATLAS
+			core.region_enabled = true
+			core.region_rect = WATER.region(WATER.Tile.HEART)
+			add_child(core)
+			glow.modulate = Color("#56ffe8")
 		"sentinel":
 			left = _part(Tile.WING)
 			left.flip_h = true
@@ -155,7 +176,7 @@ func advance(delta: float) -> void:
 			core.modulate = Color("#243755").lerp(Color.WHITE, maxf(charge, flash))
 			tip = head.position + axis * 16.0
 		"ember":
-			var lift: float = turret.pending_time / turret.FLIGHT_TIME
+			var lift: float = turret.pending_time / turret.flight_time
 			shine = lift * lift if not reduced else 0.0
 			var flicker := sin(clock * 11.0) * 0.07 + sin(clock * 18.0) * 0.04
 			core.scale.y = 0.25 * (1.0 + flicker - lift * 0.64) if motion else 0.25
@@ -163,6 +184,19 @@ func advance(delta: float) -> void:
 			left.rotation = shine * 0.64 if motion else 0.0
 			right.rotation = -left.rotation
 			tip = Vector2(0, -9)
+		"tidecaller":
+			var swell := 1.0 - clampf(turret.cooldown / turret.fire_interval, 0, 1)
+			var bob := sin(clock * 3.6) if motion else 0.0
+			left.rotation = clock * 0.85
+			right.rotation = -clock * 0.62
+			head.material.set_shader_parameter("animated", motion)
+			head.material.set_shader_parameter("flow", clock)
+			head.material.set_shader_parameter("impact", flash)
+			head.scale = Vector2.ONE * (0.082 + swell * 0.017)
+			core.position.y = -3.0 + bob * 1.5 - swell * 2.0
+			core.scale = Vector2.ONE * (0.153 + 0.033 * flash)
+			core.modulate = Color(1.1, 1.4, 1.3)
+			tip = core.position
 		"sentinel":
 			var fade := clampf(turret.remaining / 2.0, 0.0, 1.0) if motion else 1.0
 			var wing := sin(clock * 4.0) * 0.16 + flash * 0.42 if motion else 0.0

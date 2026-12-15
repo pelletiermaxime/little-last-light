@@ -53,7 +53,9 @@ func check() -> void:
 		expect(prep.view == prep.View.UPGRADES, "Enter opens selected upgrades")
 		scene.banked_energy = 1000
 		scene.get_node("BuildController")._update_interface()
-		scene.get_node("BuildController").damage_button.grab_focus()
+		key(KEY_DOWN)
+		key(KEY_RIGHT)
+		expect(root.gui_get_focus_owner() == scene.get_node("BuildController").damage_button, "Right enters the selected category")
 		key(KEY_ENTER)
 		expect(scene.damage_level == 1, "One Enter press purchases one upgrade")
 		key(KEY_ENTER, true)

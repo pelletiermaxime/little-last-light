@@ -125,6 +125,8 @@ func show_results() -> void:
 	var bonus: Label = summary_page.get_node("Bonus")
 	bonus.visible = run.boss_bonus > 0
 	bonus.text = "Includes %d energy from the Drencher" % int(run.boss_bonus)
+	if main.tidecaller_earned:
+		bonus.text += "\nTidecaller unlocked  ·  Codex / Towers"
 	summary_page.get_node("Balance").text = "%d energy available" % int(main.banked_energy)
 	if run.assisted:
 		best.text = "Assisted run · No records or leaderboard entry"

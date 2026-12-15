@@ -47,7 +47,7 @@ func check() -> void:
 		prep.proximity_button.pressed.emit()
 		expect(scene.proximity_level == level + 1, "Button buys exactly one proximity level")
 	expect(scene.proximity_multiplier() == 2.0 and not scene.buy_upgrade("proximity"), "Five levels cap both multipliers at two")
-	expect(prep.proximity_button.disabled and prep.proximity_button.text.contains("MAX"), "Capped upgrade is labeled and disabled")
+	expect(prep.proximity_button.disabled and prep.proximity_button.accessibility_name.contains("MAX"), "Capped upgrade is labeled and disabled")
 	scene.start_run()
 	expect(scene.phase == scene.Phase.RUNNING, "Repaired layout starts normally")
 	scene.lantern.position = tower.position

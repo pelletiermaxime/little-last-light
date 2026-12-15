@@ -265,7 +265,7 @@ func focus_default(allow_placement_toolbar := false) -> void:
 	elif prep.view == prep.View.HOME:
 		preferred = main.get_node("BuildController").start_button
 	elif prep.view == prep.View.UPGRADES:
-		preferred = main.get_node("BuildController").damage_button
+		preferred = prep.workshop.tabs[prep.workshop.category]
 	elif prep.view == prep.View.RECORDS:
 		preferred = main.get_node("GameHUD").leaderboard.default_control()
 		if preferred == null:
@@ -338,11 +338,11 @@ func decorate(button: Button, action: String) -> void:
 func refresh_prompts() -> void:
 	var prep = main.get_node("PreparationUI")
 	var build = main.get_node("BuildController")
-	for button in [prep.place_button, prep.upgrades_button, prep.records_button, prep.back_button, build.start_button, build.quit_button, build.reset_button, build.damage_button, build.rate_button, build.health_button]:
+	for button in [prep.place_button, prep.upgrades_button, prep.records_button, prep.back_button, build.start_button, build.quit_button, build.reset_button]:
 		decorate(button, "confirm_placement")
 	decorate(build.sniper_button, "build_sniper_turret")
 	decorate(build.ember_button, "build_ember_turret")
-	build.sniper_button.tooltip_text = "Watchlight sniper: %.1f damage, 360 range, one shot every %.2fs. Targets the furthest enemy from this turret. Damage upgrades and lantern proximity apply." % [main.turret_damage() * 3.0, 3.0 / main.turret_shots_per_second()]
+	build.sniper_button.tooltip_text = "Watchlight sniper: %.1f damage, %.0f range, one shot every %.2fs. Targets the furthest enemy from this turret. Damage upgrades and lantern proximity apply." % [main.turret_damage() * 3.0, main.specialist_stat("long_lens"), 3.0 / (main.turret_shots_per_second() * (1.0 + main.specialist_stat("reload")))]
 	if using_controller():
 		build.sniper_button.tooltip_text += " Buy: " + hint("build_sniper_turret")
 	for pair in [[build.build_button, "build_turret"], [build.pulse_button, "build_pulse_turret"], [build.cancel_button, "cancel_placement"], [prep.hide_button, "toggle_build_controls"], [prep.show_button, "toggle_build_controls"], [build.sell_button, "sell_turret"]]:

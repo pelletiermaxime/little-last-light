@@ -40,8 +40,8 @@ func check() -> void:
 		await process_frame
 	assert(is_instance_valid(prep.touch_scroll), "Touch preparation uses a scrollable card")
 	assert(prep.card.scale == Vector2.ONE, "Phone menus retain readable sizes")
-	assert(prep.upgrade_groups.columns == 2, "Landscape phone upgrades use two columns")
-	assert(scene.get_node("BuildController").damage_button.size.y >= 44, "Upgrade buttons remain thumb-sized")
+	assert(prep.workshop.sidebar.columns == (2 if prep.workshop.compact else 1))
+	assert(prep.energy_button.size.y >= 44, "Upgrade buttons remain thumb-sized")
 	assert(root.get_visible_rect().encloses(prep.card.get_global_rect()), "Phone card fits in the viewport")
 	prep.open_view(prep.View.PLACEMENT)
 	assert(prep.blocks_point(prep.card.get_global_rect().get_center()), "Scrolling a placement card cannot place behind it")

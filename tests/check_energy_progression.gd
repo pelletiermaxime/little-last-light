@@ -30,7 +30,7 @@ func check() -> void:
 	scene.get_node("BuildController")._update_interface()
 	prep.energy_button.pressed.emit()
 	expect(scene.energy_level == 1 and scene.banked_energy == 1400.0, "Energy upgrade button buys one permanent level for 100")
-	expect(prep.energy_button.text.contains("+25%") and prep.energy_button.text.contains("200 energy"), "UI shows current bonus and next price")
+	expect(prep.energy_button.accessibility_name.contains("+25%") and prep.energy_button.accessibility_name.contains("200 energy"), "UI shows current bonus and next price")
 	scene.start_run()
 	scene._set_turrets_active(false)
 	expect(not scene.buy_upgrade("energy"), "Income upgrades cannot be purchased during combat")

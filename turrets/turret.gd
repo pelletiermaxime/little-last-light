@@ -44,6 +44,9 @@ var visual_level := 0:
 @export var fire_interval: float = 1.5
 @export var damage: float = 1.0
 var purchase_cost: float = 0.0
+var precision_bonus := 0.0
+const CLOSE_RANGE := 110.0
+const FAR_RANGE := 240.0
 var turret_type: String = "damage"
 
 var cooldown: float = 0.0
@@ -115,7 +118,7 @@ func reset_attack() -> void:
 
 func in_boost_range() -> bool:
 	var lantern := get_parent().get_node_or_null("Lantern")
-	return turret_type in ["damage", "sniper", "ember"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
+	return turret_type in ["damage", "sniper", "ember", "tidecaller"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
 
 
 func _cooldown_step(delta: float) -> float:
@@ -172,6 +175,10 @@ func _attack(delta: float) -> void:
 			cooldown = fire_interval
 			get_node("/root/GameAudio").play(SHOT_SOUNDS[turret_type], global_position)
 			var before: float = enemy.health
+			if precision_bonus > 0:
+				var distance := global_position.distance_to(shot_endpoint)
+				if (turret_type == "damage" and distance <= CLOSE_RANGE) or (turret_type == "sniper" and distance >= FAR_RANGE):
+					multiplier *= 1.0 + precision_bonus
 			_hit(enemy, damage * multiplier)
 			if effects and enemy.health < before and shot_time > 0.0 and not is_queued_for_deletion():
 				effects.shot(turret_type, global_position, shot_endpoint)

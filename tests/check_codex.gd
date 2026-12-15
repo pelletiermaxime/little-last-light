@@ -20,6 +20,22 @@ func check() -> void:
 	ProjectSettings.set_setting("leaderboard/api_url", "")
 	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
 	var game = new_game()
+	var fresh = game.get_node("PreparationUI")
+	fresh.open_view(fresh.View.CODEX)
+	fresh.codex_page.select(5)
+	for key in ["damage", "pulse", "sniper", "ember"]:
+		var row = fresh.codex_page.rows[key]
+		assert(row.info.is_visible_in_tree() and row.portrait.revealed)
+	assert(fresh.codex_page.sections.back().progress.text == "4 / 7 unlocked")
+	for i in 6:
+		await process_frame
+	var tower_size: Vector2 = fresh.codex_page.pages.size
+	var back_position: Vector2 = fresh.back_button.global_position
+	for key in ["tidecaller", "stormglass", "eclipse"]:
+		var row = fresh.codex_page.rows[key]
+		assert(row.unknown.text == "Locked" and row.unknown.is_visible_in_tree())
+		assert(row.portrait.tinted_lock and not row.portrait.revealed and not row.info.visible)
+	fresh.go_back()
 	game.encounters._spawn_enemy()
 	game.encounters._spawn_boss()
 	assert(game.encounters.seen.is_empty())
@@ -42,17 +58,26 @@ func check() -> void:
 	assert(codex.rows.drencher.info.is_visible_in_tree() and codex.rows.drencher.portrait.revealed)
 	assert(codex.rows.rainkeeper.unknown.is_visible_in_tree() and not codex.rows.rainkeeper.portrait.revealed)
 	assert(not codex.rows.snuffer.info.is_visible_in_tree())
+	codex.select(5)
+	assert(codex.rows.tidecaller.unknown.is_visible_in_tree() and not codex.rows.tidecaller.portrait.revealed)
+	assert(codex.rows.tidecaller.unknown.text == "Defeat the Drencher")
+	assert(codex.rows.stormglass.unknown.text == "Locked" and codex.rows.eclipse.unknown.text == "Locked")
 	prep.go_back()
 	game.start_run()
+	game.encounters._spawn_boss()
+	get_first_node_in_group("bosses").take_damage(9999)
 	game.lantern.elapsed = 600
 	game.encounters.update_rainkeeper_encounter()
 	assert(game.encounters.seen.has("rainkeeper") and not game.encounters.seen.has("snuffer"))
+	codex.refresh(game, false)
+	assert(codex.rows.stormglass.unknown.text == "Defeat the Rainkeeper" and codex.rows.eclipse.unknown.text == "Locked")
 	game.lantern.elapsed = game.night_duration()
 	game.encounters.update_final_encounter()
 	game.end_run(true)
 	game.continue_to_preparation()
 	prep.codex_button.pressed.emit()
 	assert(game.encounters.seen.size() == 5)
+	codex.select(2)
 	assert(codex.rows.snuffer.info.is_visible_in_tree() and codex.rows.rainkeeper.portrait.revealed)
 	codex.select(3)
 	var star := NIGHT.event_key(NIGHT.Event.STAR)
@@ -89,9 +114,17 @@ func check() -> void:
 		game.continue_to_preparation()
 	assert(game.encounters.seen.size() == 14)
 	prep.codex_button.pressed.emit()
+	assert(codex.sections.back().progress.text == "5 / 7 unlocked")
+	assert(codex.rows.stormglass.unknown.text == "Defeat the Rainkeeper")
+	assert(codex.rows.eclipse.unknown.text == "Defeat the Snuffer")
+	for tab in [2, 5]:
+		codex.select(tab)
+		for i in 6:
+			await process_frame
+		assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
 	for key in codex.rows:
-		assert(codex.rows[key].portrait.revealed)
+		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse"]))
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("PASS: Codex sightings, duplicates, defeat, reload, hidden entries, missed events and played forecasts")
+	print("PASS: Codex sightings, reload, boss hints, tower progress, stable layout, events and forecasts")
 	quit()

@@ -28,16 +28,17 @@ func check() -> void:
 	var prep = scene.get_node("PreparationUI")
 	var build = scene.get_node("BuildController")
 	prep.open_view(prep.View.UPGRADES)
-	assert(build.damage_button.visible and build.health_button.visible and prep.slow_buttons.slow_rate.visible)
-	assert(prep.upgrade_groups.get_child_count() == 3 and prep.upgrade_progress.size() == 9)
+	prep.workshop.select("pulse")
+	assert(not build.damage_button.visible and not build.health_button.visible and prep.slow_buttons.slow_rate.visible)
+	assert(prep.workshop.buttons.values().filter(func(button): return button.is_visible_in_tree()).size() == 3)
 	assert(not scene.buy_upgrade("slow_rate"), "Cannot buy without funds")
 	scene.banked_energy = 20000.0
 	build._update_interface()
 	prep.slow_buttons.slow_rate.grab_focus()
 	joy(JOY_BUTTON_A)
 	assert(scene.slow_levels.slow_rate == 1 and scene.banked_energy == 19940.0, "Controller buys exactly one level")
-	assert(prep.upgrade_summaries["Slow turrets"].text.contains("2.9s"))
-	assert(prep.upgrade_progress.slow_rate.get_child(5).text.strip_edges() == "1/5")
+	assert(prep.slow_buttons.slow_rate.accessibility_name.contains("2.85s"))
+	assert(prep.workshop.levels.slow_rate == 1)
 	joy(JOY_BUTTON_B)
 	assert(prep.view == prep.View.HOME)
 	build.begin_placement("pulse")
@@ -57,9 +58,9 @@ func check() -> void:
 	assert(is_equal_approx(pulse.fire_interval, 2.25) and is_equal_approx(pulse.slow_factor, 0.3) and is_equal_approx(pulse.slow_duration, 2.05))
 	prep.open_view(prep.View.UPGRADES)
 	for button in prep.slow_buttons.values():
-		assert(button.disabled and button.text.contains("MAX") and not button.text.contains("→"))
+		assert(button.disabled and button.accessibility_name.contains("MAX") and not button.accessibility_name.contains("→"))
 	for kind in scene.slow_levels:
-		assert(prep.upgrade_progress[kind].get_child(5).text.strip_edges() == "5/5")
+		assert(prep.workshop.levels[kind] == 5)
 	scene.save_progress()
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	for kind in scene.slow_levels:

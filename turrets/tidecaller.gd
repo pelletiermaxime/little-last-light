@@ -1,0 +1,165 @@
+extends "res://turrets/turret.gd"
+
+const WATER := preload("res://art/drencher.gd")
+const SPEED := 540.0
+const SPACING := 40.0
+const POOL_RADIUS := 28.0
+const PUSH_TIME := 0.16
+var push_distance := 38.0
+var wave_width := 84.0
+var pool_duration := 2.0
+
+var direction := Vector2.RIGHT
+var front := 0.0
+var wave_damage := 0.0
+var hit := {}
+var pushes: Array[Dictionary] = []
+var pools: Array[Dictionary] = []
+var next_pool := 0.0
+var tick := 0.0
+var water := Node2D.new()
+
+
+func _init() -> void:
+	turret_type = "tidecaller"
+	range_color = Color("#5decd9", 0.15)
+	attack_range = 240.0
+	fire_interval = 3.6
+	water.z_index = -1
+	water.draw.connect(_draw_water)
+	add_child(water)
+
+
+func reset_attack() -> void:
+	super.reset_attack()
+	front = 0.0
+	tick = 0.0
+	hit.clear()
+	pools.clear()
+	pushes.clear()
+	water.queue_redraw()
+
+
+func _attack(delta: float) -> void:
+	var multiplier := _advance_cooldown(delta)
+	shot_time = maxf(0.0, shot_time - delta)
+	if cooldown <= 0.0 and front <= 0.0:
+		var target := _find_target()
+		if target:
+			direction = global_position.direction_to(target.global_position)
+			if direction.is_zero_approx():
+				direction = Vector2.RIGHT
+			hit.clear()
+			front = 0.01
+			next_pool = SPACING
+			wave_damage = damage * multiplier
+			cooldown = fire_interval
+			shot_time = SHOT_DURATION
+			get_node("/root/GameAudio").play(&"tide", global_position)
+		else:
+			cooldown = IDLE_SEARCH_INTERVAL
+	if front > 0.0:
+		_advance_wave(delta)
+	if not pushes.is_empty():
+		_push(delta)
+	if not pools.is_empty():
+		_soak(delta)
+		water.queue_redraw()
+
+
+func _advance_wave(delta: float) -> void:
+	var previous := front
+	front = minf(attack_range, front + SPEED * delta)
+	while next_pool <= front:
+		pools.append({"point": direction * next_pool, "life": pool_duration, "damage": wave_damage * 0.25, "angle": direction.angle()})
+		next_pool += SPACING
+	# Sweep the whole distance even on a long frame. One impact per enemy per wave.
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.is_queued_for_deletion() or hit.has(enemy.get_instance_id()):
+			continue
+		var offset: Vector2 = enemy.global_position - global_position
+		var along := direction.dot(offset)
+		if along < previous - 12 or along > front + 12 or absf(direction.cross(offset)) > wave_width * 0.5:
+			continue
+		hit[enemy.get_instance_id()] = true
+		if not enemy.is_in_group("bosses"):
+			pushes.append({"enemy": enemy, "left": PUSH_TIME, "axis": direction})
+		_hit(enemy, wave_damage)
+		if not get_parent().lantern.running:
+			return
+	if front >= attack_range:
+		front = 0.0
+	water.queue_redraw()
+
+
+func _push(delta: float) -> void:
+	for i in range(pushes.size() - 1, -1, -1):
+		var shove := pushes[i]
+		if not is_instance_valid(shove.enemy) or shove.enemy.is_queued_for_deletion():
+			pushes.remove_at(i)
+			continue
+		var step := minf(shove.left, delta)
+		shove.enemy.position += shove.axis * push_distance * step / PUSH_TIME
+		shove.left -= step
+		if shove.left <= 0.0:
+			pushes.remove_at(i)
+
+
+func _soak(delta: float) -> void:
+	tick -= delta
+	if tick <= 0.0:
+		tick += 0.5
+		# Overlapping pools from this tower only deal one tick.
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy.is_queued_for_deletion():
+				continue
+			var offset: Vector2 = enemy.global_position - global_position
+			if offset.length_squared() > (attack_range + POOL_RADIUS) ** 2:
+				continue
+			for pool in pools:
+				if offset.distance_squared_to(pool.point) <= POOL_RADIUS ** 2:
+					_hit(enemy, pool.damage)
+					if not get_parent().lantern.running:
+						return
+					break
+	for i in range(pools.size() - 1, -1, -1):
+		pools[i].life -= delta
+		if pools[i].life <= 0.0:
+			pools.remove_at(i)
+
+
+func _draw() -> void:
+	_draw_boost()
+
+
+func _draw_water() -> void:
+	var region := WATER.region(WATER.Tile.POOL)
+	for pool in pools:
+		var fade := minf(1.0, pool.life * 1.8)
+		# Stretch the eddies into a single wake. Gold foam marks friendly water.
+		water.draw_set_transform(pool.point, pool.angle, Vector2(1.45, 1))
+		var swirl: float = (pool.life - pool_duration) * 3.0 if visual.motion else 0.0
+		var extent := Vector2.ONE * POOL_RADIUS
+		water.draw_texture_rect_region(WATER.ATLAS, Rect2(-extent, extent * 2), region, Color(0.55, 1.4, 1.1, fade * 0.38))
+		water.draw_arc(Vector2.ZERO, 21, swirl, swirl + 1.25, 10, Color(1, 0.87, 0.48, fade * 0.65), 1.1, true)
+	if front <= 0:
+		return
+	water.draw_set_transform(direction * front, direction.angle())
+	var crest := PackedVector2Array()
+	var wake := PackedVector2Array()
+	for i in 25:
+		var t := i / 12.0 - 1.0
+		var x := -t * t * 17.0
+		if visual.motion:
+			x += sin(front * 0.08 + t * 11.0) * 2.0
+		crest.append(Vector2(x, wave_width * 0.5 * t))
+		wake.append(crest[-1] - Vector2(6 + (1.0 - t*t) * 19.0, 0))
+	for i in range(24, -1, -1):
+		wake.append(crest[i])
+	water.draw_colored_polygon(wake, Color("#138fa9a6"))
+	water.draw_polyline(crest, Color("#51efd9af"), 8.0, true)
+	water.draw_polyline(crest, Color("#e1fffd"), 2.0, true)
+	if visual.motion:
+		for i in 12:
+			var drop := crest[i * 2] + Vector2(6 + 5 * sin(front * 0.06 + i * 7.5), 1)
+			water.draw_circle(drop, 1.0 + 0.6 * sin(i * 4.0), Color("#cbfff5"), true, -1, true)

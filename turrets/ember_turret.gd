@@ -1,6 +1,7 @@
 extends "res://turrets/turret.gd"
 
 const FLIGHT_TIME := 0.45
+var flight_time := FLIGHT_TIME
 var splash_radius := 65.0
 const FLASH_TIME := 0.25
 const AMBER := Color("#ffc16b")
@@ -37,7 +38,7 @@ func _attack(delta: float) -> void:
 			shot_endpoint = target.global_position
 			# Damage belongs to the launched coal, even if the lantern moves during flight.
 			launched_damage = damage * multiplier
-			pending_time = FLIGHT_TIME
+			pending_time = flight_time
 			get_node("/root/GameAudio").play(&"coal", global_position)
 			cooldown = fire_interval
 		else:
@@ -53,14 +54,16 @@ func _release_attack() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 			continue
-		if enemy.global_position.distance_squared_to(shot_endpoint) <= splash_radius * splash_radius:
-			_hit(enemy, launched_damage)
+		var distance_squared: float = enemy.global_position.distance_squared_to(shot_endpoint)
+		if distance_squared <= splash_radius * splash_radius:
+			var center := distance_squared <= splash_radius * splash_radius * 0.25
+			_hit(enemy, launched_damage * (1.0 + precision_bonus if center else 1.0))
 	shot_time = FLASH_TIME
 
 
 func _draw() -> void:
 	_draw_boost()
-	var progress := 1.0 - pending_time / FLIGHT_TIME
+	var progress := 1.0 - pending_time / flight_time
 	var flash := shot_time / FLASH_TIME
 	var landing := to_local(shot_endpoint)
 	if pending_time > 0.0:

@@ -20,6 +20,7 @@ const SOUNDS := {
 	&"watchlight": [preload("res://audio/night/watchlight.ogg"), -11.0, 0.23],
 	&"coal": [preload("res://audio/night/coal.ogg"), -14.0, 0.22],
 	&"burst": [preload("res://audio/night/burst.ogg"), -13.0, 0.20],
+	&"tide": [preload("res://audio/night/tide.ogg"), -14.0, 0.36],
 	&"bolt": [preload("res://audio/night/bolt.ogg"), -18.0, 0.14],
 	&"hit": [preload("res://audio/night/hit.ogg"), -21.0, 0.10],
 	&"pop": [preload("res://audio/night/pop.ogg"), -18.0, 0.13],
@@ -51,7 +52,7 @@ const MAX_VOICES := 12
 const INTERFACE := [&"navigate", &"confirm", &"back", &"place", &"upgrade"]
 const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
 const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
-const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"bolt", &"hit", &"pop"]
+const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"tide", &"bolt", &"hit", &"pop"]
 const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig", &"drip"]
 const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
 var mix := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}

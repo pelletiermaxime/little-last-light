@@ -11,8 +11,13 @@ const PULSE_TURRET_SCENE: PackedScene = preload("res://turrets/pulse_turret.tscn
 const SNIPER_TURRET_SCENE: PackedScene = preload("res://turrets/sniper_turret.tscn")
 const EMBER_TURRET_SCENE: PackedScene = preload("res://turrets/ember_turret.tscn")
 const MAX_UPGRADE_LEVEL: int = 5
+const TIDECALLER_SCENE = preload("res://turrets/tidecaller.tscn")
+const BOSS_TOWERS := ["tidecaller"]
 const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
-	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80}
+	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80,
+	"undertow": 80, "high_tide": 100, "rising_waters": 60,
+	"reach": 80, "quickfire": 120, "close_guard": 100,
+	"long_lens": 80, "reload": 120, "far_sight": 100, "lob": 60, "hot_core": 100}
 const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
 
 # A zero FPS limit means unlimited.
@@ -41,6 +46,11 @@ var health_level: int = 0
 var energy_level: int = 0
 var proximity_level: int = 0
 var splash_level := 0
+var specialist_levels := {"reach": 0, "quickfire": 0, "close_guard": 0,
+	"long_lens": 0, "reload": 0, "far_sight": 0, "lob": 0, "hot_core": 0}
+var unlocked_towers: Array[String] = []
+var tidecaller_earned := false
+var tide_levels := {"undertow": 0, "high_tide": 0, "rising_waters": 0}
 var pulse_effect := "freeze"
 var boss_reward_earned: bool = false
 var boss_reward_amount: float = 0.0
@@ -142,16 +152,16 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 
 
-func turret_damage() -> float:
-	return 1.0 + 1.5 * damage_level
+func turret_damage(extra := 0) -> float:
+	return 1.0 + 1.5 * (damage_level + extra)
 
 
-func turret_shots_per_second() -> float:
-	return (1.0 + 0.25 * fire_rate_level) / 1.5
+func turret_shots_per_second(extra := 0) -> float:
+	return (1.0 + 0.25 * (fire_rate_level + extra)) / 1.5
 
 
-func lantern_max_health() -> float:
-	return 25.0 + 15.0 * health_level
+func lantern_max_health(extra := 0) -> float:
+	return 25.0 + 15.0 * (health_level + extra)
 
 
 func configure_lantern() -> void:
@@ -170,13 +180,44 @@ func configure_turret(turret: Node2D) -> void:
 		return
 	turret.damage = turret_damage()
 	turret.fire_interval = 1.0 / turret_shots_per_second()
-	if turret.turret_type == "sniper":
+	if turret.turret_type == "damage":
+		turret.attack_range = specialist_stat("reach")
+		turret.fire_interval /= 1.0 + specialist_stat("quickfire")
+		turret.precision_bonus = specialist_stat("close_guard")
+	elif turret.turret_type == "sniper":
+		turret.attack_range = specialist_stat("long_lens")
+		turret.precision_bonus = specialist_stat("far_sight")
 		turret.damage *= turret.STAT_MULTIPLIER
-		turret.fire_interval *= turret.STAT_MULTIPLIER
+		turret.fire_interval *= turret.STAT_MULTIPLIER / (1.0 + specialist_stat("reload"))
 	elif turret.turret_type == "ember":
+		turret.flight_time = specialist_stat("lob")
+		turret.precision_bonus = specialist_stat("hot_core")
 		turret.splash_radius = splash_radius()
 		turret.fire_interval *= 2.0
+	elif turret.turret_type == "tidecaller":
+		turret.fire_interval *= 2.4
+		turret.push_distance = tide_stat("undertow")
+		turret.wave_width = tide_stat("high_tide")
+		turret.pool_duration = tide_stat("rising_waters")
 	turret.visual_level = maxi(damage_level, fire_rate_level)
+
+
+func specialist_stat(kind: String, extra := 0) -> float:
+	var level: int = specialist_levels[kind] + extra
+	match kind:
+		"reach": return 220 + 12 * level
+		"long_lens": return 360 + 20 * level
+		"quickfire", "reload": return 0.05 * level
+		"lob": return 0.45 - 0.04 * level
+		_: return 0.10 * level
+
+
+func tide_stat(kind: String, extra := 0) -> float:
+	var level: int = tide_levels[kind] + extra
+	match kind:
+		"undertow": return 38 + 6 * level
+		"high_tide": return 84 + 12 * level
+		_: return 2.0 + 0.4 * level
 
 
 func turret_scene(kind: String) -> PackedScene:
@@ -184,23 +225,24 @@ func turret_scene(kind: String) -> PackedScene:
 		"pulse": return PULSE_TURRET_SCENE
 		"sniper": return SNIPER_TURRET_SCENE
 		"ember": return EMBER_TURRET_SCENE
+		"tidecaller": return TIDECALLER_SCENE
 		_: return TURRET_SCENE
 
 
-func slow_interval() -> float:
-	return 3.0 - 0.15 * slow_levels.slow_rate
+func slow_interval(extra := 0) -> float:
+	return 3.0 - 0.15 * (slow_levels.slow_rate + extra)
 
 
-func slow_strength() -> float:
-	return 0.45 + 0.05 * slow_levels.slow_strength
+func slow_strength(extra := 0) -> float:
+	return 0.45 + 0.05 * (slow_levels.slow_strength + extra)
 
 
-func slow_duration() -> float:
-	return 1.3 + 0.15 * slow_levels.slow_duration
+func slow_duration(extra := 0) -> float:
+	return 1.3 + 0.15 * (slow_levels.slow_duration + extra)
 
 
-func splash_radius() -> float:
-	return 65.0 + 7.0 * splash_level
+func splash_radius(extra := 0) -> float:
+	return 65.0 + 7.0 * (splash_level + extra)
 
 
 func pulse_unlocked() -> bool:
@@ -222,7 +264,10 @@ func select_pulse(effect: String) -> bool:
 func upgrade_levels() -> Dictionary:
 	var levels := {"damage": damage_level, "fire_rate": fire_rate_level, "health": health_level, "energy": energy_level, "proximity": proximity_level}
 	levels.merge(slow_levels)
+	levels.merge(specialist_levels)
 	levels.splash = splash_level
+	if "tidecaller" in unlocked_towers:
+		levels.merge(tide_levels)
 	return levels
 
 
@@ -235,8 +280,8 @@ func energy_multiplier() -> float:
 	return (1.0 + energy_bonus(energy_level) / 100.0) * forests.rate()
 
 
-func proximity_multiplier() -> float:
-	return 1.5 + 0.1 * proximity_level
+func proximity_multiplier(extra := 0) -> float:
+	return 1.5 + 0.1 * (proximity_level + extra)
 
 
 func upgrade_cap(kind: String) -> int:
@@ -250,9 +295,10 @@ func _price(kind: String, level: int) -> float:
 
 
 func upgrade_cost(kind: String) -> float:
-	if not UPGRADE_BASE_COSTS.has(kind):
+	var level: int = upgrade_levels().get(kind, -1)
+	if level < 0:
 		return INF
-	return _price(kind, upgrade_levels()[kind]) * (0.5 if assists.cheap_upgrades else 1.0)
+	return _price(kind, level) * (0.5 if assists.cheap_upgrades else 1.0)
 
 
 func defense_investment() -> float:
@@ -267,9 +313,9 @@ func defense_investment() -> float:
 func buy_upgrade(kind: String) -> bool:
 	if phase != Phase.PREPARATION or $BuildController.placing:
 		return false
-	if not UPGRADE_BASE_COSTS.has(kind):
+	var level: int = upgrade_levels().get(kind, -1)
+	if level < 0:
 		return false
-	var level: int = upgrade_levels()[kind]
 	var cost := upgrade_cost(kind)
 	if level >= upgrade_cap(kind) or banked_energy < cost:
 		return false
@@ -287,6 +333,10 @@ func buy_upgrade(kind: String) -> bool:
 		proximity_level += 1
 	elif kind == "splash":
 		splash_level += 1
+	elif kind in tide_levels:
+		tide_levels[kind] += 1
+	elif kind in specialist_levels:
+		specialist_levels[kind] += 1
 	else:
 		slow_levels[kind] += 1
 	for turret in get_tree().get_nodes_in_group("turrets"):
@@ -350,6 +400,7 @@ func start_run(sky := -1) -> void:
 	lantern._center_in_viewport()
 	encounters.reset()
 	boss_reward_earned = false
+	tidecaller_earned = false
 	boss_reward_amount = 0.0
 	boss_reward_notice_until = 0.0
 	autosave_elapsed = 0.0
@@ -495,13 +546,19 @@ func _on_final_boss_defeated() -> void:
 		end_run(false, true)
 
 
-func _on_drencher_defeated() -> void:
+func _on_drencher_defeated(boss: Node2D = null) -> void:
 	if phase != Phase.RUNNING or lantern.health <= 0.0 or boss_reward_earned:
 		return
 	boss_reward_earned = true
 	if not encounters.rainkeeper_spawned and not encounters.final_boss_spawned:
 		clearing.drencher_defeated(encounter_time())
 	achievements.unlock("defeat_drencher")
+	if "tidecaller" not in unlocked_towers:
+		unlocked_towers.append("tidecaller")
+		tidecaller_earned = true
+		var reward := preload("res://ui/tidecaller_unlock.gd").new()
+		add_child(reward)
+		reward.begin(self, boss.global_position if boss else lantern.position + Vector2(0, -100))
 	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
 	boss_reward_notice_until = lantern.elapsed + 5.0
 	lantern.energy += boss_reward_amount

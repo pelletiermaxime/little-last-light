@@ -70,7 +70,10 @@ func check() -> void:
 	scene.lantern.position = ember.position
 	ember._process(0.45)
 	expect(is_equal_approx(enemy.health, 93.75), "Entering range does not retroactively boost an airborne coal")
-	expect(scene.get_node("PreparationUI").upgrade_summaries["Damage turrets"].text.contains("Ember Pot"), "Upgrade page includes Ember stats")
+	var prep = scene.get_node("PreparationUI")
+	prep.open_view(prep.View.UPGRADES)
+	prep.workshop.select("ember")
+	expect(prep.workshop.preview.title == "Ember Pot" and prep.splash_button.is_visible_in_tree(), "Ember Pot has its own upgrades and preview")
 	scene.free()
 	await process_frame
 	DirAccess.remove_absolute(path)

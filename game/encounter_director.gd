@@ -139,7 +139,7 @@ func _spawn_boss() -> void:
 	var boss := BOSS_SCRIPT.new()
 	boss.target = lantern
 	boss.assist_movement_factor = game.enemy_movement_multiplier()
-	boss.defeated.connect(game._on_drencher_defeated)
+	boss.defeated.connect(game._on_drencher_defeated.bind(boss))
 	# Arrive at the farthest inset corner, giving space and a visible warning.
 	var size: Vector2 = game.get_arena_rect().size
 	var corners: Array[Vector2] = [Vector2(44, 44), Vector2(size.x - 44, 44), size - Vector2(44, 44), Vector2(44, size.y - 44)]

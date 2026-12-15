@@ -1,0 +1,264 @@
+extends Control
+## A silent illustration. No game entities, random rolls, or changes to the save.
+const MENU = preload("res://ui/night_menu.gd")
+const WOODS = preload("res://art/clearing.png")
+const LANTERN = preload("res://art/lantern.svg")
+const ENEMY = preload("res://enemies/enemy.gd")
+const WATER = preload("res://art/drencher.gd")
+const PORTRAIT = preload("res://ui/codex_portrait.gd")
+const HALF := 3.3
+
+var workshop
+var game
+var kind := ""
+var title := ""
+var tint := MENU.GOLD
+var hint := ""
+var clock := 0.0
+var capped := false
+var rank := -1
+var face := MENU.serif()
+var font := ThemeDB.fallback_font
+var frame := MENU.box(Color.TRANSPARENT, Color("#38516a"))
+var portrait := PORTRAIT.new("damage", MENU.GOLD)
+@onready var display := get_node("/root/DisplaySettings")
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = MOUSE_FILTER_IGNORE
+	portrait.revealed = true
+	add_child(portrait)
+	resized.connect(_layout)
+	visibility_changed.connect(_sync)
+	display.changed.connect(_sync)
+	_sync()
+
+
+func _sync() -> void:
+	set_process(is_visible_in_tree() and not display.reduce_effects)
+	queue_redraw()
+
+
+func configure(panel, heading: String, accent: Color, description: String) -> void:
+	if kind == panel.selected and rank == panel.levels[kind]:
+		return
+	workshop = panel
+	game = panel.game
+	title = heading
+	tint = accent
+	hint = description
+	kind = panel.selected
+	rank = panel.levels[kind]
+	capped = rank == game.upgrade_cap(kind)
+	clock = 0.0
+	portrait.entry = "damage" if panel.category in ["all", "lantern"] else panel.category
+	portrait.visible = panel.category != "lantern" or kind == "proximity"
+	portrait.color = tint
+	portrait.queue_redraw()
+	_layout()
+	queue_redraw()
+
+
+func _scale_factor() -> float:
+	return minf(size.x / 560.0, (size.y - 64.0) / 140.0)
+
+
+func _layout() -> void:
+	var factor := maxf(_scale_factor(), 0.1)
+	portrait.size = Vector2.ONE * 80 * factor
+	portrait.position = size / 2 + Vector2(-130, 0) * factor - portrait.size / 2
+
+
+func _process(delta: float) -> void:
+	clock = fmod(clock + delta, HALF * 2)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if kind.is_empty() or size.y < 100:
+		return
+	var extra := int(not capped and (display.reduce_effects or clock >= HALF))
+	var t := 0.49 if display.reduce_effects else fmod(clock, HALF)
+	var value: float = workshop.value(kind, extra)
+	var area := Rect2(Vector2.ZERO, size)
+	draw_texture_rect(WOODS, area, false, Color("#b4cede"))
+	draw_rect(area, Color("#03102148"))
+	var scale_factor := _scale_factor()
+	draw_set_transform(size / 2, 0, Vector2.ONE * scale_factor)
+	for i in 18:
+		var drift := Vector2(sin(t + i), cos(t * 1.5 + i)) * 3
+		var p := Vector2((i * 137) % 490 - 245, (i * 61) % 108 - 54) + drift
+		draw_circle(p, 1, Color(MENU.GOLD, 0.52))
+	if workshop.category == "lantern":
+		_lantern(t, value)
+	elif workshop.category == "pulse":
+		_pulse(t, extra)
+	elif workshop.category == "ember":
+		_coal(t, extra)
+	elif workshop.category == "tidecaller":
+		_wave(t, extra)
+	else:
+		_shot(t, extra)
+	draw_set_transform(Vector2.ZERO)
+	var small := size.x < 530
+	draw_rect(Rect2(0, 0, size.x, 40), Color("#041121b8"))
+	draw_string(face, Vector2(16, 28), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 20 if small else 25, tint)
+	var label := "Max" if capped else ("Next level" if extra else "Current")
+	label += "   ·   " + workshop._stat(kind, extra)
+	var ink := MENU.GOLD if extra else MENU.SILVER
+	draw_string(font, Vector2(0, 26), label, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 14 if small else 16, ink)
+	if not capped and not display.reduce_effects:
+		draw_line(Vector2(0, 39), Vector2(size.x * t / HALF, 39), Color(ink, 0.48), 1.5)
+	var bottom := 50 if small else 36
+	draw_rect(Rect2(0, size.y - bottom, size.x, bottom), Color("#041121d8"))
+	draw_multiline_string(font, Vector2(8, size.y - bottom + 22), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 14 if small else 16, 2, MENU.SILVER)
+	draw_style_box(frame, area)
+
+
+func _shadow(point: Vector2, hp := 1.0, flash := 0.0) -> void:
+	if hp <= 0:
+		for i in 9:
+			var p := point + Vector2.from_angle(i * 2.4) * (1.1 - flash) * (22 + i)
+			MENU.diamond(self, p, 4, Color(MENU.GOLD, flash))
+		return
+	draw_texture_rect_region(ENEMY.PURSUER_ATLAS, Rect2(point - Vector2(19, 16), Vector2(38, 32)), ENEMY.BODY_REGIONS[1], Color.WHITE * (1 + flash * 1.7))
+	draw_rect(Rect2(point + Vector2(-14, -22), Vector2(28, 3)), Color("#050f20"))
+	draw_rect(Rect2(point + Vector2(-14, -22), Vector2(28 * hp, 3)), Color("#ffb16a"))
+
+
+func _lantern(t: float, value: float) -> void:
+	var point := Vector2(-58, 0) if kind == "proximity" else Vector2.ZERO
+	var extent := Vector2.ONE * (154 + 9 * sin(t * 4))
+	draw_texture_rect(MENU.GLOW, Rect2(point - extent / 2, extent), false, Color("#ffac45ac"))
+	draw_texture_rect(LANTERN, Rect2(point - Vector2.ONE * 28, Vector2.ONE * 56), false)
+	match kind:
+		"health":
+			var hits := floorf(t / 0.85)
+			var hp := maxf(value - hits * 10, 0)
+			_shadow(Vector2(42 + 115 * (1.0 - fmod(t, 0.85) / 0.85), 0))
+			draw_rect(Rect2(-80, 36, 160, 6), Color("#0d1623"))
+			draw_rect(Rect2(-80, 36, 160 * hp / value, 6), MENU.GOLD)
+			draw_string(font, Vector2(-80, -35), "%d / %d HP" % [hp, value], HORIZONTAL_ALIGNMENT_CENTER, 160, 14, MENU.PALE)
+		"energy":
+			for i in 12:
+				var p := Vector2.from_angle(i * 2.4) * lerpf(122, 22, fmod(t * (1 + value / 100) * 0.36 + i * 0.15, 1.0))
+				MENU.diamond(self, p, 4, MENU.GOLD)
+			draw_string(font, Vector2(-120, 52), "+%d per 100 energy" % value, HORIZONTAL_ALIGNMENT_CENTER, 240, 15, MENU.PALE)
+		"proximity":
+			draw_line(Vector2(-130, 0), point, MENU.GOLD, 2, true)
+			MENU.diamond(self, Vector2(-96, 0), 6, MENU.PALE)
+			var delay: float = 1.0 / (game.turret_shots_per_second() * value)
+			var flash := maxf(0, 1 - fmod(t, delay) * 5)
+			var target := Vector2(84, -36)
+			draw_line(Vector2(-130, 0), target, Color(MENU.GOLD, flash), 3, true)
+			_shadow(target, 1 - fmod((1 + floorf(t / delay)) * value, 10) / 10, flash)
+
+
+func _shot(t: float, extra: int) -> void:
+	var sniper: bool = workshop.category == "sniper"
+	var reach: float = game.specialist_stat("long_lens" if sniper else "reach", extra if kind in ["long_lens", "reach"] else 0)
+	var speed: float = 1 + game.specialist_stat("reload" if sniper else "quickfire", extra if kind in ["reload", "quickfire"] else 0)
+	var interval: float = (3.0 if sniper else 1.0) / (game.turret_shots_per_second(extra if kind == "fire_rate" else 0) * speed)
+	var bonus: float = game.specialist_stat("far_sight" if sniper else "close_guard", extra if kind in ["close_guard", "far_sight"] else 0)
+	var damage: float = game.turret_damage(extra if kind == "damage" else 0) * (3 if sniper else 1)
+	var origin := Vector2(-130, 0)
+	var factor := 0.76 if sniper else 1.0
+	var start := 100.0 if kind == "close_guard" else reach + 12
+	if sniper:
+		# Speed up both Watchlight passes so its long reload fits in the comparison.
+		t *= 2.0
+	if kind in ["reach", "long_lens"]:
+		start = workshop.value(kind) + 30
+	var distance := maxf(60, start - t * (16 if sniper else 32))
+	var target := origin + Vector2.RIGHT * distance * factor
+	draw_arc(origin, reach * factor, -0.24, 0.24, 28, Color(tint, 0.66), 1.5, true)
+	var elapsed := t - maxf(0, start - reach) / (16 if sniper else 32)
+	var hits := maxf(0, 1 + floorf(elapsed / interval))
+	if (sniper and distance >= 240) or (not sniper and distance <= 110):
+		damage *= 1 + bonus
+	var since := fmod(elapsed, interval)
+	var flash := maxf(0, 1 - since * 4) if elapsed >= 0 else 0.0
+	var hp: float = game.turret_damage() * (5 if sniper else 2.5)
+	var hits_per_kill := ceilf(hp / damage)
+	var remaining := 1.0 - fmod(hits, hits_per_kill) * damage / hp
+	if hits > 0 and remaining == 1.0 and since < 0.28:
+		remaining = 0.0
+	if flash > 0:
+		draw_line(origin, target, Color(tint, flash), 5, true)
+		draw_line(origin, target, Color(Color.WHITE, flash), 1.6, true)
+	_shadow(target, remaining, flash)
+	if hits > 0 and since < 0.8:
+		draw_string(font, target + Vector2(-50, -30 - since * 18), "−%s" % String.num(damage, 2), HORIZONTAL_ALIGNMENT_CENTER, 100, 16, Color(MENU.PALE, 1 - since / 0.8))
+
+
+func _pulse(t: float, extra: int) -> void:
+	var interval: float = game.slow_interval(extra if kind == "slow_rate" else 0)
+	var duration: float = game.slow_duration(extra if kind == "slow_duration" else 0)
+	var strength: float = game.slow_strength(extra if kind == "slow_strength" else 0)
+	var age := fmod(t, interval)
+	var radius := minf(175, age * 600)
+	draw_circle(Vector2(-130, 0), radius, Color(tint, 0.12 if age < duration else 0.03))
+	draw_circle(Vector2(-130, 0), radius, Color(tint, maxf(0, 1 - age)), false, 2, true)
+	var slowed := floorf(t / interval) * duration + minf(age, duration)
+	for i in 3:
+		var p := Vector2(28 - 52 * (t - slowed * strength) - i * 16, (i - 1) * 42)
+		if age < duration:
+			draw_circle(p, 20, Color(tint, 0.5), false, 2, true)
+		_shadow(p)
+
+
+func _coal(t: float, extra: int) -> void:
+	var flight: float = game.specialist_stat("lob", extra if kind == "lob" else 0)
+	var radius: float = game.splash_radius(extra if kind == "splash" else 0)
+	var core: float = game.specialist_stat("hot_core", extra if kind == "hot_core" else 0)
+	var age := fmod(t, HALF * 0.5) - 0.25
+	var point := Vector2(62, 10)
+	var f := clampf(age / flight, 0, 1)
+	var coal := Vector2(-130, 0).lerp(point, f) + Vector2.UP * 54 * sin(f * PI)
+	draw_circle(point, radius, Color(tint, 0.16 if f == 1 else 0.06))
+	draw_circle(point, radius, Color(tint, 0.75), false, 1.5, true)
+	if f < 1:
+		draw_texture_rect(MENU.GLOW, Rect2(coal - Vector2.ONE * 28, Vector2.ONE * 56), false, Color("#ff8833"))
+		draw_circle(coal, 6, MENU.GOLD, true, -1, true)
+	else:
+		draw_circle(point, radius * 0.5, Color(tint, 0.2 + core * 0.5))
+	var flash := maxf(0, 1 - (age - flight) * 3) if f == 1 else 0.0
+	if flash > 0:
+		for i in 16:
+			var spark := point + Vector2.from_angle(i * 2.4) * (1.15 - flash) * radius
+			MENU.diamond(self, spark, 4, Color(MENU.GOLD, flash))
+	for i in 4:
+		var offset := Vector2(i * 38 - 46 - 55 * minf(age, flight), 20 if i % 2 else -20)
+		if kind == "splash" and i == 3:
+			# Keep one shadow just outside the current radius in both passes.
+			offset = Vector2.RIGHT * (game.splash_radius() + 3)
+		var hit := f == 1 and offset.length() <= radius
+		var damage := 0.6 * (1.0 + core if offset.length() <= radius * 0.5 else 1.0)
+		_shadow(point + offset, 1 - damage if hit else 1.0, flash if hit else 0.0)
+
+
+func _wave(t: float, extra: int) -> void:
+	var width: float = game.tide_stat("high_tide", extra if kind == "high_tide" else 0)
+	var push: float = game.tide_stat("undertow", extra if kind == "undertow" else 0)
+	var duration: float = game.tide_stat("rising_waters", extra if kind == "rising_waters" else 0)
+	var front := t * 320
+	for i in range(40, 241, 40):
+		var fade := clampf((duration - (front - i) / 320) * 3, 0, 1)
+		if i <= front:
+			draw_texture_rect_region(WATER.ATLAS, Rect2(-169 + i, -28, 78, 56), WATER.region(WATER.Tile.POOL), Color(0.55, 1.4, 1.1, fade * 0.5))
+	if front < 240:
+		var crest := PackedVector2Array()
+		for i in 25:
+			var h := i / 12.0 - 1
+			crest.append(Vector2(front - 130 - h * h * 17 + sin(i + t * 16) * 2, h * width * 0.5))
+		draw_polyline(crest, Color(tint, 0.6), 9, true)
+		draw_polyline(crest, Color.WHITE, 2, true)
+	for i in 3:
+		var y: float = (i - 1) * (game.tide_stat("high_tide") * 0.5 + 3 if kind == "high_tide" else 38)
+		var hit := front >= 150 and absf(y) <= width / 2
+		var shift := push * smoothstep(150, 210, front) if hit else 0.0
+		var hp := 0.55 if hit else 1.0
+		if i == 1:
+			hp -= 0.10 * floorf(clampf(t - 0.47, 0, duration) / 0.5)
+		_shadow(Vector2(20 + shift - t * 16, y), hp)

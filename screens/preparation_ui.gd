@@ -33,12 +33,11 @@ var card_style: StyleBoxFlat
 var records_host: VBoxContainer
 var controls_hidden := false
 var slow_buttons: Dictionary = {}
-var upgrade_progress: Dictionary = {}
-var upgrade_summaries: Dictionary = {}
 var upgrade_panel: MarginContainer
-var upgrade_groups: GridContainer
+var workshop := preload("res://screens/upgrade_workshop.gd").new()
 var energy_button: Button
 var splash_button := Button.new()
+var tide_buttons := {"undertow": Button.new(), "high_tide": Button.new(), "rising_waters": Button.new()}
 var pulse_options := VBoxContainer.new()
 var pulse_heading := Label.new()
 var effects := {}
@@ -162,7 +161,7 @@ func _ready() -> void:
 	card.minimum_size_changed.connect(_fit_layout.call_deferred)
 	get_viewport().size_changed.connect(refresh)
 	refresh()
-	build.start_button.call_deferred("grab_focus")
+	main.get_node("Controls").call_deferred("focus_default")
 
 
 func setup_achievements() -> void:
@@ -175,7 +174,7 @@ func setup_achievements() -> void:
 
 
 func _create_placement_stats() -> void:
-	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button, "ember": build.ember_button}
+	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button, "ember": build.ember_button, "tidecaller": build.tide_button}
 	for kind in buttons:
 		# Read the scene defaults once, before upgrades or proximity are applied.
 		var turret: Node2D = main.turret_scene(kind).instantiate()
@@ -185,6 +184,9 @@ func _create_placement_stats() -> void:
 			text += "\n%.0f%% slow · lasts %ss" % [(1.0 - turret.slow_factor) * 100, String.num(turret.slow_duration, 1).trim_suffix(".0")]
 		elif kind == "ember":
 			text += "\n65 splash · 0.45s flight"
+		elif kind == "tidecaller":
+			text = text.replace("/shot", "/wave") + "\nPushes shadows · damaging pools"
+			buttons[kind].add_theme_color_override("font_color", Color("#83f4e5"))
 		else:
 			text += "\n" + ("Furthest target" if kind == "sniper" else "Nearest target")
 		var label := STYLE.label(text, 12, Color("#bfd0d8"))
@@ -201,6 +203,8 @@ func open_view(next: View) -> void:
 	if view != next:
 		if view == View.MAP:
 			main.forests.reveal = ""
+		if view == View.UPGRADES:
+			back_button.focus_neighbor_top = NodePath()
 		get_node("/root/GameAudio").play(&"back" if next == View.HOME else &"confirm")
 		build.cancel_placement(false)
 		controls_hidden = false
@@ -238,73 +242,12 @@ func go_back() -> void:
 
 func _create_upgrade_groups() -> void:
 	upgrade_panel = $Card/Padding/Content/UpgradePanel
-	upgrade_groups = upgrade_panel.get_node("Groups")
-	actions.add_child(splash_button)
-	splash_button.pressed.connect(main.buy_upgrade.bind("splash"))
-	var groups := {
-		"Damage turrets": {"damage": build.damage_button, "fire_rate": build.rate_button, "splash": splash_button},
-		"Slow turrets": slow_buttons,
-		"Lantern": {"health": build.health_button, "energy": energy_button, "proximity": proximity_button},
-	}
-	for group_name in groups:
-		var group := VBoxContainer.new()
-		group.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		group.add_theme_constant_override("separation", 8)
-		upgrade_groups.add_child(group)
-		var group_title := STYLE.label(group_name, 18)
-		MENU.section(group_title)
-		group.add_child(group_title)
-		var summary := STYLE.label("", 12)
-		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		summary.add_theme_color_override("font_color", MENU.NOTE)
-		summary.custom_minimum_size.y = 56
-		group.add_child(summary)
-		upgrade_summaries[group_name] = summary
-		for kind in groups[group_name]:
-			var item := VBoxContainer.new()
-			item.add_theme_constant_override("separation", 5)
-			group.add_child(item)
-			var button: Button = groups[group_name][kind]
-			button.set_meta("upgrade_kind", kind)
-			button.reparent(item)
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			button.custom_minimum_size.y = 52
-			MENU.option(button, 10)
-			button.add_theme_font_size_override("font_size", 15)
-			var progress := HBoxContainer.new()
-			progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			progress.add_theme_constant_override("separation", 3 if kind == "energy" else 6)
-			item.add_child(progress)
-			for level in main.upgrade_cap(kind):
-				var segment := ColorRect.new()
-				segment.custom_minimum_size = Vector2(7 if kind == "energy" else 18, 4)
-				segment.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				segment.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				progress.add_child(segment)
-			var label := STYLE.label("", 12)
-			label.autowrap_mode = TextServer.AUTOWRAP_OFF
-			progress.add_child(label)
-			upgrade_progress[kind] = progress
-	# Explicit neighbors keep compact, differently wrapped labels from making
-	# native arrow navigation jump diagonally into the next column.
+	upgrade_panel.add_child(workshop)
 	_create_pulse_options()
-	var columns := [[build.damage_button, build.rate_button, splash_button, effects.freeze],
-		[slow_buttons.slow_rate, slow_buttons.slow_strength, slow_buttons.slow_duration, effects.brittle],
-		[build.health_button, energy_button, proximity_button, effects.frostbite]]
-	for column in range(columns.size()):
-		for row in range(columns[column].size()):
-			var button: Button = columns[column][row]
-			button.focus_neighbor_top = button.get_path_to(columns[column][maxi(0, row - 1)])
-			button.focus_neighbor_bottom = button.get_path_to(columns[column][row + 1] if row + 1 < columns[column].size() else back_button)
-			var left: Array = columns[maxi(0, column - 1)]
-			var right: Array = columns[mini(columns.size() - 1, column + 1)]
-			button.focus_neighbor_left = button.get_path_to(left[mini(row, left.size() - 1)])
-			button.focus_neighbor_right = button.get_path_to(right[mini(row, right.size() - 1)])
+	workshop.setup(self)
 
 
 func _create_pulse_options() -> void:
-	content.add_child(pulse_options)
-	content.move_child(pulse_options, footer.get_index())
 	pulse_options.add_child(pulse_heading)
 	MENU.section(pulse_heading)
 	pulse_heading.add_theme_font_size_override("font_size", 15)
@@ -331,18 +274,6 @@ func _create_pulse_options() -> void:
 		button.add_theme_color_override("font_pressed_color", MENU.ICE)
 		button.text = main.PULSE_EFFECTS[id] + "\n" + hints[id]
 		button.pressed.connect(main.select_pulse.bind(id))
-
-
-func _refresh_specialists() -> void:
-	var radius: int = main.splash_radius()
-	var capped: bool = main.splash_level >= main.upgrade_cap("splash")
-	splash_button.disabled = build.placing or capped or main.banked_energy < main.upgrade_cost("splash")
-	splash_button.text = "Ember radius · %d · MAX" % radius if capped else "Ember radius · %d to %d\n%d energy" % [radius, radius + 7, main.upgrade_cost("splash")]
-	var unlocked: bool = main.pulse_unlocked()
-	pulse_heading.text = "Pulse effect   ·   %s equipped   ·   Switch freely" % main.PULSE_EFFECTS[main.pulse_effect] if unlocked else "Pulse effects   ·   Buy one level of each slow upgrade to unlock"
-	for id in effects:
-		effects[id].disabled = not unlocked
-		effects[id].set_pressed_no_signal(unlocked and main.pulse_effect == id)
 
 
 func _toggle_controls() -> void:
@@ -375,7 +306,7 @@ func refresh() -> void:
 	forecast.visible = home
 	counters.visible = home
 	divider.visible = home
-	crest.visible = shade.visible
+	crest.visible = shade.visible and view != View.UPGRADES
 	heading.visible = shade.visible
 	if shade.visible:
 		heading.text = DIALOGS[view][0]
@@ -415,6 +346,9 @@ func refresh() -> void:
 	build.sniper_button.text = "Watchlight · %d" % int(build.turret_cost("sniper"))
 	build.ember_button.visible = placement
 	build.ember_button.text = "Ember Pot · %d" % int(build.turret_cost("ember"))
+	build.tide_button.visible = placement and "tidecaller" in main.unlocked_towers
+	build.tide_button.text = "Tidecaller · %d" % int(build.turret_cost("tidecaller"))
+	placement_stats.tidecaller.visible = build.tide_button.visible
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"
@@ -423,38 +357,12 @@ func refresh() -> void:
 	hide_button.text = "Hide controls" if build.using_controller else "Hide controls · Tab"
 	show_button.text = "Show controls" if build.using_controller else "Show controls · Tab"
 	if build.using_controller:
-		for button in [build.damage_button, build.rate_button, build.health_button]:
-			button.text = button.text.replace(" (Confirm)", "")
 		build.sell_button.text = build.sell_button.text.replace(" (R1 / RB)", "")
 	build.sell_button.visible = placement and is_instance_valid(build.selected_turret)
 	build.reset_button.visible = placement and not build.placing
 	build.reset_button.text = "Refund layout · +%d" % int(build.layout_refund())
 	upgrade_panel.visible = upgrades
-	pulse_options.visible = upgrades
-	if upgrades:
-		_refresh_specialists()
-	build.damage_button.visible = upgrades
-	build.rate_button.visible = upgrades
-	build.health_button.visible = upgrades
-	energy_button.visible = upgrades
-	var bonus: int = main.energy_bonus(main.energy_level)
-	var max_income: bool = main.energy_level >= main.upgrade_cap("energy")
-	energy_button.disabled = build.placing or max_income or main.banked_energy < main.upgrade_cost("energy")
-	energy_button.text = "Energy gain · +%d%% · MAX" % bonus if max_income else "Energy gain · +%d%% to +%d%%\n%d energy" % [bonus, main.energy_bonus(main.energy_level + 1), int(main.upgrade_cost("energy"))]
-	proximity_button.visible = upgrades
-	proximity_button.disabled = build.placing or main.proximity_level >= main.MAX_UPGRADE_LEVEL or main.banked_energy < main.upgrade_cost("proximity")
-	proximity_button.text = "Proximity · ×2.0 damage & rate · MAX" if main.proximity_level >= main.MAX_UPGRADE_LEVEL else "Proximity · ×%.1f to ×%.1f damage & rate\n%d energy" % [main.proximity_multiplier(), main.proximity_multiplier() + 0.1, int(main.upgrade_cost("proximity"))]
-	_refresh_slow_upgrades()
-	var levels: Dictionary = main.upgrade_levels()
-	for kind in upgrade_progress:
-		var progress: HBoxContainer = upgrade_progress[kind]
-		var cap: int = main.upgrade_cap(kind)
-		for level in cap:
-			progress.get_child(level).color = Color("#ffd17b") if level < levels[kind] else Color("#354955")
-		progress.get_child(cap).text = " %d/%d" % [levels[kind], cap]
-	upgrade_summaries["Damage turrets"].text = "Basic: %.1f damage · %.2f shots/s\nWatchlight: %.1f damage · %.2f shots/s\nEmber Pot: %.1f damage · %.2f shots/s" % [main.turret_damage(), main.turret_shots_per_second(), main.turret_damage() * 3.0, main.turret_shots_per_second() / 3.0, main.turret_damage(), main.turret_shots_per_second() / 2.0]
-	upgrade_summaries["Slow turrets"].text = "%.0f%% slow · lasts %.2fs\nActivates every %.1fs" % [main.slow_strength() * 100, main.slow_duration(), main.slow_interval()]
-	upgrade_summaries["Lantern"].text = "%.0f maximum HP\n+%d%% passive & boss energy" % [main.lantern_max_health(), bonus]
+	workshop.refresh(touch)
 	back_button.visible = not home and not (placement and build.placing)
 	hide_button.visible = placement
 	records_button.visible = home
@@ -468,11 +376,14 @@ func refresh() -> void:
 	counters.get_node("Energy").text = "%d energy" % int(main.banked_energy)
 	counters.get_node("Turrets").text = "%d turret%s" % [count, "" if count == 1 else "s"]
 	counters.get_node("Health").text = "%d HP" % int(main.lantern_max_health())
-	balance.text = "%d energy  ·  %d turret%s  ·  %d HP" % [int(main.banked_energy), count, "" if count == 1 else "s", int(main.lantern_max_health())]
+	balance.text = "%d energy   ·   %d turret%s   ·   %d HP" % [int(main.banked_energy), count, "" if count == 1 else "s", int(main.lantern_max_health())]
 	title.add_theme_font_size_override("font_size", 18)
 	balance.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	description.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	content.add_theme_constant_override("separation", 8 if upgrades or records or codex_page.visible else 12)
+	actions.add_theme_constant_override("v_separation", 4 if build.tide_button.visible else 12)
+	if build.tide_button.visible:
+		content.add_theme_constant_override("separation", 5)
 	balance.visible = upgrades
 	description.visible = (home and touch) or placement or records or not main.save_message.is_empty()
 	description.remove_theme_color_override("font_color")
@@ -506,12 +417,10 @@ func refresh() -> void:
 	if codex_page.visible:
 		width = 920
 	if upgrades:
-		# Keep every group visible together. Small windows scale the complete card.
-		width = maxf(900, minf(1060, size.x - 32))
+		width = 1040
 	if touch:
-		width = minf(300 if placement else 660, size.x - 32)
+		width = minf(300 if placement else (980 if upgrades else 660), size.x - 32)
 		height = size.y - 32
-		upgrade_groups.columns = 1 if size.x < 700 else 2
 		card.scale = Vector2.ONE
 	if home:
 		width = minf(forest.COLUMN, size.x - 32)
@@ -540,25 +449,6 @@ func refresh() -> void:
 	var controls := main.get_node_or_null("Controls")
 	if controls != null and controls.is_node_ready():
 		controls.refresh_prompts()
-
-
-func _refresh_slow_upgrades() -> void:
-	var labels := {
-		"slow_rate": "Activation · every %.2fs to %.2fs" % [main.slow_interval(), main.slow_interval() - 0.15],
-		"slow_strength": "Strength · %.0f%% to %.0f%% slower" % [main.slow_strength() * 100, main.slow_strength() * 100 + 5],
-		"slow_duration": "Duration · %.2fs to %.2fs" % [main.slow_duration(), main.slow_duration() + 0.15],
-	}
-	var capped := {
-		"slow_rate": "Activation · every %.1fs · MAX" % main.slow_interval(),
-		"slow_strength": "Strength · %.0f%% slower · MAX" % (main.slow_strength() * 100),
-		"slow_duration": "Duration · %.2fs · MAX" % main.slow_duration(),
-	}
-	for kind in slow_buttons:
-		var button: Button = slow_buttons[kind]
-		var at_cap: bool = main.slow_levels[kind] >= main.MAX_UPGRADE_LEVEL
-		button.visible = view == View.UPGRADES
-		button.disabled = build.placing or at_cap or main.banked_energy < main.upgrade_cost(kind)
-		button.text = capped[kind] if at_cap else "%s\n%d energy" % [labels[kind], int(main.upgrade_cost(kind))]
 
 
 func _fit_layout() -> void:

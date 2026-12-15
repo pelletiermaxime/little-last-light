@@ -7,6 +7,7 @@ const TYPES := {
 	"sniper": ["Watchlight", Color("#d6bcff")],
 	"ember": ["Ember Pot", Color("#ffa670")],
 	"pulse": ["Slow turret", Color("#81e6c2")],
+	"tidecaller": ["Tidecaller", Color("#52e0ea")],
 	"sentinel": ["Sentinel", Color("#ffda82")],
 }
 var entries: Array
@@ -99,7 +100,7 @@ func _draw() -> void:
 		if (not slow or item.damage > 0) and kind != "sentinel" and minutes > 0:
 			rate = "%.1f" % (item.damage / (minutes * item.count))
 		_text(col[3], y, rate, MENU.SILVER, 16, true)
-		y += 28
+		y += 24 if totals.size() > 5 else 28
 	var top := 189.0
 	map = Rect2(12, top + 10, 256, 140)
 	draw_style_box(MENU.box(Color("#06101c"), MENU.RULE), map.grow(10))

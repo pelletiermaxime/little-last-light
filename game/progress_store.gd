@@ -76,6 +76,7 @@ static func save_progress(game: Node2D) -> bool:
 	data.forest = game.forests.current
 	data.other_forests = game.forests.stored
 	data.dawn_seals = game.forests.cleared.keys()
+	data.unlocked_towers = game.unlocked_towers
 	data.leaderboard = game.leaderboard_profile
 	data.upgrades = game.upgrade_levels()
 	data.pulse_effect = game.pulse_effect
@@ -153,6 +154,11 @@ static func load_progress(game: Node2D) -> void:
 	game.energy_level = int(upgrades.get("energy", 0))
 	game.proximity_level = int(upgrades.get("proximity", 0))
 	game.splash_level = int(upgrades.get("splash", 0))
+	for kind in game.specialist_levels:
+		game.specialist_levels[kind] = int(upgrades.get(kind, 0))
+	game.unlocked_towers.assign(data.get("unlocked_towers", []))
+	for kind in game.tide_levels:
+		game.tide_levels[kind] = int(upgrades.get(kind, 0))
 	game.pulse_effect = data.get("pulse_effect", "freeze")
 	for kind in game.slow_levels:
 		game.slow_levels[kind] = int(upgrades.get(kind, 0))
@@ -220,11 +226,16 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 	var upgrades = data.get("upgrades", {})
 	if not upgrades is Dictionary or not game.PULSE_EFFECTS.has(data.get("pulse_effect", "freeze")):
 		return false
+	var unlocked = data.get("unlocked_towers", [])
+	if not unlocked is Array or unlocked.any(func(id): return id not in game.BOSS_TOWERS):
+		return false
 	for kind in game.UPGRADE_BASE_COSTS:
 		var level = upgrades.get(kind, 0)
 		if not _is_finite_number(level):
 			return false
 		if level < 0 or level > game.upgrade_cap(kind) or level != floor(level):
+			return false
+		if kind in game.tide_levels and level > 0 and "tidecaller" not in unlocked:
 			return false
 	var profile = data.get("leaderboard", {"token": "", "username": "", "pending": {}})
 	if not profile is Dictionary or not profile.get("token") is String or not profile.get("username") is String or not profile.get("pending") is Dictionary:
@@ -266,12 +277,12 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 		if not id is String or not regions.has(id):
 			return false
 	for id in saved:
-		if not regions.has(id) or not saved[id] is Dictionary or not _valid_layout(saved[id], game):
+		if not regions.has(id) or not saved[id] is Dictionary or not _valid_layout(saved[id], game, unlocked):
 			return false
-	return _is_finite_number(data.get("energy")) and data.energy >= 0 and _valid_layout(data, game)
+	return _is_finite_number(data.get("energy")) and data.energy >= 0 and _valid_layout(data, game, unlocked)
 
 
-static func _valid_layout(data: Dictionary, game: Node2D) -> bool:
+static func _valid_layout(data: Dictionary, game: Node2D, unlocked: Array) -> bool:
 	var records = data.get("version_bests", {})
 	var clears = data.get("version_clears", {})
 	if not clears is Dictionary or not records is Dictionary:
@@ -295,7 +306,7 @@ static func _valid_layout(data: Dictionary, game: Node2D) -> bool:
 		if not types is Array or types.size() != positions.size() or types[0] != "damage":
 			return false
 		for kind in types:
-			if kind not in ["damage", "pulse", "sniper", "ember"]:
+			if kind not in ["damage", "pulse", "sniper", "ember"] and kind not in unlocked:
 				return false
 	if data.has("turret_costs"):
 		var costs = data.turret_costs
@@ -336,7 +347,7 @@ static func valid_run_layout(layout: Variant) -> bool:
 	for point in layout.turrets:
 		if not point is Dictionary:
 			return false
-		if point.has("type") and point.type not in ["damage", "pulse", "sniper", "ember"]:
+		if point.has("type") and point.type not in ["damage", "pulse", "sniper", "ember", "tidecaller"]:
 			return false
 		for key in ["x", "y"]:
 			var value = point.get(key)

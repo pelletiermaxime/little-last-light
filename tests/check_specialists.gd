@@ -43,6 +43,7 @@ func _check() -> void:
 	build.begin_placement("ember")
 	assert(build.try_place(Vector2(400, 250)))
 	prep.open_view(prep.View.UPGRADES)
+	prep.workshop.select("pulse")
 	assert(game.buy_upgrade("slow_rate") and game.buy_upgrade("slow_strength"))
 	assert(prep.effects.freeze.disabled and not game.select_pulse("brittle"))
 	assert(game.buy_upgrade("slow_duration") and prep.effects.freeze.button_pressed)

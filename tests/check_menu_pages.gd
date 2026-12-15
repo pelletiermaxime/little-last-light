@@ -102,11 +102,17 @@ func check() -> void:
 			await settle()
 			assert(records_layout(panel, prep.card, prep.back_button) == full_page, "Previous restores the scores without moving controls")
 		visible_inside(prep.forest_map.canvas if view == prep.View.MAP else prep.card)
-		for button in controls.menu_controls():
-			if view == prep.View.UPGRADES:
-				button.grab_focus()
+		if view == prep.View.UPGRADES:
+			for tab in prep.workshop.tabs.values():
+				if tab.disabled:
+					continue
+				tab.grab_focus()
 				await settle()
-			visible_inside(button)
+				for button in controls.menu_controls():
+					visible_inside(button)
+		else:
+			for button in controls.menu_controls():
+				visible_inside(button)
 	scene.free()
 	DirAccess.remove_absolute(path)
 	print("PASS: grouped upgrades fit without scrolling, visible results footer, ranking pages, controller pagination, all preparation menus fit at 640x480")
