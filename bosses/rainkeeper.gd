@@ -112,10 +112,10 @@ func _tick_rain(step: float) -> void:
 		target.take_damage(POOL_DPS * exposure)
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, play_hit_sound := true) -> void:
 	if attack == Attack.ARRIVAL: return
 	var was_alive := health > 0.0
-	super.take_damage(amount)
+	super.take_damage(amount, play_hit_sound)
 	if was_alive and health <= 0.0:
 		defeated.emit()
 	if health <= 0.0:

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://turrets/stormglass.gd" id="1"]
+
+[node name="Stormglass" type="Node2D" groups=["turrets"]]
+script = ExtResource("1")

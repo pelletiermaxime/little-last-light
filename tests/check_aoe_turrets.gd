@@ -3,7 +3,7 @@ extends SceneTree
 class Target extends Node2D:
 	var health := 10.0
 	var brittle := false
-	func take_damage(amount: float) -> void:
+	func take_damage(amount: float, _play_hit_sound := true) -> void:
 		health -= amount
 
 var failures := 0

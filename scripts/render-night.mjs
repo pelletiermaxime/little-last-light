@@ -187,3 +187,15 @@ sound('dawn', 3.6, () => {
     tone(t, 2.6, f, 0.6, f * 1.003, 0.18)
   }
 }, 0.215)
+
+// Separate the Sound Lab's CC0-based storm recordings into positional cues.
+// Godot plays the roll once per volley and pans the short arcs to actual hits.
+function stormClip(name, source, filter) {
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'tests/woodland/' + source + '.ogg',
+    '-af', filter, '-ac', '1', '-ar', String(rate), '-c:a', 'libvorbis', '-q:a', '6',
+    'audio/night/' + name + '.ogg'])
+}
+stormClip('stormglass', 'chain', 'lowpass=f=580,highpass=f=36,afade=t=in:d=0.035')
+stormClip('storm_cast', 'charge', 'asetrate=23500,aresample=32000,lowpass=f=2700,afade=t=in:d=0.05,afade=t=out:st=0.31:d=0.14')
+stormClip('storm_arc', 'fork', 'atrim=end=0.091,afade=t=out:st=0.066:d=0.024')
+stormClip('storm_jump', 'fork', 'atrim=start=0.088:end=0.177,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=0.058:d=0.03')

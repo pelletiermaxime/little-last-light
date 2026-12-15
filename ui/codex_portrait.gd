@@ -15,6 +15,11 @@ const TILE := ART.Tile
 var entry: String
 var color: Color
 var tinted_lock := false
+var trim_tier := 0:
+	set(value):
+		if trim_tier != value:
+			trim_tier = value
+			queue_redraw()
 var revealed := false:
 	set(value):
 		if value != revealed:
@@ -55,6 +60,7 @@ func _draw() -> void:
 		"damage":
 			_tower_part(TILE.BASE)
 			_tower_part(TILE.ROTOR)
+			_draw_trim()
 			_tower_part(TILE.LAMP, -PI / 6)
 		"pulse":
 			_tower_part(TILE.SOCKET)
@@ -63,6 +69,7 @@ func _draw() -> void:
 			_tower_part(TILE.ORBIT)
 		"sniper":
 			_tower_part(TILE.TRIPOD)
+			_draw_trim(PI / 3)
 			_tower_part(TILE.SCOPE, -PI / 6)
 			_tower_part(TILE.LENS, -PI / 6)
 			for side in [-1, 1]:
@@ -73,6 +80,14 @@ func _draw() -> void:
 			_tower_part(TILE.BOWL)
 			for side in [-1, 1]:
 				_tower_part(TILE.HANDLE, 0, Vector2.ZERO, Vector2(side, 1))
+		"stormglass":
+			_tower_part(TILE.SOCKET)
+			draw_set_transform(center, 0, Vector2.ONE * radius / 22)
+			const STORM := preload("res://art/stormglass.gd")
+			STORM.draw_glass(self, 0, 0.65, 0.0)
+			draw_set_transform(center, 0, Vector2.ONE * radius / 28)
+			STORM.crystal(self)
+			draw_set_transform(center, 0, Vector2.ONE * radius / 22)
 		"tidecaller":
 			_tower_part(TILE.SOCKET)
 			_tower_part(TILE.RING)
@@ -104,6 +119,15 @@ func _draw() -> void:
 				_part(SNUFFER.ATLAS, SNUFFER.SHELL, Vector2.ZERO, Vector2(-96 * side, 96))
 			_part(SNUFFER.ATLAS, SNUFFER.EYE, Vector2.ZERO, Vector2(96, 96), 0, color)
 			_part(SNUFFER.ATLAS, SNUFFER.PUPIL, Vector2.ZERO, Vector2(96, 76))
+	if entry not in ["damage", "sniper"]:
+		_draw_trim()
+
+
+func _draw_trim(angle := 0.0) -> void:
+	if trim_tier > 0:
+		var width := ART.TRIM.get_width() / 4
+		var extent := Vector2(97 if entry == "sniper" else 115, 115)
+		_part(ART.TRIM, Rect2((trim_tier - 1) * width, 0, width, width), Vector2.ZERO, extent, angle)
 
 
 func _tower_part(index: int, angle := 0.0, offset := Vector2.ZERO, flip := Vector2.ONE) -> void:

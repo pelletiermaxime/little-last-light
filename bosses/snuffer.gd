@@ -134,10 +134,10 @@ func _emit_droplet(direction: Vector2, projectile_speed: float, color: Color) ->
 	get_parent().add_child(droplet)
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, play_hit_sound := true) -> void:
 	if health <= 0.0 or is_queued_for_deletion() or amount <= 0.0 or attack == Attack.ARRIVAL:
 		return
-	super.take_damage(amount)
+	super.take_damage(amount, play_hit_sound)
 	# Low health adds overlapping rings, not faster unannounced shots.
 	if not enraged and health <= max_health * 0.5:
 		enraged = true

@@ -63,9 +63,9 @@ func _process(delta: float) -> void:
 			trail.leave_puddle(last_puddle)
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, play_hit_sound := true) -> void:
 	var was_alive := health > 0.0
-	super.take_damage(amount)
+	super.take_damage(amount, play_hit_sound)
 	if was_alive and health <= 0.0:
 		defeated.emit()
 	if health <= 0.0 and is_instance_valid(trail):

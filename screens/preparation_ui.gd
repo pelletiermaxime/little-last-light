@@ -174,7 +174,8 @@ func setup_achievements() -> void:
 
 
 func _create_placement_stats() -> void:
-	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button, "ember": build.ember_button, "tidecaller": build.tide_button}
+	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button,
+		"ember": build.ember_button, "tidecaller": build.tide_button, "stormglass": build.storm_button}
 	for kind in buttons:
 		# Read the scene defaults once, before upgrades or proximity are applied.
 		var turret: Node2D = main.turret_scene(kind).instantiate()
@@ -187,6 +188,9 @@ func _create_placement_stats() -> void:
 		elif kind == "tidecaller":
 			text = text.replace("/shot", "/wave") + "\nPushes shadows · damaging pools"
 			buttons[kind].add_theme_color_override("font_color", Color("#83f4e5"))
+		elif kind == "stormglass":
+			text = "3 clouds · %.0f range · %.1fs reload\n%.1fs storms · %d lightning jumps" % [turret.attack_range, turret.fire_interval, turret.duration, turret.jumps]
+			buttons[kind].add_theme_color_override("font_color", Color("#92baff"))
 		else:
 			text += "\n" + ("Furthest target" if kind == "sniper" else "Nearest target")
 		var label := STYLE.label(text, 12, Color("#bfd0d8"))
@@ -349,6 +353,9 @@ func refresh() -> void:
 	build.tide_button.visible = placement and "tidecaller" in main.unlocked_towers
 	build.tide_button.text = "Tidecaller · %d" % int(build.turret_cost("tidecaller"))
 	placement_stats.tidecaller.visible = build.tide_button.visible
+	build.storm_button.visible = placement and "stormglass" in main.unlocked_towers
+	build.storm_button.text = "Stormglass · %d" % int(build.turret_cost("stormglass"))
+	placement_stats.stormglass.visible = build.storm_button.visible
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"
@@ -381,8 +388,8 @@ func refresh() -> void:
 	balance.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	description.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	content.add_theme_constant_override("separation", 8 if upgrades or records or codex_page.visible else 12)
-	actions.add_theme_constant_override("v_separation", 4 if build.tide_button.visible else 12)
-	if build.tide_button.visible:
+	actions.add_theme_constant_override("v_separation", 4 if placement and not main.unlocked_towers.is_empty() else 12)
+	if placement and not main.unlocked_towers.is_empty():
 		content.add_theme_constant_override("separation", 5)
 	balance.visible = upgrades
 	description.visible = (home and touch) or placement or records or not main.save_message.is_empty()

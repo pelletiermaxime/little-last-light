@@ -67,3 +67,15 @@ Original notices are retained in the source tree at:
 - audio/kenney/scifi/License.txt
 
 These sounds retain their CC0 permissions.
+
+Stormglass and Sound Lab recordings
+-----------------------------------
+These recordings from Freesound were released under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+- Electrical arc by parabolix, https://freesound.org/people/parabolix/sounds/449013/
+- Thunderstorm by Filmscore, https://freesound.org/people/Filmscore/sounds/827141/
+- Glass by Eneasz, https://freesound.org/people/Eneasz/sounds/206066/
+- Tiny splash by dslrguide, https://freesound.org/people/dslrguide/sounds/321490/
+- Water drops by Mystikuum, https://freesound.org/people/Mystikuum/sounds/377329/
+- Campfire by soundofsong, https://freesound.org/people/soundofsong/sounds/650574/

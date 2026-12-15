@@ -16,6 +16,7 @@ var pulse_button: Button
 var sniper_button: Button
 var ember_button: Button
 var tide_button := Button.new()
+var storm_button := Button.new()
 var placement_type: String = "damage"
 var cancel_button: Button
 var start_button: Button
@@ -68,6 +69,10 @@ func _ready() -> void:
 	actions.add_child(tide_button)
 	actions.move_child(tide_button, ember_button.get_index() + 1)
 	tide_button.pressed.connect(begin_placement.bind("tidecaller"))
+	storm_button.name = "StormglassButton"
+	actions.add_child(storm_button)
+	actions.move_child(storm_button, tide_button.get_index() + 1)
+	storm_button.pressed.connect(begin_placement.bind("stormglass"))
 	cancel_button.pressed.connect(cancel_placement)
 	start_button.pressed.connect(main.start_tonight)
 	sell_button.pressed.connect(sell_selected_turret)
@@ -189,6 +194,7 @@ func _update_interface() -> void:
 	sniper_button.disabled = placing or main.banked_energy < turret_cost("sniper")
 	ember_button.disabled = placing or main.banked_energy < turret_cost("ember")
 	tide_button.disabled = placing or main.banked_energy < turret_cost("tidecaller")
+	storm_button.disabled = placing or main.banked_energy < turret_cost("stormglass")
 	var preparation := main.get_node_or_null("PreparationUI")
 	if preparation != null and preparation.is_node_ready():
 		preparation.refresh()

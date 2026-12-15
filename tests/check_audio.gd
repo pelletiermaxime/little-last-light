@@ -17,7 +17,8 @@ func check() -> void:
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
-	expect(audio.players.size() == 33 + audio.FOREST.size(), "All menu, night and forest sounds loaded")
+	expect(audio.players.size() == audio.SOUNDS.size(), "All menu, night and forest sounds loaded")
+	expect(&"stormglass" in audio.LOCAL and audio.players.has(&"stormglass"), "Stormglass uses a local combat sound")
 	expect(&"tide" in audio.LOCAL and audio.players.has(&"tide"), "Tidecaller plays a local combat sound")
 	for player in audio.players.values():
 		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
@@ -50,9 +51,12 @@ func check() -> void:
 	audio.stop_combat()
 	audio._process(5.0)
 	for cue in audio.LOCAL:
+		if audio.active.size() == audio.MAX_VOICES:
+			audio.stop_combat()
 		expect(audio.play(cue, Vector2(40, 60)), "Distinct local cue %s" % cue)
 		expect(audio.players[cue].position == Vector2(40, 60), "Panning follows the sound source")
-	for cue in [&"pickup", &"kindling", &"stillness"]:
+	audio.stop_combat()
+	for cue in audio.LOCAL.slice(0, audio.MAX_VOICES):
 		audio.play(cue)
 	var loud: float = audio.players[&"watchlight"].volume_db
 	expect(audio.active.size() == audio.MAX_VOICES, "Saturated mix reaches voice limit")

@@ -65,9 +65,10 @@ func _clear_flash(id: int) -> void:
 		enemy.set_hit_flash(false)
 
 
-func on_damage(enemy: Node2D) -> void:
+func on_damage(enemy: Node2D, play_hit_sound := true) -> void:
 	if enemy.health > 0:
-		audio.play(&"hit", enemy.global_position)
+		if play_hit_sound:
+			audio.play(&"hit", enemy.global_position)
 	elif not enemy.is_in_group("bosses"):
 		audio.play(&"pop", enemy.global_position)
 	if display.reduce_effects:

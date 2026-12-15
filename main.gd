@@ -3,6 +3,7 @@ extends Node2D
 enum Phase { PREPARATION, RUNNING, RESULTS }
 
 const PROGRESS_STORE = preload("res://game/progress_store.gd")
+const UPGRADES = preload("res://game/upgrade_groups.gd")
 const ENCOUNTER_DIRECTOR = preload("res://game/encounter_director.gd")
 
 const BOSS_ENERGY_REWARD: float = 300.0
@@ -12,10 +13,13 @@ const SNIPER_TURRET_SCENE: PackedScene = preload("res://turrets/sniper_turret.ts
 const EMBER_TURRET_SCENE: PackedScene = preload("res://turrets/ember_turret.tscn")
 const MAX_UPGRADE_LEVEL: int = 5
 const TIDECALLER_SCENE = preload("res://turrets/tidecaller.tscn")
-const BOSS_TOWERS := ["tidecaller"]
+const STORMGLASS = preload("res://turrets/stormglass.gd")
+const STORMGLASS_SCENE = preload("res://turrets/stormglass.tscn")
+const BOSS_TOWERS := ["tidecaller", "stormglass"]
 const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
 	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80,
 	"undertow": 80, "high_tide": 100, "rising_waters": 60,
+	"conduction": 120, "downpour": 80, "thunderhead": 100,
 	"reach": 80, "quickfire": 120, "close_guard": 100,
 	"long_lens": 80, "reload": 120, "far_sight": 100, "lob": 60, "hot_core": 100}
 const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
@@ -49,8 +53,9 @@ var splash_level := 0
 var specialist_levels := {"reach": 0, "quickfire": 0, "close_guard": 0,
 	"long_lens": 0, "reload": 0, "far_sight": 0, "lob": 0, "hot_core": 0}
 var unlocked_towers: Array[String] = []
-var tidecaller_earned := false
+var earned_towers: Array[String] = []
 var tide_levels := {"undertow": 0, "high_tide": 0, "rising_waters": 0}
+var storm_levels := {"conduction": 0, "downpour": 0, "thunderhead": 0}
 var pulse_effect := "freeze"
 var boss_reward_earned: bool = false
 var boss_reward_amount: float = 0.0
@@ -156,8 +161,12 @@ func turret_damage(extra := 0) -> float:
 	return 1.0 + 1.5 * (damage_level + extra)
 
 
+func fire_rate_multiplier(extra := 0) -> float:
+	return 1.0 + 0.25 * (fire_rate_level + extra)
+
+
 func turret_shots_per_second(extra := 0) -> float:
-	return (1.0 + 0.25 * (fire_rate_level + extra)) / 1.5
+	return fire_rate_multiplier(extra) / 1.5
 
 
 func lantern_max_health(extra := 0) -> float:
@@ -171,12 +180,12 @@ func configure_lantern() -> void:
 
 
 func configure_turret(turret: Node2D) -> void:
+	turret.trim_tier = UPGRADES.trim_tier(turret.turret_type, upgrade_levels())
 	if turret.turret_type == "pulse":
 		turret.effect = pulse_effect if pulse_unlocked() else ""
 		turret.fire_interval = slow_interval()
 		turret.slow_factor = 1.0 - slow_strength()
 		turret.slow_duration = slow_duration()
-		turret.visual_level = maxi(slow_levels.slow_rate, maxi(slow_levels.slow_strength, slow_levels.slow_duration))
 		return
 	turret.damage = turret_damage()
 	turret.fire_interval = 1.0 / turret_shots_per_second()
@@ -199,7 +208,13 @@ func configure_turret(turret: Node2D) -> void:
 		turret.push_distance = tide_stat("undertow")
 		turret.wave_width = tide_stat("high_tide")
 		turret.pool_duration = tide_stat("rising_waters")
-	turret.visual_level = maxi(damage_level, fire_rate_level)
+	elif turret.turret_type == "stormglass":
+		turret.fire_interval *= 3.2
+		turret.strike_interval = turret.INTERVAL / fire_rate_multiplier()
+		turret.damage *= STORMGLASS.DAMAGE_PER_BOLT
+		turret.jumps = int(storm_stat("conduction"))
+		turret.radius = storm_stat("downpour")
+		turret.duration = storm_stat("thunderhead")
 
 
 func specialist_stat(kind: String, extra := 0) -> float:
@@ -220,12 +235,21 @@ func tide_stat(kind: String, extra := 0) -> float:
 		_: return 2.0 + 0.4 * level
 
 
+func storm_stat(kind: String, extra := 0) -> float:
+	var level: int = storm_levels[kind] + extra
+	match kind:
+		"conduction": return 2 + level
+		"downpour": return STORMGLASS.BASE_RADIUS + 6 * level
+		_: return STORMGLASS.BASE_LIFE + STORMGLASS.BOLT_INTERVAL * level
+
+
 func turret_scene(kind: String) -> PackedScene:
 	match kind:
 		"pulse": return PULSE_TURRET_SCENE
 		"sniper": return SNIPER_TURRET_SCENE
 		"ember": return EMBER_TURRET_SCENE
 		"tidecaller": return TIDECALLER_SCENE
+		"stormglass": return STORMGLASS_SCENE
 		_: return TURRET_SCENE
 
 
@@ -268,6 +292,8 @@ func upgrade_levels() -> Dictionary:
 	levels.splash = splash_level
 	if "tidecaller" in unlocked_towers:
 		levels.merge(tide_levels)
+	if "stormglass" in unlocked_towers:
+		levels.merge(storm_levels)
 	return levels
 
 
@@ -335,6 +361,8 @@ func buy_upgrade(kind: String) -> bool:
 		splash_level += 1
 	elif kind in tide_levels:
 		tide_levels[kind] += 1
+	elif kind in storm_levels:
+		storm_levels[kind] += 1
 	elif kind in specialist_levels:
 		specialist_levels[kind] += 1
 	else:
@@ -400,7 +428,7 @@ func start_run(sky := -1) -> void:
 	lantern._center_in_viewport()
 	encounters.reset()
 	boss_reward_earned = false
-	tidecaller_earned = false
+	earned_towers.clear()
 	boss_reward_amount = 0.0
 	boss_reward_notice_until = 0.0
 	autosave_elapsed = 0.0
@@ -546,6 +574,16 @@ func _on_final_boss_defeated() -> void:
 		end_run(false, true)
 
 
+func _unlock_tower(kind: String, boss: Node2D) -> void:
+	if kind in unlocked_towers:
+		return
+	unlocked_towers.append(kind)
+	earned_towers.append(kind)
+	var reward := preload("res://ui/tower_unlock.gd").new()
+	add_child(reward)
+	reward.begin(self, kind, boss.global_position if boss else lantern.position + Vector2(0, -100))
+
+
 func _on_drencher_defeated(boss: Node2D = null) -> void:
 	if phase != Phase.RUNNING or lantern.health <= 0.0 or boss_reward_earned:
 		return
@@ -553,12 +591,7 @@ func _on_drencher_defeated(boss: Node2D = null) -> void:
 	if not encounters.rainkeeper_spawned and not encounters.final_boss_spawned:
 		clearing.drencher_defeated(encounter_time())
 	achievements.unlock("defeat_drencher")
-	if "tidecaller" not in unlocked_towers:
-		unlocked_towers.append("tidecaller")
-		tidecaller_earned = true
-		var reward := preload("res://ui/tidecaller_unlock.gd").new()
-		add_child(reward)
-		reward.begin(self, boss.global_position if boss else lantern.position + Vector2(0, -100))
+	_unlock_tower("tidecaller", boss)
 	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
 	boss_reward_notice_until = lantern.elapsed + 5.0
 	lantern.energy += boss_reward_amount
@@ -567,11 +600,13 @@ func _on_drencher_defeated(boss: Node2D = null) -> void:
 	get_node("/root/GameAudio").play(&"collapse")
 
 
-func _on_rainkeeper_defeated() -> void:
+func _on_rainkeeper_defeated(boss: Node2D = null) -> void:
 	if phase == Phase.RUNNING and lantern.health > 0.0:
 		if not encounters.final_boss_spawned:
 			clearing.rainkeeper_defeated(encounter_time())
 		achievements.unlock("defeat_rainkeeper")
+		_unlock_tower("stormglass", boss)
+		save_progress()
 		get_node("/root/GameAudio").play(&"collapse")
 
 

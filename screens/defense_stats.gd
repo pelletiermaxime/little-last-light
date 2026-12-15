@@ -8,6 +8,7 @@ const TYPES := {
 	"ember": ["Ember Pot", Color("#ffa670")],
 	"pulse": ["Slow turret", Color("#81e6c2")],
 	"tidecaller": ["Tidecaller", Color("#52e0ea")],
+	"stormglass": ["Stormglass", Color("#92baff")],
 	"sentinel": ["Sentinel", Color("#ffda82")],
 }
 var entries: Array
@@ -80,7 +81,8 @@ func _draw() -> void:
 	_text(8, 18, "Tower", MENU.NOTE, 14)
 	for i in 4:
 		_text(col[i], 18, ["Count", "Hits / slows", "Damage", "Dmg/min per tower"][i], MENU.NOTE, 14, true)
-	var y := 46.0
+	var spacing := minf(28.0, 117.0 / maxf(1, totals.size() - 1))
+	var y := 44.0
 	for kind in TYPES:
 		if not totals.has(kind):
 			continue
@@ -88,7 +90,7 @@ func _draw() -> void:
 		var color: Color = TYPES[kind][1]
 		var slow: bool = kind == "pulse"
 		if entries[selected].kind == kind:
-			draw_style_box(MENU.box(Color(color, 0.09)), Rect2(0, y - 21, size.x, 27))
+			draw_style_box(MENU.box(Color(color, 0.09)), Rect2(0, y - spacing * 0.5 - 6, size.x, spacing))
 		MENU.diamond(self, Vector2(12, y - 6), 5, color)
 		_text(25, y, TYPES[kind][0], color)
 		_text(col[0], y, str(item.count), MENU.SILVER, 16, true)
@@ -100,7 +102,7 @@ func _draw() -> void:
 		if (not slow or item.damage > 0) and kind != "sentinel" and minutes > 0:
 			rate = "%.1f" % (item.damage / (minutes * item.count))
 		_text(col[3], y, rate, MENU.SILVER, 16, true)
-		y += 24 if totals.size() > 5 else 28
+		y += spacing
 	var top := 189.0
 	map = Rect2(12, top + 10, 256, 140)
 	draw_style_box(MENU.box(Color("#06101c"), MENU.RULE), map.grow(10))

@@ -31,7 +31,7 @@ func check() -> void:
 	game.pickups.set_process(false)
 	var lamp = game.get_node("Turret")
 	var towers := [lamp]
-	for kind in ["pulse", "sniper", "ember"]:
+	for kind in ["pulse", "sniper", "ember", "tidecaller", "stormglass"]:
 		var tower = game.turret_scene(kind).instantiate()
 		game.configure_turret(tower)
 		game.add_child(tower)
@@ -40,6 +40,8 @@ func check() -> void:
 	var pulse = towers[1]
 	var watch = towers[2]
 	var pot = towers[3]
+	var tide = towers[4]
+	var storm = towers[5]
 	game.pickups.active = true
 	game.pickups.kind = game.pickups.Kind.SENTINEL
 	game.pickups.pickup_position = lamp.position
@@ -58,7 +60,7 @@ func check() -> void:
 		tower._process(0.0)
 		expect(tower.visual.star.visible, "Activation light for " + tower.turret_type)
 		tower._process(0.03)
-		expect(tower.visual.boost_marker.visible == (tower in [lamp, watch, pot]), "Boost marker eligibility for " + tower.turret_type)
+		expect(tower.visual.boost_marker.visible == (tower != pulse and tower != guardian), "Boost marker eligibility for " + tower.turret_type)
 	expect(lamp.visual.boost_phase > 0, "The spark travels while boosted")
 	expect(is_equal_approx(lamp.visual.head.rotation, -PI / 2) and lamp.visual.head.position.y > 3.9, "Lamp recoils away from its shot")
 	expect(pulse.visual.core.scale.x > 0.25 and pulse.visual.left.rotation != 0, "Pulse crystal and orbit animate")
@@ -66,10 +68,12 @@ func check() -> void:
 	expect(pot.visual.left.rotation > 0 and pot.visual.right.rotation < 0, "Pot handles lift on launch")
 	expect(guardian.visual.left.rotation == -guardian.visual.right.rotation, "Guardian wings spread together")
 	var before: float = pulse.visual.clock
+	var first_beat: float = storm.visual.charge
 	paused = true
 	await process_frame
 	await process_frame
 	expect(before == pulse.visual.clock, "Pause freezes the orbit")
+	expect(storm.visual.charge == first_beat, "Pause freezes the crown")
 	var flight: float = pot.pending_time
 	display.reduce_effects = true
 	display.changed.emit()
@@ -80,6 +84,8 @@ func check() -> void:
 		expect(not tower.visual.star.visible and not tower.visual.glow.visible, "Reduced effects remove shine")
 	expect(lamp.visual.head.position == Vector2.ZERO and pulse.visual.left.rotation == 0, "Reduced effects settle moving parts immediately")
 	expect(pot.pending_time == flight and pot.visual.left.rotation == 0, "Settings preserve coal in flight")
+	expect(storm.visual.charge == 1.0 and tide.visual.charge == 1.0, "Reduced effects settle the boss towers")
+	expect(storm.visual.lit_charges == 2, "Reduced effects keep the actual charge count")
 	display.reduce_effects = false
 	display.quality = display.Quality.LOW
 	display.changed.emit()
@@ -91,6 +97,34 @@ func check() -> void:
 	var opening: float = watch.visual.right.position.y
 	watch._process(1.0)
 	expect(watch.visual.right.position.y > opening, "Shutters open during recharge")
+	lamp._process(0.47)
+	expect(is_equal_approx(lamp.visual.charge, 0.5), "Half a second at 1.5x boost extends the lamp halfway")
+	var crystal: float = pulse.visual.core.position.y
+	var flame: float = pot.visual.core.scale.y
+	var pearl: float = tide.visual.core.position.y
+	pulse._process(1.5)
+	pot._process(1.0)
+	tide._process(1.2)
+	expect(pulse.visual.core.position.y < crystal, "Crystal lifts between pulses")
+	expect(pot.visual.core.scale.y > flame and pot.visual.left.rotation < 0.4, "Fire builds and handles open")
+	expect(tide.visual.core.position.y < pearl, "Pearl rises before the next wave")
+	for side in [-1, 1]:
+		game.encounters._spawn_enemy()
+		var shadow = get_nodes_in_group("enemies").back()
+		shadow.position = lamp.position + Vector2(185 * side, 0)
+		shadow.speed = 0
+	storm._process(0.37)
+	expect(is_equal_approx(storm.visual.charge, 0.5), "Crown follows the boosted strike interval")
+	storm._process(0.4)
+	expect(storm.visual.charge < 0.001, "Second strike drops the crown")
+	expect(storm.visual.lit_charges == 1, "Second strike leaves one light on")
+	storm._process(0.8)
+	storm._process(1.6)
+	expect(is_equal_approx(storm.visual.charge, 0.5), "After the third strike the crown follows boosted recovery")
+	expect(storm.visual.lit_charges == 0, "All lights stay dark during reload")
+	storm.reset_attack()
+	expect(storm.visual.lit_charges == 3, "A fresh run starts with all three lights on")
+	storm._process(0.01)
 	guardian._process(14.0)
 	expect(guardian.visual.modulate.a < 1.0 and guardian.remaining > 0, "Sentinel fades before expiry")
 	game.damage_level = 3
@@ -98,9 +132,20 @@ func check() -> void:
 	game._set_turrets_active(false)
 	for tower in get_nodes_in_group("turrets"):
 		game.configure_turret(tower)
-		expect(tower.visual.trim.visible and tower.visual_level == (5 if tower == pulse else 3), "Upgrade trim works in preparation")
+		expect(tower.trim_tier == (2 if tower == pulse else 0), "Only tower-specific upgrades count toward trim")
+		expect(tower.visual.trim.visible == (tower == pulse), "Global damage adds no trim")
 		expect(not tower.visual.star.visible and tower.visual.clock == 0, "Round reset restores idle pose")
+		expect(tower.visual.charge == 1.0, "Round reset restores the ready pose even during a volley")
 		expect(not tower.visual.boost_marker.visible, "Round reset clears boost marker")
+	game.unlocked_towers.assign(["stormglass"])
+	for points in range(16):
+		game.storm_levels.conduction = mini(points, 5)
+		game.storm_levels.downpour = clampi(points - 5, 0, 5)
+		game.storm_levels.thunderhead = maxi(0, points - 10)
+		game.configure_turret(storm)
+		var tier: int = [0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4][points]
+		expect(storm.trim_tier == tier and storm.visual.trim.visible == (tier > 0), "Trim at %d points" % points)
+		expect(storm.visual.trim.frame == maxi(0, tier - 1), "Trim sprite at %d points" % points)
 	paused = false
 	var path: String = game.achievements.path
 	game.free()

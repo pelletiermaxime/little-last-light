@@ -2,6 +2,7 @@ extends Node2D
 ## Presentation only. All poses use the owner's clocks, including boost and pause.
 
 const PARTS := preload("res://art/turret_parts.svg")
+const TRIM := preload("res://art/tower_trim.svg")
 const WATER := preload("res://art/drencher.gd")
 enum Tile { BASE, ROTOR, LAMP, GLOW, SOCKET, RING, GEM, ORBIT, TRIPOD, SCOPE, LENS, SHUTTER,
 	FEET, FLAME, BOWL, HANDLE, SPIRIT, WING, INLAY, STAR }
@@ -16,11 +17,14 @@ var glow: Sprite2D
 var star: Sprite2D
 var trim: Sprite2D
 var boost_marker: Node2D
+var charge_lights: Node2D
+var lit_charges := -1
 var boost_phase := 0.0
 var motion := false
 var reduced := false
 var clock := 0.0
 var direction := -PI / 6.0
+var charge := 1.0
 
 
 func _part(tile: Tile, parent: Node2D = self) -> Sprite2D:
@@ -85,7 +89,14 @@ func _ready() -> void:
 			core.region_enabled = true
 			core.region_rect = WATER.region(WATER.Tile.HEART)
 			add_child(core)
+			move_child(glow, -1)
 			glow.modulate = Color("#56ffe8")
+		"stormglass":
+			_part(Tile.SOCKET)
+			head = Node2D.new()
+			head.draw.connect(_draw_glass)
+			add_child(head)
+			glow.modulate = Color("#8aacff")
 		"sentinel":
 			left = _part(Tile.WING)
 			left.flip_h = true
@@ -93,7 +104,25 @@ func _ready() -> void:
 			core = _part(Tile.SPIRIT)
 			glow.modulate = Color("#9872ff")
 	if turret.turret_type != "sentinel":
-		trim = _part(Tile.INLAY)
+		trim = Sprite2D.new()
+		trim.texture = TRIM
+		trim.hframes = 4
+		trim.scale = Vector2.ONE * 0.25
+		if turret.turret_type == "sniper":
+			# Flank the telescope even when it aims horizontally.
+			head.add_child(trim)
+			head.move_child(trim, 0)
+			trim.rotation = PI / 2
+			trim.scale.x = 0.21
+		else:
+			add_child(trim)
+			if turret.turret_type == "damage":
+				move_child(trim, head.get_index())
+	if turret.turret_type == "stormglass":
+		# Keep the lights above the upgrade trim and independent of the moving crown.
+		charge_lights = Node2D.new()
+		charge_lights.draw.connect(_draw_charges)
+		add_child(charge_lights)
 	star = _part(Tile.STAR)
 	boost_marker = Node2D.new()
 	boost_marker.name = "BoostMarker"
@@ -101,6 +130,26 @@ func _ready() -> void:
 	boost_marker.draw.connect(_draw_boost_marker)
 	add_child(boost_marker)
 	reset()
+
+
+func _draw_glass() -> void:
+	var flash: float = turret.shot_time / turret.SHOT_DURATION if motion else 0.0
+	const STORM := preload("res://art/stormglass.gd")
+	STORM.draw_glass(head, clock, charge, flash)
+	head.draw_set_transform(Vector2(0, 2 - 4 * charge), 0, Vector2.ONE * (0.12 + charge * 0.74))
+	STORM.crystal(head)
+
+
+func _draw_charges() -> void:
+	var bolt := PackedVector2Array([Vector2(2.5, -4.6), Vector2(-3.3, 0.9),
+		Vector2(-0.7, 0.9), Vector2(-2.5, 4.8), Vector2(3.3, -0.9), Vector2(0.7, -0.9)])
+	var edge := bolt.duplicate()
+	edge.append(bolt[0])
+	for i in 3:
+		charge_lights.draw_set_transform(Vector2((i - 1) * 9, 15.5 if i == 1 else 13))
+		charge_lights.draw_polyline(edge, Color("#060e24"), 2.0, true)
+		var color := Color("#ffdf86") if i < lit_charges else Color("#43587c")
+		charge_lights.draw_colored_polygon(bolt, color)
 
 
 func _draw_boost_marker() -> void:
@@ -124,11 +173,20 @@ func refresh() -> void:
 	motion = not reduced and display.quality != display.Quality.LOW
 	glow.visible = motion and display.quality == display.Quality.HIGH
 	if trim:
-		var rank: int = turret.visual_level
-		trim.visible = rank > 0
-		trim.scale = Vector2(0.14 + 0.022 * rank, 0.25)
-		trim.modulate = Color("#c88c6d").lerp(Color.WHITE, rank / 5.0)
+		trim.visible = turret.trim_tier > 0
+		trim.frame = maxi(0, turret.trim_tier - 1)
 	advance(0.0)
+
+
+func _reload_progress() -> float:
+	if turret.turret_type == "sentinel" or (not motion and turret.turret_type != "sniper"):
+		return 1.0
+	if turret.turret_type == "stormglass" and turret.strikes_left > 0:
+		return clampf(1.0 - turret.next_strike / turret.strike_interval, 0.0, 1.0)
+	# An idle tower polls for targets without starting another reload.
+	if turret.cooldown <= turret.IDLE_SEARCH_INTERVAL:
+		return 1.0
+	return maxf(0.0, 1.0 - turret.cooldown / turret.fire_interval)
 
 
 func advance(delta: float) -> void:
@@ -137,9 +195,11 @@ func advance(delta: float) -> void:
 		boost_phase = 0.0
 	if turret.boosted and motion:
 		boost_phase = fmod(boost_phase + delta * 1.5, 1.0)
-	# Leave idle lamps cached once the final frame of recoil has settled.
-	if delta > 0 and turret.turret_type == "damage" and turret.shot_time <= 0 and not star.visible:
+	# Cache the lamp only after the barrel has finished extending.
+	var progress := _reload_progress()
+	if delta > 0 and turret.turret_type == "damage" and charge == progress and turret.shot_time <= 0 and not star.visible:
 		return
+	charge = progress
 	if motion:
 		clock += delta
 	var flash: float = 0.0 if reduced else clampf(turret.shot_time / turret.SHOT_DURATION, 0.0, 1.0)
@@ -149,25 +209,24 @@ func advance(delta: float) -> void:
 		"damage":
 			if turret.shot_time > 0:
 				direction = turret.to_local(turret.shot_endpoint).angle()
-			var recoil := sin(PI * sqrt(1.0 - flash)) if motion and flash > 0 else 0.0
+			var recoil := 1.0 - charge
 			head.rotation = direction
-			head.position = Vector2.from_angle(direction) * (-4.0 * recoil)
-			core.rotation = -flash * TAU / 6.0 if motion else 0.0
+			head.position = Vector2.from_angle(direction) * (-5.0 * recoil)
+			head.modulate = Color("#975339").lerp(Color.WHITE, maxf(charge, flash))
+			core.rotation = -recoil * TAU / 6.0
 			tip = head.position + Vector2.from_angle(direction) * 18.0
 		"pulse":
 			shine = 0.0 if reduced else turret.shot_time / turret.FLASH_DURATION
 			var bob := sin(clock * 2.8) if motion else 0.0
-			core.position.y = -4.0 + bob * 1.6
-			core.scale = Vector2.ONE * (0.25 + (0.065 * shine if motion else 0.0))
-			left.rotation = clock * (0.85 + turret.visual_level * 0.09) - shine * PI if motion else 0.0
+			core.position.y = lerpf(4.0, -7.0, charge) + bob * 0.6
+			core.scale = Vector2.ONE * (lerpf(0.16, 0.25, charge) + (0.105 * shine if motion else 0.0))
+			core.modulate = Color("#327b83").lerp(Color.WHITE, maxf(charge, shine))
+			left.rotation = clock * (0.85 + turret.trim_tier * 0.09) - shine * PI if motion else 0.0
 			left.position.y = -2.0
 			right.rotation = -bob * 0.46
 			right.position.y = -2.0 + bob
 			tip = core.position
 		"sniper":
-			var charge := clampf(1.0 - turret.cooldown / turret.fire_interval, 0.0, 1.0)
-			if turret.cooldown <= turret.IDLE_SEARCH_INTERVAL:
-				charge = 1.0
 			head.rotation = turret.aim_angle
 			var axis := Vector2.from_angle(head.rotation)
 			head.position = -axis * 3.0 * flash if motion else Vector2.ZERO
@@ -179,24 +238,34 @@ func advance(delta: float) -> void:
 			var lift: float = turret.pending_time / turret.flight_time
 			shine = lift * lift if not reduced else 0.0
 			var flicker := sin(clock * 11.0) * 0.07 + sin(clock * 18.0) * 0.04
-			core.scale.y = 0.25 * (1.0 + flicker - lift * 0.64) if motion else 0.25
+			core.scale.y = 0.25 * (0.30 + charge * (0.88 + flicker)) if motion else 0.25
+			core.modulate = Color("#ec5326").lerp(Color.WHITE, charge)
 			core.rotation = sin(clock * 7.0) * 0.12 if motion else 0.0
-			left.rotation = shine * 0.64 if motion else 0.0
+			left.rotation = (1.0 - charge) * 0.64
 			right.rotation = -left.rotation
 			tip = Vector2(0, -9)
 		"tidecaller":
-			var swell := 1.0 - clampf(turret.cooldown / turret.fire_interval, 0, 1)
 			var bob := sin(clock * 3.6) if motion else 0.0
 			left.rotation = clock * 0.85
 			right.rotation = -clock * 0.62
 			head.material.set_shader_parameter("animated", motion)
 			head.material.set_shader_parameter("flow", clock)
 			head.material.set_shader_parameter("impact", flash)
-			head.scale = Vector2.ONE * (0.082 + swell * 0.017)
-			core.position.y = -3.0 + bob * 1.5 - swell * 2.0
-			core.scale = Vector2.ONE * (0.153 + 0.033 * flash)
-			core.modulate = Color(1.1, 1.4, 1.3)
+			head.scale = Vector2.ONE * lerpf(0.056, 0.10, charge)
+			core.position.y = lerpf(5.0, -7.0, charge) + bob * 0.7
+			core.scale = Vector2.ONE * (lerpf(0.104, 0.16, charge) + 0.033 * flash)
+			core.modulate = Color("#346ba4").lerp(Color(1.1, 1.4, 1.3), maxf(charge, flash))
+			glow.position = core.position
+			glow.modulate.a = 0.65 * charge * charge + 0.3 * shine
+			glow.scale = Vector2.ONE * 0.2
 			tip = core.position
+		"stormglass":
+			if lit_charges != turret.strikes_left:
+				lit_charges = turret.strikes_left
+				charge_lights.queue_redraw()
+			if motion or delta == 0:
+				head.queue_redraw()
+			tip = Vector2(0, 2)
 		"sentinel":
 			var fade := clampf(turret.remaining / 2.0, 0.0, 1.0) if motion else 1.0
 			var wing := sin(clock * 4.0) * 0.16 + flash * 0.42 if motion else 0.0
@@ -208,8 +277,9 @@ func advance(delta: float) -> void:
 			modulate.a = sqrt(fade)
 			left.modulate.a = modulate.a
 			right.modulate.a = modulate.a
-	glow.modulate.a = 0.36 + 0.4 * shine
-	glow.scale = Vector2.ONE * (0.33 + 0.12 * shine)
+	if turret.turret_type != "tidecaller":
+		glow.modulate.a = 0.36 + 0.4 * shine
+		glow.scale = Vector2.ONE * (0.33 + 0.12 * shine)
 	star.visible = shine > 0.0
 	if star.visible:
 		star.position = tip

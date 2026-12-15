@@ -7,6 +7,7 @@ const ENEMY = preload("res://enemies/enemy.gd")
 const WATER = preload("res://art/drencher.gd")
 const PORTRAIT = preload("res://ui/codex_portrait.gd")
 const HALF := 3.3
+const TOWER_POSITION := Vector2(-130, 0)
 
 var workshop
 var game
@@ -17,9 +18,12 @@ var hint := ""
 var clock := 0.0
 var capped := false
 var rank := -1
+var current_trim := 0
+var next_trim := 0
 var face := MENU.serif()
 var font := ThemeDB.fallback_font
 var frame := MENU.box(Color.TRANSPARENT, Color("#38516a"))
+var storm_preview := preload("res://art/stormcloud.gd").new()
 var portrait := PORTRAIT.new("damage", MENU.GOLD)
 @onready var display := get_node("/root/DisplaySettings")
 
@@ -29,6 +33,9 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	portrait.revealed = true
 	add_child(portrait)
+	add_child(storm_preview)
+	storm_preview.z_index = 0
+	storm_preview.hide()
 	resized.connect(_layout)
 	visibility_changed.connect(_sync)
 	display.changed.connect(_sync)
@@ -41,7 +48,12 @@ func _sync() -> void:
 
 
 func configure(panel, heading: String, accent: Color, description: String) -> void:
+	var specialist: bool = panel.category not in ["lantern", "all"]
+	var tower: String = panel.category if specialist else "damage"
+	current_trim = panel.UPGRADES.trim_tier(tower, panel.levels)
+	next_trim = panel.UPGRADES.trim_tier(tower, panel.levels, 1) if specialist else current_trim
 	if kind == panel.selected and rank == panel.levels[kind]:
+		queue_redraw()
 		return
 	workshop = panel
 	game = panel.game
@@ -49,10 +61,11 @@ func configure(panel, heading: String, accent: Color, description: String) -> vo
 	tint = accent
 	hint = description
 	kind = panel.selected
+	storm_preview.hide()
 	rank = panel.levels[kind]
 	capped = rank == game.upgrade_cap(kind)
 	clock = 0.0
-	portrait.entry = "damage" if panel.category in ["all", "lantern"] else panel.category
+	portrait.entry = tower
 	portrait.visible = panel.category != "lantern" or kind == "proximity"
 	portrait.color = tint
 	portrait.queue_redraw()
@@ -67,7 +80,7 @@ func _scale_factor() -> float:
 func _layout() -> void:
 	var factor := maxf(_scale_factor(), 0.1)
 	portrait.size = Vector2.ONE * 80 * factor
-	portrait.position = size / 2 + Vector2(-130, 0) * factor - portrait.size / 2
+	portrait.position = size / 2 + TOWER_POSITION * factor - portrait.size / 2
 
 
 func _process(delta: float) -> void:
@@ -79,6 +92,7 @@ func _draw() -> void:
 	if kind.is_empty() or size.y < 100:
 		return
 	var extra := int(not capped and (display.reduce_effects or clock >= HALF))
+	portrait.trim_tier = next_trim if extra else current_trim
 	var t := 0.49 if display.reduce_effects else fmod(clock, HALF)
 	var value: float = workshop.value(kind, extra)
 	var area := Rect2(Vector2.ZERO, size)
@@ -98,6 +112,8 @@ func _draw() -> void:
 		_coal(t, extra)
 	elif workshop.category == "tidecaller":
 		_wave(t, extra)
+	elif workshop.category == "stormglass":
+		_storm(t, extra)
 	else:
 		_shot(t, extra)
 	draw_set_transform(Vector2.ZERO)
@@ -236,6 +252,36 @@ func _coal(t: float, extra: int) -> void:
 		var hit := f == 1 and offset.length() <= radius
 		var damage := 0.6 * (1.0 + core if offset.length() <= radius * 0.5 else 1.0)
 		_shadow(point + offset, 1 - damage if hit else 1.0, flash if hit else 0.0)
+
+
+func _storm(t: float, extra: int) -> void:
+	const STORM := preload("res://turrets/stormglass.gd")
+	const ZOOM := 0.65
+	var center := Vector2(58, 15)
+	var jumps := int(game.storm_stat("conduction", extra if kind == "conduction" else 0))
+	var radius: float = game.storm_stat("downpour", extra if kind == "downpour" else 0)
+	var life: float = game.storm_stat("thunderhead", extra if kind == "thunderhead" else 0)
+	# Both halves run at the same speed so Thunderhead gets one more bolt.
+	var age := lerpf(-STORM.CLOUD.FLIGHT, game.storm_stat("thunderhead") + 0.7, t / HALF)
+	if display.reduce_effects:
+		age = STORM.FIRST_BOLT + 0.04
+	var bolts := maxi(0, 1 + floori((minf(age, life) - STORM.FIRST_BOLT) / STORM.BOLT_INTERVAL))
+	var since := age - STORM.FIRST_BOLT - (bolts - 1) * STORM.BOLT_INTERVAL
+	var path := PackedVector2Array()
+	storm_preview.position = size / 2 + center * _scale_factor()
+	storm_preview.scale = Vector2.ONE * ZOOM * _scale_factor()
+	draw_set_transform(storm_preview.position, 0, storm_preview.scale)
+	var count := int(game.storm_stat("conduction")) + 2 if kind == "conduction" else 3
+	for i in count:
+		var p := Vector2.RIGHT.rotated(TAU * i / count) * 54
+		if kind == "downpour" and i == 0:
+			p.x = game.storm_stat(kind) + 3
+		var hit := bolts > 0 and i <= jumps and p.length() <= radius
+		if hit:
+			path.append(p)
+		_shadow(p, 1.0 - bolts * 0.09 if hit else 1.0, maxf(0, 1 - since * 6) if hit else 0.0)
+	storm_preview.visible = age < life
+	storm_preview.pose((TOWER_POSITION - center) / ZOOM, age, radius, life, path, since)
 
 
 func _wave(t: float, extra: int) -> void:

@@ -120,7 +120,7 @@ func _spawn_rainkeeper() -> void:
 		return
 	rainkeeper_spawned = true
 	var boss := RAINKEEPER_SCRIPT.new()
-	boss.defeated.connect(game._on_rainkeeper_defeated)
+	boss.defeated.connect(game._on_rainkeeper_defeated.bind(boss))
 	boss.defeated.connect(func(): shadows.defeated_at = lantern.elapsed)
 	boss.target = lantern
 	boss.assist_movement_factor = game.enemy_movement_multiplier()

@@ -2,16 +2,8 @@ extends BoxContainer
 
 const MENU = preload("res://ui/night_menu.gd")
 const CODEX = preload("res://screens/codex_page.gd")
-const GROUPS := {
-	"lantern": ["health", "energy", "proximity"],
-	"all": ["damage", "fire_rate"],
-	"damage": ["reach", "quickfire", "close_guard"],
-	"pulse": ["slow_rate", "slow_strength", "slow_duration"],
-	"sniper": ["long_lens", "reload", "far_sight"],
-	"ember": ["splash", "lob", "hot_core"],
-	"tidecaller": ["undertow", "high_tide", "rising_waters"],
-	"stormglass": [], "eclipse": [],
-}
+const UPGRADES = preload("res://game/upgrade_groups.gd")
+const GROUPS := UPGRADES.GROUPS
 # Name, effect in the clearing, display format.
 const ITEMS := {
 	"health": ["Lantern health", "Survive more hits before your light goes out.", "%.0f HP"],
@@ -34,6 +26,9 @@ const ITEMS := {
 	"undertow": ["Undertow", "Push shadows farther back.", "%.0f"],
 	"high_tide": ["High Tide", "Sweep a wider path through the crowd.", "%.0f"],
 	"rising_waters": ["Rising Waters", "Keep damaging pools on the ground longer.", "%.1fs"],
+	"conduction": ["Conduction", "Let each strike jump to one more shadow.", "%.0f jumps"],
+	"downpour": ["Downpour", "Widen each cloud’s reach to catch more shadows.", "%.0f"],
+	"thunderhead": ["Thunderhead", "Keep each storm alive for one more strike.", "%.1fs"],
 }
 
 var prep
@@ -164,6 +159,7 @@ func value(kind: String, extra := 0) -> float:
 		"slow_duration": return game.slow_duration(extra)
 		"splash": return game.splash_radius(extra)
 		"undertow", "high_tide", "rising_waters": return game.tide_stat(kind, extra)
+		"conduction", "downpour", "thunderhead": return game.storm_stat(kind, extra)
 		"reach", "long_lens", "lob": return game.specialist_stat(kind, extra)
 		_: return game.specialist_stat(kind, extra) * 100
 
@@ -201,6 +197,7 @@ func refresh(touch: bool) -> void:
 		tab.accessibility_name = "Locked" if locked else _title(key)
 		if portraits.has(key):
 			portraits[key].revealed = not locked
+			portraits[key].trim_tier = 0 if locked else UPGRADES.trim_tier(key, levels)
 		tab.add_theme_stylebox_override("normal", active_style if key == category else idle_style)
 		affordable[key] = false
 		for kind in GROUPS[key]:

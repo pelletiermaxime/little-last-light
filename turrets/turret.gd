@@ -30,9 +30,9 @@ var effects: Node2D
 var pickups: Node2D
 var afterglow := 0.0
 var ghost_boost := false
-var visual_level := 0:
+var trim_tier := 0:
 	set(value):
-		visual_level = value
+		trim_tier = value
 		if is_instance_valid(visual):
 			visual.refresh()
 
@@ -118,7 +118,7 @@ func reset_attack() -> void:
 
 func in_boost_range() -> bool:
 	var lantern := get_parent().get_node_or_null("Lantern")
-	return turret_type in ["damage", "sniper", "ember", "tidecaller"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
+	return turret_type in ["damage", "sniper", "ember", "tidecaller", "stormglass"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
 
 
 func _cooldown_step(delta: float) -> float:
@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 
 func _hit(enemy: Node2D, amount: float) -> void:
 	var before: float = enemy.health
-	enemy.take_damage(amount * (1.35 if enemy.brittle else 1.0))
+	enemy.take_damage(amount * (1.35 if enemy.brittle else 1.0), turret_type != "stormglass")
 	record_hit(before - enemy.health)
 
 

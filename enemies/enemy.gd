@@ -222,13 +222,13 @@ func _first_contact_fraction(movement: Vector2) -> float:
 	return entry if entry >= 0.0 else 1.0
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, play_hit_sound := true) -> void:
 	if health <= 0.0 or amount <= 0.0:
 		return
 	health = maxf(0.0, health - amount)
 	var effects := get_node_or_null("../CombatEffects")
 	if effects:
-		effects.on_damage(self)
+		effects.on_damage(self, play_hit_sound)
 	if health <= 0.0:
 		queue_free()
 		return

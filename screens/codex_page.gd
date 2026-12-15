@@ -45,7 +45,9 @@ const TOWERS := {
 	"tidecaller": ["Tidecaller", Color("#84f4e2"),
 		"The Drencher’s wave leaves damaging pools and pushes back all but bosses.",
 		"Draw the crowd into a line so one wave can sweep through them all."],
-	"stormglass": ["Stormglass", Color("#78afff"), "", ""],
+	"stormglass": ["Stormglass", Color("#92baff"),
+		"Launches three crystals before reloading. Each forms a rain cloud that chains lightning through shadows below.",
+		"Slow shadows under a cloud so they take more strikes."],
 	"eclipse": ["Eclipse", Color("#c591ff"), "", ""],
 }
 const EVENTS := {
@@ -181,6 +183,7 @@ func refresh(game: Node, touch: bool) -> void:
 	tabs.columns = (2 if width < 470 else 3) if touch and width < 820 else tabs.get_child_count()
 	pages.custom_minimum_size.y = 0 if touch else 494
 	powerups.refresh(game.pickups.discovered, touch)
+	var levels: Dictionary = game.upgrade_levels()
 	for section in sections:
 		var count := 0
 		for key in section.keys:
@@ -189,6 +192,7 @@ func refresh(game: Node, touch: bool) -> void:
 			if key in TOWERS:
 				row.line.vertical = touch
 				known = key not in TOWER_BOSSES or key in game.unlocked_towers
+				row.portrait.trim_tier = game.UPGRADES.trim_tier(key, levels) if known else 0
 				if not known:
 					var boss: String = TOWER_BOSSES[key]
 					row.unknown.text = "Defeat " + BOSSES[boss][0].replace("The ", "the ") if game.encounters.seen.has(boss) else "Locked"

@@ -51,15 +51,23 @@ func _check() -> void:
 			assert(workshop.preview.kind == kind and workshop.preview.rank == 0)
 			button.pressed.emit()
 			assert(game.banked_energy == before - price and workshop.preview.rank == 1)
+			assert(workshop.portraits[key].trim_tier == 1)
 	assert(game.defense_investment() == 6200 - game.banked_energy)
+	assert(workshop.preview.current_trim == 1 and workshop.preview.next_trim == 1)
+	workshop.buttons.hot_core.pressed.emit()
+	assert(workshop.preview.current_trim == 1 and workshop.preview.next_trim == 2)
+	workshop.buttons.hot_core.pressed.emit()
+	assert(workshop.portraits.ember.trim_tier == 2 and workshop.preview.current_trim == 2)
 	game.free()
 	await process_frame
 	_load_game()
-	assert(game.save_is_readable and game.specialist_levels.values().count(1) == 8)
+	assert(game.save_is_readable and game.specialist_levels.values().count(1) == 7 and game.specialist_levels.hot_core == 3)
 	var turrets := get_nodes_in_group("turrets")
 	var damage = turrets[0]
 	var sniper = turrets[1]
 	var ember = turrets[2]
+	for tower in turrets:
+		assert(tower.trim_tier == (2 if tower == ember else 1) and tower.visual.trim.visible)
 	assert(damage.attack_range == 232 and is_equal_approx(damage.fire_interval, 1.5 / 1.05))
 	assert(sniper.attack_range == 380 and is_equal_approx(sniper.fire_interval, 4.5 / 1.05))
 	assert(ember.splash_radius == 72 and is_equal_approx(ember.flight_time, 0.41))
@@ -84,7 +92,7 @@ func _check() -> void:
 	edge.position = target.position + Vector2.RIGHT * 37
 	target.position += Vector2.LEFT * 36
 	ember._process(0.42)
-	assert(is_equal_approx(target.health, 98.9) and edge.health == 99.0)
+	assert(is_equal_approx(target.health, 98.7) and edge.health == 99.0)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("PASS: specialist purchases, preview, reload, range, cadence, precision boundaries, flight and splash")

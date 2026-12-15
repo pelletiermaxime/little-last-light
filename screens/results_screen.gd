@@ -123,10 +123,14 @@ func show_results() -> void:
 	var caption := "Clear time" if won else ("Run time" if run.voluntary or run.duration > main.night_duration() else "Time survived")
 	stats.update_values(hud.format_time(run.duration), run.energy, caption)
 	var bonus: Label = summary_page.get_node("Bonus")
-	bonus.visible = run.boss_bonus > 0
-	bonus.text = "Includes %d energy from the Drencher" % int(run.boss_bonus)
-	if main.tidecaller_earned:
-		bonus.text += "\nTidecaller unlocked  ·  Codex / Towers"
+	var rewards: Array[String] = []
+	if run.boss_bonus > 0:
+		rewards.append("Includes %d energy from the Drencher" % int(run.boss_bonus))
+	if not main.earned_towers.is_empty():
+		var names: Array = main.earned_towers.map(func(kind): return kind.capitalize())
+		rewards.append(" & ".join(names) + " unlocked  ·  Codex / Towers")
+	bonus.visible = not rewards.is_empty()
+	bonus.text = "\n".join(rewards)
 	summary_page.get_node("Balance").text = "%d energy available" % int(main.banked_energy)
 	if run.assisted:
 		best.text = "Assisted run · No records or leaderboard entry"
