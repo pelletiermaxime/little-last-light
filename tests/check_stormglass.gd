@@ -98,6 +98,12 @@ func _check() -> void:
 	game.add_child(other)
 	other._process(0.01)
 	assert(other.strikes_left == 3 and other.storms.is_empty())
+	# Downpour increases the radius, but must not block two packs 120 px apart.
+	pack[5].position = pack[0].position + Vector2(120, 0)
+	other._process(0.11)
+	assert(other.strikes_left == 2 and other.storms[0].global_position == pack[5].global_position)
+	other.reset_attack()
+	pack[5].position = pack[0].position + Vector2(80, 0)
 	other.free()
 	tower._process(0.47)
 	assert(cues.size() == 1)

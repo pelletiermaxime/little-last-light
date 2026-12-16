@@ -174,10 +174,14 @@ func _lantern(t: float, value: float) -> void:
 func _shot(t: float, extra: int) -> void:
 	var sniper: bool = workshop.category == "sniper"
 	var reach: float = game.specialist_stat("long_lens" if sniper else "reach", extra if kind in ["long_lens", "reach"] else 0)
-	var speed: float = 1 + game.specialist_stat("reload" if sniper else "quickfire", extra if kind in ["reload", "quickfire"] else 0)
-	var interval: float = (3.0 if sniper else 1.0) / (game.turret_shots_per_second(extra if kind == "fire_rate" else 0) * speed)
+	var interval: float
+	if sniper:
+		interval = game.watchlight_interval(extra if kind == "reload" else 0)
+	else:
+		var speed: float = 1 + game.specialist_stat("quickfire", extra if kind == "quickfire" else 0)
+		interval = 1.0 / (game.turret_shots_per_second(extra if kind == "fire_rate" else 0) * speed)
 	var bonus: float = game.specialist_stat("far_sight" if sniper else "close_guard", extra if kind in ["close_guard", "far_sight"] else 0)
-	var damage: float = game.turret_damage(extra if kind == "damage" else 0) * (3 if sniper else 1)
+	var damage: float = game.turret_damage(extra if kind == "damage" else 0) * (game.WATCHLIGHT.DAMAGE_MULTIPLIER if sniper else 1)
 	var origin := Vector2(-130, 0)
 	var factor := 0.76 if sniper else 1.0
 	var start := 100.0 if kind == "close_guard" else reach + 12

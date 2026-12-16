@@ -69,7 +69,7 @@ func _check() -> void:
 	for tower in turrets:
 		assert(tower.trim_tier == (2 if tower == ember else 1) and tower.visual.trim.visible)
 	assert(damage.attack_range == 232 and is_equal_approx(damage.fire_interval, 1.5 / 1.05))
-	assert(sniper.attack_range == 380 and is_equal_approx(sniper.fire_interval, 4.5 / 1.05))
+	assert(sniper.attack_range == 380 and is_equal_approx(sniper.fire_interval, 3.75 / 1.05))
 	assert(ember.splash_radius == 72 and is_equal_approx(ember.flight_time, 0.41))
 	game.start_run()
 	game.lantern.position = Vector2.ZERO

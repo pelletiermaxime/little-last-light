@@ -36,6 +36,34 @@ func target(scene: Node2D, point: Vector2) -> Target:
 	return enemy
 
 
+func check_ember_targeting(scene: Node2D, turret) -> void:
+	var origin: Vector2 = turret.position
+	var far := target(scene, origin + Vector2(200, 0))
+	var near := target(scene, origin + Vector2(0, 50))
+	var edge := target(scene, far.position + Vector2(65, 0))
+	expect(turret._find_target() == far, "Splash counts a shadow on the blast edge beyond firing range")
+	var partner := target(scene, near.position + Vector2(0, 30))
+	expect(turret._find_target() == near, "Equal crowds favor the nearer target even if it spawned later")
+	partner.free()
+	edge.position.x += 1
+	expect(turret._find_target() == near, "The blast excludes a shadow just outside the circle")
+	turret.splash_radius = 72
+	expect(turret._find_target() == far, "A larger blast changes which crowd the pot selects")
+	far.position.x = origin.x + turret.attack_range
+	expect(turret._find_target() == near, "A group outside firing range cannot steal a shot")
+	far.position.x = origin.x + 200
+	edge.health = 0
+	expect(turret._find_target() == near, "Dead shadows do not count toward a crowd")
+	edge.health = 10
+	edge.queue_free()
+	expect(turret._find_target() == near, "Departing shadows do not count toward a crowd")
+	turret.splash_radius = 65
+	far.position = origin + Vector2(50, 0)
+	expect(turret._find_target() == far, "Exact ties retain tree order")
+	far.free()
+	near.free()
+
+
 func check() -> void:
 	ProjectSettings.set_setting("leaderboard/api_url", "")
 	var scene := game()
@@ -75,6 +103,7 @@ func check() -> void:
 		scene.damage_level = 0
 		scene.fire_rate_level = 0
 		scene.configure_turret(turret)
+		check_ember_targeting(scene, turret)
 		var origin: Vector2 = turret.position
 		var first := target(scene, origin + Vector2(70, 0))
 		var second := target(scene, origin + Vector2(90, 10))

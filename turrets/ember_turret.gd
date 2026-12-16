@@ -23,6 +23,50 @@ func reset_attack() -> void:
 	super.reset_attack()
 
 
+func _find_target() -> Node2D:
+	var origin := global_position
+	var range_sq := attack_range * attack_range
+	var reach_sq := (attack_range + splash_radius) ** 2
+	var splash_sq := splash_radius * splash_radius
+	var candidates: Array[Node2D] = []
+	var points: Array[Vector2] = []
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		var point: Vector2 = enemy.global_position
+		var distance := origin.distance_squared_to(point)
+		if distance >= reach_sq or enemy.is_queued_for_deletion() or enemy.health <= 0.0:
+			continue
+		# Shadows just beyond firing range can still be caught by the blast.
+		points.append(point)
+		if distance < range_sq:
+			candidates.append(enemy)
+	if candidates.size() <= 1:
+		return null if candidates.is_empty() else candidates[0]
+
+	# Sort only the points. Keep candidates in tree order for exact ties.
+	points.sort()
+	var best: Node2D
+	var closest := INF
+	var most := 0
+	for candidate in candidates:
+		var point := candidate.global_position
+		var distance := origin.distance_squared_to(point)
+		# The horizontal span bounds how many shadows the circle could hit.
+		var start := points.bsearch(Vector2(point.x - splash_radius, -INF))
+		var end := points.bsearch(Vector2(point.x + splash_radius, INF))
+		var possible := end - start
+		if possible < most or (possible == most and distance >= closest):
+			continue
+		var hits := 0
+		for i in range(start, end):
+			if point.distance_squared_to(points[i]) <= splash_sq:
+				hits += 1
+		if hits > most or (hits == most and distance < closest):
+			best = candidate
+			most = hits
+			closest = distance
+	return best
+
+
 func _attack(delta: float) -> void:
 	var was_animating := pending_time > 0.0 or shot_time > 0.0
 	var multiplier := _advance_cooldown(delta)

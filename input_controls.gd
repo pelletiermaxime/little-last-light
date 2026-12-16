@@ -342,7 +342,8 @@ func refresh_prompts() -> void:
 		decorate(button, "confirm_placement")
 	decorate(build.sniper_button, "build_sniper_turret")
 	decorate(build.ember_button, "build_ember_turret")
-	build.sniper_button.tooltip_text = "Watchlight sniper: %.1f damage, %.0f range, one shot every %.2fs. Targets the furthest enemy from this turret. Damage upgrades and lantern proximity apply." % [main.turret_damage() * 3.0, main.specialist_stat("long_lens"), 3.0 / (main.turret_shots_per_second() * (1.0 + main.specialist_stat("reload")))]
+	build.ember_button.tooltip_text += "\nAims for the largest group. Ties go to the closer target."
+	build.sniper_button.tooltip_text = "Watchlight sniper: %.1f damage, %.0f range, one shot every %.2fs. Targets the furthest enemy from this turret. Damage upgrades and lantern proximity apply." % [main.turret_damage() * main.WATCHLIGHT.DAMAGE_MULTIPLIER, main.specialist_stat("long_lens"), main.watchlight_interval()]
 	if using_controller():
 		build.sniper_button.tooltip_text += " Buy: " + hint("build_sniper_turret")
 	for pair in [[build.build_button, "build_turret"], [build.pulse_button, "build_pulse_turret"], [build.cancel_button, "cancel_placement"], [prep.hide_button, "toggle_build_controls"], [prep.show_button, "toggle_build_controls"], [build.sell_button, "sell_turret"]]:

@@ -9,6 +9,7 @@ const ENCOUNTER_DIRECTOR = preload("res://game/encounter_director.gd")
 const BOSS_ENERGY_REWARD: float = 300.0
 const TURRET_SCENE: PackedScene = preload("res://turrets/turret.tscn")
 const PULSE_TURRET_SCENE: PackedScene = preload("res://turrets/pulse_turret.tscn")
+const WATCHLIGHT := preload("res://turrets/sniper_turret.gd")
 const SNIPER_TURRET_SCENE: PackedScene = preload("res://turrets/sniper_turret.tscn")
 const EMBER_TURRET_SCENE: PackedScene = preload("res://turrets/ember_turret.tscn")
 const MAX_UPGRADE_LEVEL: int = 5
@@ -169,6 +170,11 @@ func turret_shots_per_second(extra := 0) -> float:
 	return fire_rate_multiplier(extra) / 1.5
 
 
+func watchlight_interval(extra_reload := 0) -> float:
+	var interval := 1.0 / turret_shots_per_second()
+	return interval * (WATCHLIGHT.RELOAD_MULTIPLIER / (1.0 + specialist_stat("reload", extra_reload)))
+
+
 func lantern_max_health(extra := 0) -> float:
 	return 25.0 + 15.0 * (health_level + extra)
 
@@ -196,8 +202,8 @@ func configure_turret(turret: Node2D) -> void:
 	elif turret.turret_type == "sniper":
 		turret.attack_range = specialist_stat("long_lens")
 		turret.precision_bonus = specialist_stat("far_sight")
-		turret.damage *= turret.STAT_MULTIPLIER
-		turret.fire_interval *= turret.STAT_MULTIPLIER / (1.0 + specialist_stat("reload"))
+		turret.damage *= WATCHLIGHT.DAMAGE_MULTIPLIER
+		turret.fire_interval = watchlight_interval()
 	elif turret.turret_type == "ember":
 		turret.flight_time = specialist_stat("lob")
 		turret.precision_bonus = specialist_stat("hot_core")

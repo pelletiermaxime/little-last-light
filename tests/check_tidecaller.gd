@@ -108,6 +108,7 @@ func _check() -> void:
 	assert(shadow.health < 98.5 and tide.performance.hits > hits)
 	boss.take_damage(9999)
 	assert(game.unlocked_towers.size() == 1 and not game.has_node("TidecallerUnlock"))
+	_check_overlaps(tide, shadow)
 	game.lantern.take_damage(999)
 	assert(tide.pools.is_empty() and tide.pushes.is_empty() and tide.front == 0)
 	assert(game.last_run.defense[1].kind == "tidecaller" and game.last_run.defense[1].damage > 0)
@@ -120,3 +121,33 @@ func _check() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("PASS: Tidecaller first kill, old slot, loss, Codex, costs, upgrades, wave, pools, boss immunity, stats and refund")
 	quit()
+
+
+func _check_overlaps(tide, shadow) -> void:
+	var sources := [tide]
+	for offset in [Vector2(80, 80), Vector2(80, -80)]:
+		var other = game.turret_scene("tidecaller").instantiate()
+		game.add_child(other)
+		other.position = tide.position + offset
+		sources.append(other)
+	tide.reset_attack()
+	shadow.health = 100
+	for i in sources.size():
+		var source = sources[i]
+		var point: Vector2 = shadow.position - source.position
+		# Two puddles per source must only contribute once.
+		for dx in [-10, 10]:
+			source.pools.append({"point": point + Vector2(dx, 0), "life": 2.0, "damage": 12.0, "angle": 0.0})
+		var before: float = shadow.health
+		for j in range(i + 1):
+			sources[j].tick = 0.0
+			sources[j]._soak(0.01)
+		assert(is_equal_approx(before - shadow.health, [12.0, 18.0, 21.0][i]))
+	# Coverage is checked on each tick, even when the other towers aren't firing.
+	sources[1].position += Vector2(100, 0)
+	sources[2].reset_attack()
+	var hp: float = shadow.health
+	tide._soak(0.5)
+	assert(is_equal_approx(hp - shadow.health, 12.0))
+	sources[1].free()
+	sources[2].free()

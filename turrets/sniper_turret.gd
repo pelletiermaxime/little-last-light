@@ -1,6 +1,7 @@
 extends "res://turrets/turret.gd"
 
-const STAT_MULTIPLIER: float = 3.0
+const DAMAGE_MULTIPLIER := 3.0
+const RELOAD_MULTIPLIER := 2.5
 const SNIPER_RANGE: float = 360.0
 const TURN_SPEED: float = TAU
 var aim_target: Node2D
@@ -14,8 +15,8 @@ func _init() -> void:
 	range_color = Color(1.0, 0.9, 0.65, 0.10)
 	range_segments = 96
 	attack_range = SNIPER_RANGE
-	damage = 3.0
-	fire_interval = 4.5
+	damage = DAMAGE_MULTIPLIER
+	fire_interval *= RELOAD_MULTIPLIER
 
 
 func _find_target() -> Node2D:

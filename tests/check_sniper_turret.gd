@@ -40,6 +40,7 @@ func check() -> void:
 	var ui = scene.get_node("PreparationUI")
 	ui.open_view(ui.View.PLACEMENT)
 	expect(build.sniper_button.visible and build.sniper_button.disabled, "Watchlight appears but requires funds")
+	expect(ui.placement_stats.sniper.text.contains("3.75s/shot"), "Placement shows the precise base interval")
 	build.begin_placement("sniper")
 	expect(not build.placing, "Insufficient funds cannot begin sniper placement")
 	scene.banked_energy = 10000
@@ -59,7 +60,7 @@ func check() -> void:
 	var sniper = get_nodes_in_group("turrets").back()
 	expect(sniper.turret_type == "sniper" and sniper.purchase_cost == 60 and scene.banked_energy == 9940, "Sniper uses the shared purchase price")
 	expect(build.turret_cost("sniper") == 85 and build.turret_cost("pulse") == 85 and build.turret_cost() == 85, "All types share escalating layout prices")
-	expect(sniper.damage == 3 and sniper.fire_interval == 4.5, "Base heavy damage and slow cadence")
+	expect(sniper.damage == 3 and sniper.fire_interval == 3.75, "Base heavy damage and slow cadence")
 	build.begin_move(sniper)
 	expect(build.preview.turret_type == "sniper" and not sniper.visible, "Move preview preserves selected design")
 	build.cancel_placement()
@@ -68,9 +69,11 @@ func check() -> void:
 	expect(build.try_place(Vector2(350, 300)) and scene.banked_energy == 9940, "Moving remains free")
 	scene.buy_upgrade("damage")
 	scene.buy_upgrade("fire_rate")
-	expect(sniper.damage == 7.5 and is_equal_approx(sniper.fire_interval, 3.6), "Shared upgrades preserve three-times damage and interval")
+	expect(sniper.damage == 7.5 and is_equal_approx(sniper.fire_interval, 3.0), "Shared upgrades scale triple damage and the Watchlight reload")
 	ui.open_view(ui.View.PLACEMENT)
 	expect(build.sniper_button in scene.get_node("Controls").menu_controls(), "Controller navigation includes Watchlight")
+	scene.get_node("Controls").refresh_prompts()
+	expect(build.sniper_button.tooltip_text.contains("every 3.00s"), "Tooltip follows purchased fire rate")
 	build.sniper_button.grab_focus()
 	var confirm := InputEventJoypadButton.new()
 	confirm.button_index = JOY_BUTTON_A
@@ -92,7 +95,7 @@ func check() -> void:
 	ui = scene.get_node("PreparationUI")
 	sniper = get_nodes_in_group("turrets").back()
 	expect(sniper.turret_type == "sniper" and sniper.position.is_equal_approx(Vector2(350, 300)) and sniper.purchase_cost == 60, "Reload restores type, position and paid price")
-	expect(sniper.damage == 7.5 and is_equal_approx(sniper.fire_interval, 3.6), "Reload restores upgraded sniper stats")
+	expect(sniper.damage == 7.5 and is_equal_approx(sniper.fire_interval, 3.0), "Reload restores upgraded sniper stats")
 	scene.damage_level = 0
 	scene.fire_rate_level = 0
 	scene.configure_turret(sniper)
@@ -104,7 +107,7 @@ func check() -> void:
 	sniper._process(0.0)
 	expect(far.health == 97 and near.health == 100 and outside.health == 100, "Only furthest in-range enemy is hit; exact boundary included")
 	expect(is_equal_approx(sniper.aim_angle, -PI / 2) and sniper.shot_endpoint == far.position, "Housing faces actual target at firing")
-	sniper._process(4.4)
+	sniper._process(3.65)
 	expect(far.health == 97, "Long cooldown prevents early second shot")
 	sniper._process(0.11)
 	expect(far.health == 94, "Next shot occurs after full cadence")
@@ -127,15 +130,15 @@ func check() -> void:
 	sniper.cooldown = 0
 	sniper._process(0)
 	expect(sniper.boosted and is_equal_approx(far.health, 89.5), "Lantern boundary boosts sniper damage by 50 percent")
-	sniper._process(2.9)
-	expect(is_equal_approx(far.health, 89.5), "Boosted shot respects its three-second interval")
+	sniper._process(2.4)
+	expect(is_equal_approx(far.health, 89.5), "Boosted shot respects its 2.5-second interval")
 	sniper._process(0.11)
 	expect(is_equal_approx(far.health, 85.0), "Boost accelerates recharge without changing purchased stats")
 	scene.damage_level = 5
 	scene.fire_rate_level = 5
 	scene.proximity_level = 5
 	scene.configure_turret(sniper)
-	expect(sniper.damage == 25.5 and sniper.fire_interval == 2.0, "Maximum upgrades retain sniper identity")
+	expect(sniper.damage == 25.5 and is_equal_approx(sniper.fire_interval, 3.75 / 2.25), "Maximum upgrades retain sniper identity")
 	sniper.cooldown = 0
 	sniper._process(0)
 	expect(far.health == 34.0, "Maximum proximity applies double damage")

@@ -61,7 +61,7 @@ func check() -> void:
 	sniper._process(0.30)
 	expect(is_equal_approx(sniper.aim_angle, PI / 2), "Housing reaches next target during reload")
 	await capture("tracking")
-	expect(is_equal_approx(sniper.cooldown, 4.04) and next.health == 100, "Aiming leaves cadence and damage unchanged")
+	expect(is_equal_approx(sniper.cooldown, 3.29) and next.health == 100, "Aiming leaves cadence and damage unchanged")
 	var incoming := enemy_at(Vector2(250, 0))
 	sniper._process(0.1)
 	expect(sniper.aim_target == incoming and sniper.aim_angle < PI / 2, "New furthest enemy redirects reload aim")

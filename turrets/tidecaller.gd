@@ -105,23 +105,38 @@ func _push(delta: float) -> void:
 			pushes.remove_at(i)
 
 
+func _pool_damage_at(point: Vector2) -> float:
+	var offset := point - global_position
+	if offset.length_squared() <= (attack_range + POOL_RADIUS) ** 2:
+		# Several puddles from the same tower still count as one.
+		for pool in pools:
+			if offset.distance_squared_to(pool.point) <= POOL_RADIUS ** 2:
+				return pool.damage
+	return 0.0
+
+
 func _soak(delta: float) -> void:
 	tick -= delta
 	if tick <= 0.0:
 		tick += 0.5
-		# Overlapping pools from this tower only deal one tick.
+		var others := get_tree().get_nodes_in_group("turrets").filter(
+			func(t): return t != self and t.turret_type == "tidecaller" and not t.pools.is_empty())
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy.is_queued_for_deletion():
 				continue
-			var offset: Vector2 = enemy.global_position - global_position
-			if offset.length_squared() > (attack_range + POOL_RADIUS) ** 2:
+			var amount := _pool_damage_at(enemy.global_position)
+			if amount <= 0.0:
 				continue
-			for pool in pools:
-				if offset.distance_squared_to(pool.point) <= POOL_RADIUS ** 2:
-					_hit(enemy, pool.damage)
-					if not get_parent().lantern.running:
-						return
-					break
+			var count := 1
+			for other in others:
+				if other._pool_damage_at(enemy.global_position) > 0.0:
+					count += 1
+			# Share 1 + 1/2 + 1/4 + ... across independent tick timers.
+			if count > 1:
+				amount *= (2.0 - pow(0.5, count - 1)) / count
+			_hit(enemy, amount)
+			if not get_parent().lantern.running:
+				return
 	for i in range(pools.size() - 1, -1, -1):
 		pools[i].life -= delta
 		if pools[i].life <= 0.0:

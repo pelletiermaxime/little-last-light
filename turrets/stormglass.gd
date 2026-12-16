@@ -5,6 +5,8 @@ const CLOUD := preload("res://art/stormcloud.gd")
 const INTERVAL := KEEPER.POOL_WARNING + KEEPER.RAIN_STRIKE_INTERVAL
 const CHARGES := KEEPER.RAIN_STRIKES
 const BASE_RADIUS := 72.0
+# Downpour widens the rain without reserving more space between clouds.
+const CLOUD_SPACING := BASE_RADIUS * 1.55
 const BASE_LIFE := 2.5
 const DAMAGE_PER_BOLT := 0.4
 const BOLT_INTERVAL := 0.5
@@ -108,7 +110,7 @@ func _covered(center: Vector2, active: Array[Node]) -> bool:
 	# Reserve the impact area during flight too. Hold charges if all nearby
 	# packs already have a storm, rather than stacking them on a single boss.
 	for storm in active:
-		if storm.global_position.distance_squared_to(center) < pow(radius * 1.55, 2):
+		if storm.global_position.distance_squared_to(center) < CLOUD_SPACING * CLOUD_SPACING:
 			return true
 	return false
 
