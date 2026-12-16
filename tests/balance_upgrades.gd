@@ -8,7 +8,7 @@ const UPGRADES := {
 	"energy":"Energy gain", "proximity":"Proximity boost", "splash":"Ember splash",
 	"slow_rate":"Slow activation", "slow_strength":"Slow strength", "slow_duration":"Slow duration",
 }
-const TOWERS := {"damage":"Damage turret", "pulse":"Slow turret", "ember":"Ember Pot", "sniper":"Watchlight"}
+const TOWERS := {"damage":"Firstlight", "pulse":"Frostbell", "ember":"Ember Pot", "sniper":"Watchlight"}
 const NEW := Color("#8ce6c7")
 var history: Array = []
 var index := 0

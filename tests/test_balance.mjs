@@ -9,6 +9,48 @@ import {fileURLToPath} from 'node:url';
 
 const runner = fileURLToPath(new URL('../scripts/balance.mjs',import.meta.url));
 const run = promisify(execFile);
+test('a default batch uses Veteran alone for each plan', async t=>{
+  const out = await mkdtemp(join(tmpdir(),'lll-veteran-'));
+  t.after(()=>rm(out,{recursive:true,force:true}));
+  await run(process.execPath,[runner,'--out',out,'--plan','mixed','--nights','1','--limit','4']);
+  const {campaigns} = JSON.parse(await readFile(join(out,'runs.json'),'utf8'));
+  assert.deepEqual(campaigns.map(c=>c.config.motion),['veteran']);
+});
+
+test('matched movement comparisons keep the same opening and forecast', async t=>{
+  const out = await mkdtemp(join(tmpdir(),'lll-strafe-'));
+  t.after(()=>rm(out,{recursive:true,force:true}));
+  const modes=['experienced','strafe','adaptive','veteran'];
+  await run(process.execPath,[runner,'--out',out,'--plan','mixed','--motion',modes.join(','),
+    '--nights','1','--sky','neutral','--limit','4','--light','medium']);
+  const {campaigns} = JSON.parse(await readFile(join(out,'runs.json'),'utf8'));
+  assert.deepEqual(campaigns.map(c=>c.config.motion),modes);
+  const [experienced,medium,adaptive,veteran] = campaigns.map(c=>c.runs[0]);
+  for (const r of [medium,adaptive,veteran]) {
+    assert.equal(r.seed,experienced.seed);
+    assert.equal(r.sky,experienced.sky);
+    assert.deepEqual(r.purchases,experienced.purchases);
+  }
+  assert.ok(Math.abs(adaptive.energy-2*medium.energy)<0.001);
+  assert.equal(veteran.energy,adaptive.energy);
+});
+
+test('matched Ember openings use the same energy, seed and tower slots', async t=>{
+  const out = await mkdtemp(join(tmpdir(),'lll-ember-'));
+  t.after(()=>rm(out,{recursive:true,force:true}));
+  await run(process.execPath,[runner,'--out',out,'--plan','mixed,firstlights','--motion','experienced',
+    '--nights','1','--sky','neutral','--budget','915','--limit','85','--ember','all']);
+  const {campaigns} = JSON.parse(await readFile(join(out,'runs.json'),'utf8'));
+  assert.deepEqual(campaigns.map(c=>c.config.ember),[100,80,100,80]);
+  const [base,trial,control,pairedControl] = campaigns.map(c=>c.runs[0]);
+  assert.equal(base.balance,0);
+  assert.deepEqual(base.purchases,['energy','energy','damage','damage tower','sniper tower','ember tower']);
+  assert.deepEqual(base.purchases,trial.purchases);
+  assert.equal(base.seed,trial.seed);
+  assert.notEqual(base.towers.ember.damage,trial.towers.ember.damage);
+  assert.deepEqual(control,pairedControl);
+});
+
 test('seeded campaigns use real prices and keep starting funds out of lifetime earnings',async t=>{
   const out = await mkdtemp(join(tmpdir(),'lll-balance-test-'));
   t.after(()=>rm(out,{recursive:true,force:true}));

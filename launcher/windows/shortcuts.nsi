@@ -2,7 +2,12 @@
 Unicode true
 RequestExecutionLevel user
 SilentInstall silent
-Name "Little Last Light shortcuts"
+!ifdef ALPHA
+  !define APP "Little Last Light Alpha"
+!else
+  !define APP "Little Last Light"
+!endif
+Name "${APP} shortcuts"
 OutFile "${OUT}/Shortcuts.exe"
 Icon "${ICON}"
 !include FileFunc.nsh
@@ -35,10 +40,10 @@ Function ReadTarget
 FunctionEnd
 
 !macro Shortcut folder option bit
-  StrCpy $link "${folder}\Little Last Light.lnk"
+  StrCpy $link "${folder}\${APP}.lnk"
   ${If} ${FileExists} "$link"
     Call ReadTarget
-    ${If} $target == "$EXEDIR\Little Last Light.exe"
+    ${If} $target == "$EXEDIR\${APP}.exe"
       ${If} $command == "${option}-off"
         Delete "$link"
         ${If} ${FileExists} "$link"
@@ -50,7 +55,7 @@ FunctionEnd
     ${EndIf}
   ${ElseIf} $command == "${option}-on"
     ClearErrors
-    CreateShortcut "$link" "$EXEDIR\Little Last Light.exe"
+    CreateShortcut "$link" "$EXEDIR\${APP}.exe"
     ${Unless} ${Errors}
       IntOp $flags $flags | ${bit}
     ${EndUnless}

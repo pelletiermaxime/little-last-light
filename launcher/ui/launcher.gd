@@ -196,9 +196,9 @@ func _make_controls() -> void:
 	gear = _button(self,"",Rect2(1051,39,40,40),_toggle_options)
 	gear.tooltip_text = "Launcher settings"
 	gear.draw.connect(func(): _icon(gear,"close" if options.visible else "settings"))
-	tag = _label(page,"",Rect2(678,99,85,28),15,GOLD,true)
+	tag = _label(page,"",Rect2(678,99,161,28),15,GOLD,true)
 	tag.add_theme_stylebox_override("normal",_box(Color("#332c27"),5,Color("#624f34")))
-	date = _label(page,"",Rect2(779,99,310,28),15,DIM)
+	date = _label(page,"",Rect2(854,99,235,28),15,DIM)
 	for y in [150,596]:
 		var rule := ColorRect.new()
 		rule.color = RULE
@@ -377,6 +377,8 @@ func _available() -> bool:
 		return false
 	if installed.is_empty():
 		return true
+	if str(latest.Tag).begins_with("v1.0.0-alpha."):
+		return int(str(latest.Tag).get_slice(".",3)) > int(str(installed.Tag).get_slice(".",3))
 	var a := str(latest.Tag).substr(1).split(".")
 	var b := str(installed.Tag).substr(1).split(".")
 	for i in 3:

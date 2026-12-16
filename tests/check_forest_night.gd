@@ -97,7 +97,7 @@ func check() -> void:
 	night.start_event(NIGHT.Event.STAR)
 	lamp.position = night.point
 	night._process(1.0)
-	assert(night.event == NIGHT.Event.NONE and pickups.bonuses.has(K.OVERCHARGE))
+	assert(night.event == NIGHT.Event.NONE and pickups.bonuses[K.OVERCHARGE] == 8.0)
 	assert(pickups.discovered == ["OVERCHARGE"])
 	var turret = game.get_node("Turret")
 	turret.position = lamp.position + Vector2(250, 0)
@@ -110,12 +110,15 @@ func check() -> void:
 	assert(turret.boosted and turret.ghost_boost)
 	pickups.reset()
 	collect(K.AFTERGLOW)
+	assert(pickups.bonuses[K.AFTERGLOW] == 12.0)
 	lamp.position = turret.position
 	turret._advance_cooldown(0)
 	lamp.position.x -= 200
 	turret._advance_cooldown(1)
 	assert(turret.boosted)
-	turret._advance_cooldown(2.1)
+	turret._advance_cooldown(1.9)
+	assert(turret.boosted)
+	turret._advance_cooldown(0.2)
 	assert(not turret.boosted)
 	collect(K.GUARDIAN)
 	for i in 3:
@@ -126,10 +129,29 @@ func check() -> void:
 	lamp.take_damage(4)
 	assert(lamp.health == lamp.max_health - 4)
 	collect(K.BLACK_HOLE)
-	enemy.position = lamp.position + Vector2(80, 0)
+	assert(pickups.timer_labels[K.BLACK_HOLE].text == "Black Hole · 10s")
+	enemy.position = lamp.position + Vector2(220, 0)
+	pickups._process(9.5)
+	assert(pickups.vortex.visible and pickups.vortex.position == lamp.position)
+	assert(enemy.position.distance_to(lamp.position) < 220)
+	var pulled: Vector2 = enemy.position
+	pickups._process(0.5)
+	assert(not pickups.bonuses.has(K.BLACK_HOLE) and not pickups.vortex.visible)
+	assert(enemy.position == pulled)
+	collect(K.BLACK_HOLE)
+	var trapped = game.encounters.ENEMY_SCENE.instantiate()
+	game.add_child(trapped)
+	trapped.position = lamp.position + Vector2(51, 0)
 	pickups._process(0.2)
-	assert(enemy.position.distance_to(lamp.position) < 80)
+	assert(trapped.health == 1.0 and trapped.position.distance_to(lamp.position) == 35)
+	pickups._process(0.2)
+	assert(trapped.health == 0.75)
+	trapped.frozen = true
+	pickups._process(0.2)
+	assert(trapped.health == 0.75)
+	trapped.queue_free()
 	pickups.reset()
+	assert(not pickups.vortex.visible)
 	collect(K.FIREFLIES)
 	enemy.position = pickups._orbit(0)
 	pickups._process(0.1)
@@ -138,9 +160,16 @@ func check() -> void:
 	enemy.position = lamp.position
 	pickups._process(0.11)
 	assert(enemy.health == 76)
+	var audio = root.get_node("GameAudio")
+	audio.stop_combat()
+	audio.muted = false
+	audio.volume = 0.5
+	audio.mix[&"effects"] = 1.0
 	collect(K.THUNDER)
+	assert(pickups.bonuses[K.THUNDER] == 10.0 and not audio.active.has(&"pickup"))
 	pickups._process(0.01)
 	assert(enemy.health == 58)
+	assert(audio.active.has(&"lightning") and not audio.active.has(&"bolt"))
 	night.start_event(NIGHT.Event.SPIRIT)
 	paused = true
 	var left: float = night.event_left
@@ -149,6 +178,10 @@ func check() -> void:
 	await process_frame
 	assert(night.event_left == left and pickups.bonuses[K.THUNDER] == thunder)
 	paused = false
+	pickups._update_bonuses(8.5)
+	assert(pickups.bonuses.has(K.THUNDER))
+	pickups._update_bonuses(1.5)
+	assert(not pickups.bonuses.has(K.THUNDER))
 	lamp.elapsed = 890
 	night._process(0.1)
 	assert(night.event == NIGHT.Event.NONE)

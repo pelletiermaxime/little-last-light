@@ -52,10 +52,10 @@ const EXTRA := {
 # Short label, trigger, optional portrait from the Codex.
 const PAGES := {
 	"Towers": {
-		"shot": ["Damage shot", "The basic turret fires. The impact is a separate sound.", "damage"],
+		"shot": ["Firstlight shot", "Firstlight fires. The impact is a separate sound.", "damage"],
 		"hit": ["Enemy hit", "A shadow takes damage and survives. Stormglass skips this thump.", "pursuer"],
 		"pop": ["Enemy death", "A regular shadow dies. This replaces the hit sound.", "pursuer"],
-		"pulse": ["Pulse", "The slowing ring expands. Frostbite damage can trigger Enemy hit.", "pulse"],
+		"pulse": ["Frostbell pulse", "The slowing ring expands. Frostbite damage can trigger Enemy hit.", "pulse"],
 		"charge": ["Watchlight charge", "The lens charges just before firing. Also used for eclipses and blood moons.", "sniper"],
 		"watchlight": ["Watchlight beam", "The Watchlight fires at a distant shadow.", "sniper"],
 		"coal": ["Ember launch", "An Ember Pot launches a coal toward its target.", "ember"],
@@ -63,7 +63,7 @@ const PAGES := {
 		"tide": ["Tidecaller", "A wave rolls out. Its pools can trigger Enemy hit every half second.", "tidecaller"],
 		"eclipse_cast": ["Eclipse opens", "The Snuffer’s eye opens above the tower.", "eclipse"],
 		"eclipse_pull": ["Eclipse pull", "A low pulse from the center of the vortex.", "eclipse"],
-		"bolt": ["Sentinel", "A temporary Sentinel fires. Falling stars also use this sound."],
+		"bolt": ["Sentinel", "The temporary Sentinel fires at a shadow."],
 	},
 	"Danger": {
 		"track": ["Charger tracking", "A Charger starts lining up its dash.", "charger"],
@@ -95,6 +95,7 @@ const PAGES := {
 	"Lantern": {
 		"brightness": ["Brightness", "Switching lantern brightness."],
 		"pickup": ["Powerup", "Collecting a powerup."],
+		"lightning": ["Thunderstorm", "Lightning hits a group during the 10-second pickup or the Thunderstorm forecast."],
 		"kindling": ["Kindling", "Extra energy starts. Also used for friendly forest events."],
 		"flare": ["Flare", "A burst of light damages nearby shadows."],
 		"stillness": ["Stillness", "The clearing freezes."],
@@ -124,7 +125,7 @@ const SCENES := {
 	"Beam": [3.75, "Watchlight at its starting speed. Solo the beam to skip the charge.", {
 		"charge": [0.1], "watchlight": [0.42],
 	}],
-	"Pulse": [3.0, "Slow turret at its starting speed. One pulse every three seconds.", {
+	"Pulse": [3.0, "Frostbell at its starting speed. One pulse every three seconds.", {
 		"pulse": [0.12],
 	}],
 	"Eclipse": [3.5, "The eye opens, then the black hole pulls shadows into orbit.", {
@@ -135,7 +136,7 @@ const SCENES := {
 		"storm_arc": [0.74, 1.24, 1.74, 2.24, 2.74],
 		"storm_jump": [0.825, 0.91, 1.325, 1.41, 1.825, 1.91, 2.325, 2.41, 2.825, 2.91],
 	}],
-	"One shot": [2.4, "A Damage turret hits a shadow that survives.", {
+	"One shot": [2.4, "A Firstlight hits a shadow that survives.", {
 		"shot": [0.2, 1.4], "hit": [0.2, 1.4],
 	}],
 	"Volley": [6.0, "Watchlight, Ember Pot, then three Stormglass strikes.", {
@@ -150,7 +151,7 @@ const SCENES := {
 		"hit": [0.1, 0.47, 0.82, 1.05, 1.4, 1.9, 2.27, 2.7, 3.25, 3.4, 3.9, 4.65, 4.95, 5.5, 5.8],
 		"pop": [0.57, 1.05, 1.85, 2.1, 3.25, 4.0, 4.7, 5.52, 5.8],
 		"stormglass": [0.64],
-		"track": [2.45], "lock": [3.15], "wind": [0], "rainfall": [0],
+		"track": [2.45], "lock": [2.95], "wind": [0], "rainfall": [0],
 	}],
 	"Storm": [10.0, "Three Rainkeeper splashes over a rainstorm.", {
 		"rainfall": [0], "wind": [0], "thunder": [1.8],

@@ -138,14 +138,14 @@ text = "Buy upgrades"
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "New turret"
+text = "Firstlight"
 visible = false
 
 [node name="PulseButton" type="Button" parent="Card/Padding/Content/Actions"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Slow turret"
+text = "Frostbell"
 visible = false
 
 [node name="SniperButton" type="Button" parent="Card/Padding/Content/Actions"]

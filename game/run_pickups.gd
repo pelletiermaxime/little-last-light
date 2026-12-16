@@ -9,16 +9,16 @@ const COLORS := [
 	Color("#56e8d0"), Color("#ff903a"), Color("#57afff"), Color("#ff8ad2"),
 ]
 const DURATIONS := {
-	Kind.OVERCHARGE: 10.0, Kind.TWIN: 15.0, Kind.THUNDER: 8.0, Kind.FIREFLIES: 12.0,
-	Kind.AFTERGLOW: 18.0, Kind.WILDFIRE: 12.0, Kind.GUARDIAN: 18.0, Kind.BLACK_HOLE: 6.0,
+	Kind.OVERCHARGE: 8.0, Kind.TWIN: 15.0, Kind.THUNDER: 10.0, Kind.FIREFLIES: 12.0,
+	Kind.AFTERGLOW: 12.0, Kind.WILDFIRE: 12.0, Kind.GUARDIAN: 18.0, Kind.BLACK_HOLE: 10.0,
 }
 const HINTS := [
-	"Double your energy generation for 12 seconds.", "Damage all nearby enemies.",
+	"Double your energy generation for 12 seconds.", "Clear nearby shadows and damage bosses.",
 	"Summon a powerful turret for 15 seconds.", "Freeze all enemies for 5 seconds.",
-	"Double turret speed for 10 seconds.", "A ghost lantern follows and boosts towers for 15 seconds.",
-	"Lightning hits groups of shadows for 8 seconds.", "Three lights circle you and burn shadows for 12 seconds.",
+	"Double turret speed for 8 seconds.", "A ghost lantern follows and boosts towers for 15 seconds.",
+	"Lightning hits groups of shadows for 10 seconds.", "Three lights circle you and burn shadows for 12 seconds.",
 	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
-	"Block the next three hits for up to 18 seconds.", "Draw nearby Pursuers into a vortex for 6 seconds.",
+	"Block the next three hits for up to 18 seconds.", "Pull in Pursuers and crush them at the core for 10 seconds.",
 ]
 const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
@@ -27,6 +27,11 @@ const SENTINEL_SCRIPT = preload("res://turrets/sentinel.gd")
 const STILLNESS_DURATION := 5.0
 const FROST_WAVE_TIME := 0.62
 const ENEMY := preload("res://enemies/enemy.gd")
+const DISK := preload("res://art/eclipse.gd")
+const DISK_RADIUS := 70.0
+const PULL_RADIUS := 230.0
+const CORE_RADIUS := 34.0
+const CORE_DAMAGE := 0.25
 
 const FIRST_SPAWN := 12.0
 const LIFETIME := 18.0
@@ -34,8 +39,8 @@ const KINDLING_DURATION := 12.0
 const COLLECTION_RADIUS := 28.0
 const MARKER_RADIUS := 24.0
 const MIN_DISTANCE := 160.0
-const FLARE_RADIUS := 240.0
-const FLARE_DAMAGE := 16.0
+const FLARE_RADIUS := 320.0
+const FLARE_BOSS_DAMAGE := 16.0
 
 var next_spawn := FIRST_SPAWN
 var active := false
@@ -64,7 +69,7 @@ var forecast: Label
 var event_hint: Label
 var bonuses := {}
 var twin := Vector2.ZERO
-var vortex := Vector2.ZERO
+var vortex := DISK.new()
 var trail: Array[Vector2] = []
 var charges := 0
 var shield_grace := 0.0
@@ -78,6 +83,7 @@ func _ready() -> void:
 	rng.randomize()
 	# Pickups stay above ordinary enemies but below warnings and droplets.
 	z_index = 1
+	add_child(vortex)
 	frost_wave.z_as_relative = false
 	frost_wave.z_index = -2
 	frost_wave.draw.connect(_draw_frost_wave)
@@ -131,7 +137,7 @@ func _layout() -> void:
 	# Resizing may move the marker, but never collects it from a menu callback.
 	var arena := _spawn_rect()
 	pickup_position = pickup_position.clamp(arena.position, arena.end)
-	vortex = vortex.clamp(arena.position, arena.end)
+	vortex.position = vortex.position.clamp(arena.position, arena.end)
 	if is_instance_valid(sentinel):
 		sentinel.position = sentinel.position.clamp(arena.position, arena.end)
 	queue_redraw()
@@ -150,6 +156,7 @@ func reset() -> void:
 	_thaw_enemies()
 	wave_remaining = 0.0
 	frost_wave.hide()
+	vortex.hide()
 	active = false
 	remaining = 0.0
 	kindling_remaining = 0.0
@@ -231,7 +238,9 @@ func _collect() -> void:
 		return
 	active = false
 	_discover(kind)
-	get_node("/root/GameAudio").play(&"pickup", pickup_position)
+	# The first strike supplies Thunderstorm's sound.
+	if kind != Kind.THUNDER:
+		get_node("/root/GameAudio").play(&"pickup", pickup_position)
 	if kind == Kind.KINDLING:
 		get_node("/root/GameAudio").play(&"kindling")
 		# Refresh rather than stack if cadence is shortened for a future experiment.
@@ -241,7 +250,7 @@ func _collect() -> void:
 		main.get_node("MajorEffects").flare(pickup_position, FLARE_RADIUS)
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if not enemy.is_queued_for_deletion() and enemy.global_position.distance_squared_to(pickup_position) <= FLARE_RADIUS * FLARE_RADIUS:
-				enemy.take_damage(FLARE_DAMAGE)
+				enemy.take_damage(FLARE_BOSS_DAMAGE if enemy.is_in_group("bosses") else enemy.health)
 		if main.phase != main.Phase.RUNNING:
 			# A lethal Flare on the Snuffer has already cleared the run HUD.
 			return
@@ -270,7 +279,7 @@ func _collect() -> void:
 			Kind.TWIN: twin = pickup_position
 			Kind.THUNDER: next_thunder = 0
 			Kind.GUARDIAN: charges = 3
-			Kind.BLACK_HOLE: vortex = pickup_position
+			Kind.BLACK_HOLE: vortex.position = pickup_position
 			Kind.WILDFIRE: trail.clear()
 
 
@@ -315,6 +324,13 @@ func _update_bonuses(delta: float) -> void:
 				charges = 0
 			if effect == Kind.WILDFIRE:
 				trail.clear()
+			if effect == Kind.BLACK_HOLE:
+				vortex.hide()
+	if bonuses.has(Kind.BLACK_HOLE):
+		# Keep the inward sweeps going for the full pickup, independent of Eclipse's three pulses.
+		var duration: float = DURATIONS[Kind.BLACK_HOLE]
+		var age: float = duration - bonuses[Kind.BLACK_HOLE]
+		vortex.pose(DISK_RADIUS, age, duration - DISK.FADE, fmod(age / 1.25, 1.0), get_node("/root/DisplaySettings").reduce_effects)
 	if bonuses.has(Kind.TWIN):
 		twin = twin.lerp(main.lantern.position, 1.0 - exp(-1.35 * delta))
 	if bonuses.has(Kind.THUNDER):
@@ -338,8 +354,10 @@ func _update_bonuses(delta: float) -> void:
 		if enemy.is_queued_for_deletion() or enemy.is_in_group("bosses"):
 			continue
 		var point: Vector2 = enemy.position
-		if pulling and enemy.get_script() == ENEMY and not enemy.frozen and point.distance_squared_to(vortex) < 230 * 230:
-			enemy.position = point.move_toward(vortex, 16)
+		if pulling and enemy.get_script() == ENEMY and not enemy.frozen and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
+			enemy.position = point.move_toward(vortex.position, 16)
+			if enemy.position.distance_squared_to(vortex.position) <= CORE_RADIUS * CORE_RADIUS:
+				enemy.take_damage(CORE_DAMAGE, false)
 		if orbiting:
 			for i in 3:
 				if point.distance_squared_to(_orbit(i)) < 28 * 28:
@@ -353,7 +371,6 @@ func _update_bonuses(delta: float) -> void:
 
 func _draw_bonuses() -> void:
 	var lamp: Vector2 = main.lantern.position
-	var reduced: bool = get_node("/root/DisplaySettings").reduce_effects
 	if bonuses.has(Kind.TWIN):
 		draw_texture_rect(GLOW, Rect2(twin - Vector2(44,44), Vector2(88,88)), false, COLORS[Kind.TWIN])
 		draw_texture_rect(preload("res://art/lantern.svg"), Rect2(twin - Vector2(13,13), Vector2(26,26)), false, Color("#ffb4efca"))
@@ -362,11 +379,6 @@ func _draw_bonuses() -> void:
 			var p := _orbit(i)
 			draw_texture_rect(GLOW, Rect2(p - Vector2(21,21), Vector2(42,42)), false, COLORS[Kind.FIREFLIES])
 			draw_circle(p, 4, Color("#feffba"), true, -1, true)
-	if bonuses.has(Kind.BLACK_HOLE):
-		draw_circle(vortex, 16, INK)
-		for i in 4:
-			var a: float = i * 1.57 + (0.0 if reduced else main.lantern.elapsed * 3)
-			draw_arc(vortex, 18 + 6*i, a, a + 3.5, 28, Color(COLORS[Kind.BLACK_HOLE], 1 - 0.21*i), 2, true)
 	for i in trail.size():
 		var opacity := 0.2 + 0.6 * i / trail.size()
 		draw_texture_rect(GLOW, Rect2(trail[i] - Vector2(31,31), Vector2(62,62)), false, Color("#ff5d12", opacity))

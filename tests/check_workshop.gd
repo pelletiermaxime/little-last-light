@@ -25,6 +25,10 @@ func _check() -> void:
 	var prep = game.get_node("PreparationUI")
 	var build = game.get_node("BuildController")
 	var workshop = prep.workshop
+	prep.open_view(prep.View.PLACEMENT)
+	assert(build.build_button.text.begins_with("Firstlight") and build.pulse_button.text.begins_with("Frostbell"))
+	assert(workshop._title("damage") == "Firstlight" and workshop._title("pulse") == "Frostbell")
+	prep.go_back()
 	game.banked_energy = 6200
 	build.begin_placement("sniper")
 	assert(build.try_place(Vector2(280, 200)))

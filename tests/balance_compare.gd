@@ -6,7 +6,7 @@ const LANE = preload("res://tests/balance_lane.gd")
 const BOT = preload("res://tests/balance_bot.gd")
 const MENU = preload("res://ui/night_menu.gd")
 const PULSE_PLANS := ["frost","hybrid2","hybrid3","hybrid4","single","sparse","light","capped","rushpulse"]
-const PLANS := ["damage","income","numbers"] + PULSE_PLANS + ["rush","offense","opening"]
+const PLANS := ["damage","income","numbers"] + PULSE_PLANS + ["rush","offense","opening","mixed","firstlights","pots"]
 const EFFECTS := ["freeze","frostbite","brittle","switch3","switch4","switch5"]
 const EFFECT_LABELS := ["Deep Freeze","Frostbite","Brittle","Brittle at dmg 3","Brittle at dmg 4","Brittle at dmg 5"]
 const SPEEDS := [1,2,4,8,16]
@@ -99,7 +99,7 @@ func _ready() -> void:
 			MENU.option(choice)
 			choice.custom_minimum_size.x = 192
 			for item in OPTIONS[j]:
-				var label_text: String = {"hold":"AFK","patrol":"Patroller"}.get(item, item.capitalize())
+				var label_text: String = BOT.player_name(item) if KEYS[j] == "motion" else item.capitalize()
 				choice.add_item(EFFECT_LABELS[EFFECTS.find(item)] if KEYS[j] == "pulse" else label_text)
 			grid.add_child(choice)
 			row.append(choice)
@@ -180,7 +180,10 @@ func configure(base: Dictionary) -> void:
 
 
 func _preset(axis: int) -> void:
-	var presets := [["patrol","booster","greedy","experienced"], PLANS, ["fortress","spread","clusters","beginner"], EFFECTS]
+	var players := ["patrol","booster","greedy","experienced"]
+	if config.motion == "veteran":
+		players = ["experienced","strafe","adaptive","veteran"]
+	var presets := [players, PLANS, ["fortress","spread","clusters","beginner"], EFFECTS]
 	for i in 4:
 		for j in KEYS.size():
 			var value = config.get(KEYS[j], "freeze")

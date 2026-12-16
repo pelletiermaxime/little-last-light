@@ -28,10 +28,10 @@ Open `project.godot` in Godot and press F6 for the current scene or F5 for the p
 - Alt+Enter on desktop: switch between windowed and borderless fullscreen.
 - Space: cycle brightness, energy generation, and enemy spawn rate.
 - During a run, click the small brightness indicator along the bottom to cycle Low / Medium / High. Its three segments and energy rate show the current setting.
-- The turret stays in place and shoots nearby enemies.
+- Your starting Firstlight stays in place and shoots nearby enemies.
 - During a run, **Escape / P / controller Options** pauses or resumes. The pause screen's **Resume** button also works with mouse or controller focus. Movement, combat, the timer, and earnings freeze; Escape still cancels turret placement during preparation.
 
-**Controller:** prompts automatically switch to PlayStation, Xbox, or generic position icons when you use a controller, and back to mouse/keyboard prompts when you use the keyboard/mouse. Menus use the left stick or D-pad to select, Cross/A to confirm, and Circle/B to go back. In placement, the left stick moves the cursor and the D-pad selects toolbar buttons; move the stick to return to the arena. Square/X buys a basic turret, L1/LB buys a slow turret, and R3/right-stick click buys a Watchlight. Cross/A selects or places it, Circle/B cancels, Triangle/Y hides or shows the controls, and R1/RB sells the selected purchased turret. Options/Menu starts or pauses a run. During combat, Cross/A cycles brightness. Upgrades and layout refunds are selected from their buttons, avoiding accidental purchases through shoulder shortcuts. Unknown pads use button-position icons. Username entry still uses the keyboard.
+**Controller:** prompts automatically switch to PlayStation, Xbox, or generic position icons when you use a controller, and back to mouse/keyboard prompts when you use the keyboard/mouse. Menus use the left stick or D-pad to select, Cross/A to confirm, and Circle/B to go back. In placement, the left stick moves the cursor and the D-pad selects toolbar buttons; move the stick to return to the arena. Square/X buys a Firstlight, L1/LB buys a Frostbell, and R3/right-stick click buys a Watchlight. Cross/A selects or places it, Circle/B cancels, Triangle/Y hides or shows the controls, and R1/RB sells the selected purchased turret. Options/Menu starts or pauses a run. During combat, Cross/A cycles brightness. Upgrades and layout refunds are selected from their buttons, avoiding accidental purchases through shoulder shortcuts. Unknown pads use button-position icons. Username entry still uses the keyboard.
 
 Start in **Preparation** with a compact card over the full arena. Choose **Place turrets**, **Buy upgrades**, or **Start run**. In placement mode, click an existing turret to move it for free, or click a turret purchase button. Turret purchases have no keyboard shortcut. All turret types share the same price: **60, 85, 110, 135… energy**, increasing with each purchased turret in the layout. Left-click to confirm a valid position; **Escape** cancels. The arena fills the window. The transparent placement card sits vertically on the left. Click through its background to place turrets, or press Tab to hide the controls and reach spots underneath buttons. Click **Start run** or press **Enter** when ready; the arena keeps the same bounds during combat.
 
@@ -99,11 +99,11 @@ The [leaderboard service](leaderboard/README.md) is deployed separately.
 The Snuffer arrives at **15:00** while ordinary enemies keep spawning. Dodge its
 five-wide aimed volleys and full-circle droplet rings. Below half health, it fires
 three overlapping rings; at one-third health, Desperation accelerates its
-repositioning 2.5x and shortens recovery. Pulse turrets slow its movement with
-reduced boss susceptibility. Stay within 110 pixels of damage turrets to boost
+repositioning 2.5x and shortens recovery. Frostbells slow its movement with
+reduced boss susceptibility. Stay within 110 pixels of Firstlights to boost
 their damage and fire rate by ×1.5 each, upgradeable to ×2.0. A gold ring
 marks each boosted turret, even with Reduced Effects on.
-Moving within range keeps the boost active. Slow turrets are unaffected. The former stationary
+Moving within range keeps the boost active. Frostbells are unaffected. The former stationary
 ward has been removed, so standing still no longer absorbs damage.
 
 Defeat the Snuffer to reach dawn, bank earnings once, and record your total clear
@@ -137,6 +137,30 @@ The [1.x workflow](.github/workflows/publish.yml) only checks the project.
 It does not upload artifacts, create releases, or deploy to Pages or itch.io.
 The Free Edition publishing instructions and launcher live on
 [main](https://github.com/pelletiermaxime/little-last-light/tree/main#desktop-launcher).
+
+### Private Windows alpha launcher
+
+Authorized testers can download the **alpha setup EXE** from the
+[private releases](https://github.com/pelletiermaxime/little-last-light-alpha/releases/latest).
+Sign in to GitHub with the invited account. Setup includes the game and opens
+Little Last Light Alpha at Play. It has its own shortcuts, installs and saves.
+For updates, install GitHub CLI on Windows and run `gh auth login --hostname github.com --web`
+once with the same account. Reopen the launcher with Automatic updates enabled.
+It checks on startup, verifies the download and keeps the previous game build.
+Switching back pauses automatic updates. Saves stay in the shared alpha profile.
+
+Maintainers can package a numbered Windows export with Go, zip, unzip and
+NSIS 3. Pass the Windows folder printed by the game build. For example, to
+package alpha 2 and then publish it **only when authorized**:
+
+```sh
+bash scripts/build-release.sh --alpha 2
+bash launcher/build.sh windows --alpha 2 export/1.x/1.0.0-alpha.2.XXXXXXXX/windows
+bash launcher/publish-alpha.sh 2 "Release notes for testers"
+```
+
+Use a new number each time. The private repo's latest release supplies the
+installer and game ZIP. The public project and its CI never receive those files.
 
 ### Maintainer checklist for a paid itch.io alpha
 

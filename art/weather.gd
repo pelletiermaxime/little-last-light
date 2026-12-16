@@ -161,12 +161,11 @@ func _mix() -> void:
 		rainfall.stop()
 		thunder.stop()
 		return
-	var level := gain * (0.5 if audio.duck_left > 0.0 else 1.0)
-	thunder.volume_linear = level * lerpf(0.82, 0.42, distance)
+	thunder.volume_linear = gain * lerpf(0.82, 0.42, distance)
 	if intensity == 0.0:
 		rainfall.stop()
 		return
-	rainfall.volume_linear = level * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
+	rainfall.volume_linear = gain * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
 	if not rainfall.playing and AudioServer.get_driver_name() != "Dummy":
 		rainfall.play()
 		rainfall.stream_paused = get_tree().paused

@@ -56,7 +56,7 @@ func writeJSON(path string, v any) error {
 var folder = regexp.MustCompile("^build-[0-9]+$")
 
 func (b *Build) valid() bool {
-	if b == nil || !folder.MatchString(b.Folder) || !version.MatchString(b.Tag) {
+	if b == nil || !folder.MatchString(b.Folder) || !validTag(b.Tag) {
 		return false
 	}
 	path := filepath.Join(b.Folder, binary)
@@ -157,7 +157,7 @@ func (e *Event) run(action, expected string, emit func()) error {
 	if action == "check" {
 		if managedInstall() {
 			// A previous installer may still be exiting. Retry cleanup on the next check.
-			os.Remove(setupAsset)
+			os.Remove(setupName())
 			if expected == "auto" && needsSetup(r, launcherTag) {
 				return e.updateLauncher(r.setup, emit)
 			}
@@ -188,17 +188,27 @@ func (e *Event) run(action, expected string, emit func()) error {
 	e.Phase = "Verifying and installing"
 	e.Received = r.Size
 	emit()
-	old := e.Previous
-	if err = e.install(r, tmp.Name()); err != nil {
+	return e.replace(r, tmp.Name())
+}
+
+func (s *State) replace(r *Release, path string) error {
+	old := s.Previous
+	if err := s.install(r, path); err != nil {
 		return err
 	}
-	if old != nil && old.Folder != e.Current.Folder && (e.Previous == nil || old.Folder != e.Previous.Folder) {
+	if old != nil && old.Folder != s.Current.Folder && (s.Previous == nil || old.Folder != s.Previous.Folder) {
 		os.RemoveAll(old.Folder)
 	}
 	return nil
 }
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--seed" {
+		if seedGame(os.Args[2]) != nil {
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "--remove-builds" && managedInstall() {
 		if err := removeBuilds(); err != nil {
 			os.Exit(1)

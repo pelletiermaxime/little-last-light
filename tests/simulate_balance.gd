@@ -14,6 +14,12 @@ const PRIORITIES := {
 	"frost": {"slow_rate": 1.6, "slow_strength": 1.6, "slow_duration": 1.6},
 }
 const BUILD := ["damage", "ember", "sniper", "damage"]
+# Compare the same 915-energy opening, including the free Firstlight.
+const EARLY_BUYS := {
+	"mixed": ["damage", "sniper", "ember"],
+	"firstlights": ["damage", "sniper", "damage"],
+	"pots": ["ember", "ember", "ember"],
+}
 const FROST := ["pulse", "ember", "damage", "sniper"]
 const HYBRIDS := {"hybrid2":2, "hybrid3":3, "hybrid4":4, "light":2, "capped":2}
 var game
@@ -153,7 +159,7 @@ func _play() -> void:
 			for tower in get_nodes_in_group("turrets"):
 				counts[tower.turret_type] = counts.get(tower.turret_type, 0) + 1
 			stats.build = {"levels":stats.levels, "towers":counts, "balance":stats.balance, "pulse":stats.pulse,
-				"spent":before - stats.balance, "name":{"hold":"AFK","patrol":"Patroller"}.get(config.motion, config.motion.capitalize()),
+				"spent":before - stats.balance, "name":BOT.player_name(config.motion),
 				"plan":config.plan.capitalize() + " · " + config.layout.capitalize()}
 		# Re-seed after preparations so buying more towers cannot reroll a night.
 		seed(stats.seed)
@@ -163,6 +169,11 @@ func _play() -> void:
 			sky = stats.seed % NIGHT.Skies.size()
 		stats.sky = NIGHT.NAMES[sky] if sky >= 0 else "Neutral"
 		game.start_run(sky)
+		# Recompute from the purchased level every night so the test never compounds.
+		if config.get("ember", 100) != 100:
+			for tower in get_nodes_in_group("turrets"):
+				if tower.turret_type == "ember":
+					tower.damage = maxf(1.0, game.turret_damage() * config.ember / 100.0)
 		bot.begin(game, config)
 		if watch:
 			watch.follow(game, bot, stats)
@@ -213,6 +224,12 @@ func _place_forecast() -> void:
 func _opening(placed: int, levels: Dictionary) -> String:
 	# Save for each purchase in order, even if cheaper upgrades are affordable.
 	var plan: String = config.plan
+	if plan in EARLY_BUYS:
+		if levels.energy < 2:
+			return "energy"
+		if levels.damage < 1:
+			return "damage"
+		return "tower" if placed < 3 else ""
 	var rush := plan in ["rush", "rushpulse"]
 	if not HYBRIDS.has(plan) and not rush and plan != "opening":
 		return ""
@@ -235,6 +252,8 @@ func _opening(placed: int, levels: Dictionary) -> String:
 
 
 func _tower(placed: int) -> String:
+	if config.plan in EARLY_BUYS and placed < 3:
+		return EARLY_BUYS[config.plan][placed]
 	if config.plan == "frost":
 		return FROST[placed % FROST.size()]
 	# Replace a Basic at the end of the rotation, preserving all other slots.
@@ -260,6 +279,7 @@ func _slow_cap(placed: int, damage: int) -> int:
 func _buy() -> bool:
 	var builder = game.get_node("BuildController")
 	var priority: Dictionary = PRIORITIES.get(config.plan, PRIORITIES.damage)
+	var has_ember := get_nodes_in_group("turrets").any(func(t): return t.turret_type == "ember")
 	while true:
 		var placed := get_node_count_in_group("turrets") - 1
 		var costs := {}
@@ -273,8 +293,8 @@ func _buy() -> bool:
 				continue
 			if config.plan == "offense" and key in ["health", "proximity"]:
 				continue
-			if key == "splash" and placed < 2:
-				continue # The second paid tower is always an Ember Pot.
+			if key == "splash" and not has_ember:
+				continue
 			if levels[key] < game.upgrade_cap(key):
 				costs[key] = game.upgrade_cost(key)
 		var choice := _opening(placed, levels)
@@ -294,6 +314,7 @@ func _buy() -> bool:
 				push_error("Invalid simulation placement %d" % placed)
 				return false
 			stats.purchases.append(kind + " tower")
+			has_ember = has_ember or kind == "ember"
 		elif game.buy_upgrade(choice):
 			stats.purchases.append(choice)
 		else:

@@ -195,7 +195,7 @@ func strike() -> void:
 		bolt.append(impact + Vector2(randf_range(-20, 20) if i < 10 else 0.0, -impact.y * (1.0 - i * 0.1)))
 	flash = 0.38
 	set_process(true)
-	get_node("/root/GameAudio").play(&"bolt", impact)
+	get_node("/root/GameAudio").play(&"lightning", impact)
 	for enemy in enemies:
 		if enemy.position.distance_squared_to(impact) <= 88 * 88:
 			enemy.take_damage(18)

@@ -146,6 +146,54 @@ if (process.argv.includes('--beam')) {
   process.exit(0)
 }
 
+// Two wing beats as the Charger opens up, then a short carapace snap
+// when its aim locks. Keep the attack distinct from tower shots in rain.
+function charger() {
+  seed = 3821
+  sound('track', 0.49, () => {
+    for (const t of [0, 0.19]) {
+      air(t, 0.28, 0.85, 0.075, 0.042)
+      air(t + 0.035, 0.19, 0.28, 0.29, 0.023)
+      tone(t, 0.24, 180, 0.34, 325, 0.028)
+      tone(t, 0.18, 340, 0.1, 620, 0.022)
+    }
+  }, 0.06)
+  sound('lock', 0.34, () => {
+    air(0, 0.17, 0.52, 0.1, 0.018)
+    for (const t of [0, 0.075]) {
+      air(t, 0.063, 0.58, 0.45, 0.004)
+      tone(t, 0.102, 820, 0.56, 345, 0.005)
+      tone(t, 0.15, 410, 0.8, 165, 0.007)
+    }
+    air(0.085, 0.25, 0.43, 0.065, 0.019)
+  }, 0.095)
+}
+
+// The close thunderclap, low weather roll and brief electrical snap all
+// finish before the next Thunderstorm strike at 1.2 seconds.
+function lightning() {
+  const mix = [
+    '[0:a]asetrate=27800,aresample=32000,lowpass=f=3200,volume=0.95[clap]',
+    '[1:a]atrim=end=1.16,lowpass=f=430,volume=1.0,afade=t=in:d=0.055,afade=t=out:st=0.32:d=0.84[roll]',
+    '[2:a]atrim=end=0.18,lowpass=f=4900,volume=0.46,afade=t=out:st=0.065:d=0.11[crack]',
+    '[clap][roll][crack]amix=inputs=3:normalize=0,highpass=f=38,alimiter=limit=0.84:level=false:latency=true',
+  ]
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', 'tests/woodland/chain.ogg',
+    '-i', 'audio/forest/thunder.ogg', '-i', 'tests/woodland/fork.ogg',
+    '-filter_complex', mix.join(';'), '-ar', String(rate), '-ac', '1',
+    '-c:a', 'libvorbis', '-q:a', '6', 'audio/night/lightning.ogg'])
+}
+
+if (process.argv.includes('--lightning')) {
+  lightning()
+  process.exit(0)
+}
+
+if (process.argv.includes('--charger')) {
+  charger()
+  process.exit(0)
+}
+
 // Keep the seed for later clips unchanged when replacing a legacy sound.
 function replaceClip(render, ...oldNoiseLengths) {
   for (const length of oldNoiseLengths) {
@@ -215,19 +263,7 @@ sound('stillness', 1.55, () => {
   air(0, 1.35, 1.7, 0.036, 0.093)
   for (const [i, f] of [1760, 1318.51, 880, 659.26, 440].entries()) bell(i * 0.064, f, 0.61, 1.2)
 }, 0.2)
-sound('track', 0.49, () => {
-  for (const t of [0, 0.21]) {
-    tone(t, 0.24, 370, 0.87, 520, 0.018)
-    tone(t, 0.24, 740, 0.47, 1040, 0.018)
-  }
-})
-sound('lock', 0.34, () => {
-  for (const t of [0, 0.095]) {
-    air(t, 0.053, 0.63, 0.64)
-    tone(t, 0.18, 932, 0.92, 878)
-    tone(t, 0.16, 1397, 0.48)
-  }
-})
+replaceClip(charger, 0.053, 0.053)
 sound('rain_warning', 0.85, () => {
   air(0, 1.15, 1.25, 0.19, 0.35)
   for (const [i, f] of [1318.51, 987.77, 659.26].entries()) {
@@ -279,4 +315,5 @@ stormClip('stormglass', 'chain', 'lowpass=f=580,highpass=f=36,afade=t=in:d=0.035
 stormClip('storm_cast', 'charge', 'asetrate=23500,aresample=32000,lowpass=f=2700,afade=t=in:d=0.05,afade=t=out:st=0.31:d=0.14')
 stormClip('storm_arc', 'fork', 'atrim=end=0.091,afade=t=out:st=0.066:d=0.024')
 stormClip('storm_jump', 'fork', 'atrim=start=0.088:end=0.177,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=0.058:d=0.03')
+lightning()
 eclipse()

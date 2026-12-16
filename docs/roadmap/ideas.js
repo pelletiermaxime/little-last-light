@@ -391,3 +391,34 @@ chapter('m35', 'Dawn', 'Essential', '#ffcf86',
       ['launch', 'A release rehearsal', 'Install the candidate from scratch, upgrade an old profile, test the demo handoff and complete a full campaign. Verify controller, saves, offline launch and updates on the actual shipping builds.']
     ]
   });
+
+chapter('m36', 'Companion Mode', 'Optional', '#90d9fa',
+  'Bring a little blue lantern into the forest. Choose what it does while you lead the swarm away.',
+  'When you have to leave your towers, what would you trust a companion to do for you?',
+  'Replay the same Weeping Woods night alone and with the Keeper. Kite a pack away, collect Stillness and return together. Check whether you can spot your own lantern in the rain and tell which towers your buddy is boosting.',
+  {
+    'A second light after 1.0': [
+      ['unlock', 'Meet a spirit at dawn', 'Try unlocking Companion Mode after the first forest clear. A pale blue lantern with a trail of sparks waits in the refuge. Choose a companion there or head out alone.'],
+      ['controls', 'Give the spirit its own movement', 'Let Veteran steer a second lantern while you keep full control of yours. Start with one shared defense and cap each tower at one proximity boost. Test a simple recall command on the controller.'],
+      ['records', 'Protect solo records', 'Give companion runs their own records and leaderboard. Compare earnings and boss clears against solo runs before deciding how much progress carries over.']
+    ],
+    'Choose a personality': [
+      ['keeper', 'The Keeper', 'Stay near the towers while you kite. Move between groups to refresh Afterglow and cover the side you left behind.'],
+      ['wanderer', 'The Wanderer', 'Chase distant pickups and falling stars. Leave nearby rewards for you and show who receives each effect.'],
+      ['guardian', 'The Guardian', 'Stay close and help you escape when the pack closes in. Try a brief shield with a visible cooldown.'],
+      ['trickster', 'The Trickster', 'Draw a few Pursuers away from you and lead them through Ember Pot blasts, burning trails and vortices.']
+    ]
+  });
+
+chapter('m37', 'Online Co-op', 'Optional', '#acb5ff',
+  'Invite a friend to take the second lantern. Learn Godot multiplayer one playable encounter at a time.',
+  'Can two friends trade the jobs of kiting and boosting without losing track of each other?',
+  'Start with two controllers in one clearing. Then connect two computers and survive one wave together. Swap roles, race for the same pickup and disconnect a player during the Drencher fight.',
+  {
+    'From companion to teammate': [
+      ['local', 'Hand over the second lantern', 'Let a second controller take the companion’s place. Build one defense together, then try one player drawing shadows away while the other boosts. Test what happens when one light goes out.'],
+      ['network', 'Learn by hosting one night', 'Use Godot multiplayer for a private two-player session. Let the host resolve spawns, hits, rewards and tower purchases. Start with movement, then sync one tower, one pickup and one boss.'],
+      ['latency', 'Try it over a real connection', 'Compare both screens under delay and packet loss. Check that a pickup pays once, boss warnings arrive in time and both players see the same sunrise.'],
+      ['handoff', 'Keep the night alive', 'Try letting a CPU companion take over if the guest disconnects. Test rejoining, agreeing on a retry and keeping co-op records separate from solo scores.']
+    ]
+  });

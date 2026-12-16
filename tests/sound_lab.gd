@@ -2,7 +2,7 @@ extends SceneTree
 
 # godot --windowed --resolution 1280x800 --script tests/sound_lab.gd
 # Append -- --eclipse to hear the two Eclipse cues together on startup.
-# Append -- --pulse to compare Slow turret sounds at the base firing rate.
+# Append -- --pulse to compare Frostbell sounds at the base firing rate.
 # Append -- --beam to compare Watchlight beams with the charge.
 # Independent of the game scene. No progress, network or saved mix changes.
 const LIB := preload("res://tests/sound_library.gd")
@@ -61,8 +61,7 @@ func _open() -> void:
 	audio = root.get_node("GameAudio")
 	audio.muted = false
 	audio.volume = 0.5
-	for group in audio.mix:
-		audio.mix[group] = 1.0
+	audio.mix = audio.DEFAULT_MIX.duplicate()
 	for cue in audio.SOUNDS:
 		sounds[String(cue)] = audio.SOUNDS[cue]
 	sounds.merge(LIB.EXTRA)
@@ -360,9 +359,14 @@ func _listen() -> void:
 
 func _levels() -> void:
 	if listening:
-		preview.volume_db = sounds[selected][1] + linear_to_db(audio.volume)
+		preview.volume_db = _preview_level(selected)
 	for cue in extra:
-		extra[cue].volume_db = sounds[cue][1] + linear_to_db(audio.volume)
+		extra[cue].volume_db = _preview_level(cue)
+
+
+func _preview_level(cue: String) -> float:
+	var group: StringName = &"ambience" if cue in ["rainfall", "thunder", "wind", "wick"] else audio._group(cue)
+	return sounds[cue][1] + linear_to_db(audio.gain(group))
 
 
 func _stop() -> void:

@@ -6,7 +6,7 @@ const PICKUPS := preload("res://game/run_pickups.gd")
 const K := PICKUPS.Kind
 const EFFECTS := {
 	K.KINDLING: "Double your passive energy gain.",
-	K.FLARE: "Hit every nearby enemy for 16 damage.",
+	K.FLARE: "Clear nearby shadows instantly. Bosses take 16 damage.",
 	K.SENTINEL: "Summon a fast turret where you stand. Each shot deals at least 4 damage.",
 	K.STILLNESS: "Freeze all enemies, even bosses. Keep dodging shots already in flight.",
 	K.OVERCHARGE: "All your turrets fire twice as fast.",
@@ -15,8 +15,8 @@ const EFFECTS := {
 	K.FIREFLIES: "Three lights circle your lantern, burning shadows they touch.",
 	K.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
 	K.WILDFIRE: "Leave a burning trail for shadows to cross.",
-	K.GUARDIAN: "Block the next three hits. You lose one blue arc per hit.",
-	K.BLACK_HOLE: "Draw nearby Pursuers into a vortex. Chargers and bosses ignore it.",
+	K.GUARDIAN: "Each of three shields blocks a hit and protects you for half a second.",
+	K.BLACK_HOLE: "Pull in Pursuers and damage them at the core. Chargers and bosses ignore it.",
 }
 var progress := STYLE.label("", 16, MENU.GOLD)
 var grid := GridContainer.new()

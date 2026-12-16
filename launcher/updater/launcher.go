@@ -5,13 +5,40 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strings"
 )
 
 // Stamped by build.sh from the same project version as the release.
 var launcherTag string
 
+var alphaVersion = regexp.MustCompile(`^v1\.0\.0-alpha\.[1-9][0-9]{0,4}$`)
+
+func alpha() bool { return strings.HasPrefix(launcherTag, "v1.0.0-alpha.") }
+
+func appName() string {
+	if alpha() {
+		return "Little Last Light Alpha"
+	}
+	return "Little Last Light"
+}
+
+func setupName() string {
+	if alpha() {
+		return "little-last-light-alpha-setup-windows-x86_64.exe"
+	}
+	return setupAsset
+}
+
+func validTag(tag string) bool {
+	if alpha() {
+		return alphaVersion.MatchString(tag)
+	}
+	return version.MatchString(tag)
+}
+
 func needsSetup(r *Release, installed string) bool {
-	return r.setup != nil && version.MatchString(installed) && newer(r.Tag, installed)
+	return r.setup != nil && validTag(installed) && newer(r.Tag, installed)
 }
 
 func (e *Event) updateLauncher(r *Release, emit func()) error {
@@ -23,7 +50,7 @@ func (e *Event) updateLauncher(r *Release, emit func()) error {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	err = downloadAsset(setupAsset, r, tmp, func(n int64) { e.Received = n; emit() })
+	err = downloadAsset(setupName(), r, tmp, func(n int64) { e.Received = n; emit() })
 	closeErr := tmp.Close()
 	if err != nil {
 		return err
@@ -35,7 +62,7 @@ func (e *Event) updateLauncher(r *Release, emit func()) error {
 	if err != nil || hash != r.Hash {
 		return errors.New("Launcher checksum mismatch. The download was discarded.")
 	}
-	path, err := filepath.Abs(setupAsset)
+	path, err := filepath.Abs(setupName())
 	if err != nil || os.Rename(tmp.Name(), path) != nil {
 		return errors.New("Cannot save launcher update.")
 	}
@@ -51,11 +78,10 @@ func (e *Event) updateLauncher(r *Release, emit func()) error {
 // The launcher and game use separate Godot profiles. Only remove known
 // files from the two build folders recorded by this launcher.
 func removeBuilds() error {
-	profile, err := os.UserConfigDir()
+	dir, err := profileDir()
 	if err != nil {
 		return err
 	}
-	dir := filepath.Join(profile, "Godot", "app_userdata", "Little Last Light Launcher")
 	if err := os.Chdir(dir); err != nil {
 		if os.IsNotExist(err) {
 			return nil
@@ -86,7 +112,7 @@ func removeBuilds() error {
 		}
 		os.Remove(b.Folder) // Leave any extra user files alone.
 	}
-	os.Remove(setupAsset)
+	os.Remove(setupName())
 	os.Remove("installed.json")
 	return nil
 }

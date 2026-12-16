@@ -347,9 +347,9 @@ func refresh() -> void:
 	build.start_button.visible = home
 	build.start_button.text = "Start run"
 	build.build_button.visible = placement
-	build.build_button.text = "Damage turret · %d" % int(build.turret_cost())
+	build.build_button.text = "Firstlight · %d" % int(build.turret_cost())
 	build.pulse_button.visible = placement
-	build.pulse_button.text = "Slow turret · %d" % int(build.turret_cost("pulse"))
+	build.pulse_button.text = "Frostbell · %d" % int(build.turret_cost("pulse"))
 	build.sniper_button.visible = placement
 	build.sniper_button.text = "Watchlight · %d" % int(build.turret_cost("sniper"))
 	build.ember_button.visible = placement

@@ -2,8 +2,11 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"syscall"
 )
+
+func hideConsole(_ *exec.Cmd) {}
 
 func managedInstall() bool { return false }
 

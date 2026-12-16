@@ -30,6 +30,12 @@ type Release struct {
 }
 
 func newer(a, b string) bool {
+	if alpha() {
+		var next, installed int
+		fmt.Sscanf(a, "v1.0.0-alpha.%d", &next)
+		fmt.Sscanf(b, "v1.0.0-alpha.%d", &installed)
+		return next > installed
+	}
 	var x, y [3]int
 	fmt.Sscanf(a, "v%d.%d.%d", &x[0], &x[1], &x[2])
 	fmt.Sscanf(b, "v%d.%d.%d", &y[0], &y[1], &y[2])
@@ -111,13 +117,22 @@ func nativeGet(ctx context.Context, url string) (io.ReadCloser, error) {
 func latest() (*Release, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	body, err := get(ctx, "https://api.github.com/repos/"+repo+"/releases/latest")
+	var body io.ReadCloser
+	var err error
+	if alpha() {
+		body, err = privateGitHub(ctx, "api", "--hostname", "github.com", "repos/"+alphaRepo+"/releases/latest")
+	} else {
+		body, err = get(ctx, "https://api.github.com/repos/"+repo+"/releases/latest")
+	}
 	if err != nil {
 		return nil, err
 	}
 	defer body.Close()
 	const maxMetadata = 2 << 20
 	raw, err := io.ReadAll(io.LimitReader(body, maxMetadata+1))
+	if err != nil && alpha() {
+		return nil, errAlphaAccess
+	}
 	if err != nil || len(raw) > maxMetadata {
 		return nil, errors.New("Could not check GitHub for updates. Try again later.")
 	}
@@ -135,12 +150,12 @@ func parseRelease(raw []byte) (*Release, error) {
 			Size                int64
 		}
 	}
-	if json.Unmarshal(raw, &src) != nil || !version.MatchString(src.Tag) || src.Draft || src.Prerelease || src.Published.IsZero() {
+	if json.Unmarshal(raw, &src) != nil || !validTag(src.Tag) || src.Draft || src.Prerelease || src.Published.IsZero() {
 		return nil, errors.New("GitHub returned invalid release information.")
 	}
 	var game, setup *Release
 	for _, a := range src.Assets {
-		if (a.Name != archive && a.Name != setupAsset) || a.State != "uploaded" {
+		if (a.Name != archive && a.Name != setupName()) || a.State != "uploaded" {
 			continue
 		}
 		hash, ok := strings.CutPrefix(a.Digest, "sha256:")
@@ -148,7 +163,7 @@ func parseRelease(raw []byte) (*Release, error) {
 		if !ok || err != nil || len(decoded) != sha256.Size || a.Size <= 0 || a.Size > maxArchive {
 			continue
 		}
-		if a.Name == setupAsset {
+		if a.Name == setupName() {
 			setup = &Release{Tag: src.Tag, Size: a.Size, Hash: hash}
 			continue
 		}
@@ -173,7 +188,13 @@ func download(r *Release, dst *os.File, progress func(int64)) error {
 func downloadAsset(name string, r *Release, dst *os.File, progress func(int64)) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	body, err := get(ctx, "https://github.com/"+repo+"/releases/download/"+r.Tag+"/"+name)
+	var body io.ReadCloser
+	var err error
+	if alpha() {
+		body, err = privateGitHub(ctx, "release", "download", r.Tag, "--repo", "github.com/"+alphaRepo, "--pattern", name, "--output", "-")
+	} else {
+		body, err = get(ctx, "https://github.com/"+repo+"/releases/download/"+r.Tag+"/"+name)
+	}
 	if err != nil {
 		return err
 	}

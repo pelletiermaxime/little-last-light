@@ -3,10 +3,10 @@ extends Control
 const MENU = preload("res://ui/night_menu.gd")
 const STATS = preload("res://game/defense_stats.gd")
 const TYPES := {
-	"damage": ["Damage turret", Color("#8fd6ff")],
+	"damage": ["Firstlight", Color("#8fd6ff")],
 	"sniper": ["Watchlight", Color("#d6bcff")],
 	"ember": ["Ember Pot", Color("#ffa670")],
-	"pulse": ["Slow turret", Color("#81e6c2")],
+	"pulse": ["Frostbell", Color("#81e6c2")],
 	"tidecaller": ["Tidecaller", Color("#52e0ea")],
 	"stormglass": ["Stormglass", Color("#92baff")],
 	"eclipse": ["Eclipse", Color("#c591ff")],

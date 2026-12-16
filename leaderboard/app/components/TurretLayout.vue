@@ -5,8 +5,8 @@ const props = defineProps<{ layout: TurretLayout; username: string }>()
 // Scale dots with the arena so even unusually large arenas remain readable.
 const radius = computed(() => Math.max(7, Math.min(props.layout.width, props.layout.height) / 65))
 const legend = computed(() => [
-  { type: 'damage', label: 'Damage', color: '#9bddff' },
-  { type: 'pulse', label: 'Slow', color: '#d3a4ff' },
+  { type: 'damage', label: 'Firstlight', color: '#9bddff' },
+  { type: 'pulse', label: 'Frostbell', color: '#d3a4ff' },
   { type: 'sniper', label: 'Watchlight', color: '#fff0cc' },
   { type: 'ember', label: 'Ember Pot', color: '#ffad66' },
   { type: 'tidecaller', label: 'Tidecaller', color: '#52e0ea' },
@@ -20,7 +20,7 @@ const legend = computed(() => [
   <figure class="turret-layout">
     <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" role="img" :aria-label="`${username}'s run layout: ${layout.turrets.length} turrets`">
       <title>{{ username }}'s turret layout at run end</title>
-      <desc>Top-down arena. Blue circles mark damage turrets, purple diamonds mark slow turrets, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, violet eyes mark Eclipse, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
+      <desc>Top-down arena. Blue circles mark Firstlights, purple diamonds mark Frostbells, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, violet eyes mark Eclipse, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
       <rect width="100%" height="100%" fill="#101820" />
       <path :d="`M ${layout.width / 2} 0 V ${layout.height} M 0 ${layout.height / 2} H ${layout.width}`" stroke="#354249" stroke-dasharray="5 10" vector-effect="non-scaling-stroke" />
       <g v-for="(turret, index) in layout.turrets" :key="index" :transform="`translate(${turret.x * layout.width} ${turret.y * layout.height})`">

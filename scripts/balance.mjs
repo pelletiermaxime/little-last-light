@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const run = promisify(execFile);
-const options = Object.fromEntries('nights seeds seed budget light sky plan pulse motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
+const options = Object.fromEntries('nights seeds seed budget light sky plan pulse ember motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
 const {values: args} = parseArgs({options:{...options,help:{type:'boolean'},watch:{type:'boolean'},compare:{type:'boolean'},checkpoint:{type:'boolean'}}});
 if (args.help) {
   console.log(`node scripts/balance.mjs [options]
@@ -18,16 +18,19 @@ if (args.help) {
   --budget 0      starting energy, excluded from lifetime earnings
   --plan all      damage | income | numbers | frost | hybrid2 | hybrid3 | hybrid4
                  single | sparse | light | capped | rush | rushpulse | offense | opening
+                 mixed | firstlights | pots (two energy levels, one damage, three purchases)
+  --ember 100    100 | 80 | all (paired Ember Pot damage percentages, minimum 1)
   --pulse freeze  freeze | brittle | frostbite | switch3 | switch4 | switch5
                  switchN starts on Frostbite, switching to Brittle at damage level N.
                  Use comma-separated plans or effects. "all" keeps the four original
                  plans or the three fixed Pulse effects.
-  --motion pair   pair (hold + patrol) | hold | patrol | survivor | booster | greedy | experienced | all
+  --motion veteran  veteran | pair (hold + patrol) | hold | patrol | survivor | booster | greedy | experienced | strafe | adaptive | all
+                 Use comma-separated motions to compare specific bots.
   --layout rings  rings | fortress | spread | clusters | beginner | all
   --watch         open the interactive Godot spectator window instead of running a batch
   --compare       open four bots on a shared clock. Add --plan all to compare spending, U to see upgrades
   --sky rotate    rotate | neutral | moon | storm | fireflies | meteors
-  --light medium  low | medium | high (greedy and experienced adapt during play)
+  --light medium  low | medium | high (greedy, experienced, adaptive and veteran adjust during play)
   --limit 1080    stop an unfinished night after this many simulated seconds
   --fps 30        fixed simulation rate (15, 30 or 60)
   --jobs 4        concurrent Godot processes
@@ -73,7 +76,7 @@ if (![15,30,60].includes(base.fps)) throw Error('Use --fps 15, 30 or 60');
 const start = integer('seed',2500,0,1e9), repeats = integer('seeds',1,1,1000);
 const jobs = integer('jobs',4,1,16);
 const configs = [];
-const motions = !args.motion || args.motion==='pair' ? ['hold','patrol'] : variants('motion',['hold','patrol','survivor','booster','greedy','experienced']);
+const motions = args.motion==='pair' ? ['hold','patrol'] : selection('motion','veteran',['hold','patrol','survivor','booster','greedy','experienced','strafe','adaptive','veteran'],[]);
 const layouts = args.layout ? variants('layout',['rings','fortress','spread','clusters','beginner']) : ['rings'];
 function selection(name, fallback, standard, extra) {
   const value=args[name] ?? fallback;
@@ -83,11 +86,14 @@ function selection(name, fallback, standard, extra) {
   return items;
 }
 const pulsePlans=['frost','hybrid2','hybrid3','hybrid4','single','sparse','light','capped','rushpulse'];
-const plans=selection('plan','all',['damage','income','numbers','frost'],[...pulsePlans,'rush','offense','opening']);
+const plans=selection('plan','all',['damage','income','numbers','frost'],[...pulsePlans,'rush','offense','opening','mixed','firstlights','pots']);
+const emberRates=selection('ember','100',['100','80'],[]).map(Number);
 const effects=selection('pulse','freeze',['freeze','brittle','frostbite'],['switch3','switch4','switch5']);
 for (let i=0;i<repeats;i++) for (const plan of plans) {
   for (const pulse of pulsePlans.includes(plan) ? effects : [effects[0]]) {
-    for (const motion of motions) for (const layout of layouts) configs.push({...base,plan,pulse,motion,layout,seed:start+i*1000});
+    for (const motion of motions) for (const layout of layouts) for (const ember of emberRates) {
+      configs.push({...base,plan,pulse,motion,layout,ember,seed:start+i*1000});
+    }
   }
 }
 const godot = process.env.GODOT_BIN || 'godot';
@@ -121,7 +127,7 @@ async function campaign(config) {
 }
 if (args.watch || args.compare) {
   await campaign({...configs[0],watch:true,compare:!!args.compare,compare_spending:args.plan==='all',
-    motion:args.motion ? motions[0] : 'experienced'});
+    motion:motions[0]});
   process.exit(0);
 }
 const campaigns = [];
@@ -134,13 +140,13 @@ async function worker() {
     const result = await campaign(c);
     campaigns[i]=result;
     if (args.checkpoint) {
-      const file = `${c.plan}-${c.pulse}-${c.motion}-${c.layout}-${c.seed}.json`;
+      const file = `${c.plan}-${c.pulse}-${c.motion}-${c.layout}-${c.seed}${c.ember === 100 ? '' : '-ember'+c.ember}.json`;
       await writeFile(join(output,file), JSON.stringify({version,revision,light,elapsed:(Date.now()-clock)/1000,campaigns:[result]}));
     }
     const total = Math.floor(result.runs.at(-1).total);
     const wins = result.runs.filter(r=>r.outcome==='victory').length;
     const strategy=pulsePlans.includes(c.plan) ? c.plan+'/'+c.pulse : c.plan;
-    console.log(`[${++done}/${configs.length}] ${strategy} ${c.motion} ${c.layout} seed ${c.seed} · ${total} energy · ${wins} clears`);
+    console.log(`[${++done}/${configs.length}] ${strategy} ${c.motion} ${c.layout} seed ${c.seed} · Ember ${c.ember}% · ${total} energy · ${wins} clears`);
   }
 }
 await Promise.all(Array.from({length:Math.min(jobs, configs.length)},worker));

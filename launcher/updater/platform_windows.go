@@ -2,14 +2,19 @@ package main
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
 )
 
+func hideConsole(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+}
+
 func managedInstall() bool {
 	exe, err := os.Executable()
-	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "Little Last Light")
+	dir := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", appName())
 	if err != nil || !strings.EqualFold(filepath.Dir(exe), dir) {
 		return false
 	}

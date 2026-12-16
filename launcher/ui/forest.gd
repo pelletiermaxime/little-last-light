@@ -46,6 +46,8 @@ func _draw() -> void:
 		draw_circle(pt, 1.3+0.6*sin(i), Color(1, 0.86, 0.42, opacity), true, -1, true)
 	_lettering(small, "LITTLE", 97, 26, GOLD)
 	_lettering(title, "LAST LIGHT", 165, 68, Color("#ffe8ac"))
+	if ProjectSettings.get_setting("application/config/name").ends_with(" Alpha Launcher"):
+		_lettering(small, "PRIVATE ALPHA", 237, 15, Color("#bce5ff"))
 	for side in [-1, 1]:
 		draw_line(Vector2(320+side*98,86), Vector2(320+side*156,86), Color("#dea85bad"), 1, true)
 		_diamond(Vector2(320+side*93,86), 5, GOLD)

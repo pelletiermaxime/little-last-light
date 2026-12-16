@@ -28,13 +28,14 @@ const SOUNDS := {
 	&"storm_arc": [preload("res://audio/night/storm_arc.ogg"), -19.0, 0.28],
 	&"storm_jump": [preload("res://audio/night/storm_jump.ogg"), -22.0, 0.075],
 	&"bolt": [preload("res://audio/night/bolt.ogg"), -18.0, 0.14],
+	&"lightning": [preload("res://audio/night/lightning.ogg"), -12.0, 0.28],
 	&"hit": [preload("res://audio/night/hit.ogg"), -21.0, 0.10],
 	&"pop": [preload("res://audio/night/pop.ogg"), -18.0, 0.13],
 	&"pickup": [preload("res://audio/night/pickup.ogg"), -11.0, 0.18],
 	&"kindling": [preload("res://audio/night/kindling.ogg"), -11.0, 0.32],
 	&"flare": [preload("res://audio/night/flare.ogg"), -10.0, 0.32],
 	&"stillness": [preload("res://audio/night/stillness.ogg"), -13.0, 0.35],
-	&"track": [preload("res://audio/night/track.ogg"), -13.0, 0.13],
+	&"track": [preload("res://audio/night/track.ogg"), -14.0, 0.13],
 	&"lock": [preload("res://audio/night/lock.ogg"), -10.0, 0.09],
 	&"rain_warning": [preload("res://audio/night/rain_warning.ogg"), -12.0, 0.12],
 	&"drencher": [preload("res://audio/night/drencher.ogg"), -10.0, 1.00],
@@ -60,8 +61,10 @@ const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
 const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
 const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"tide", &"eclipse_cast", &"eclipse_pull", &"stormglass", &"storm_cast", &"storm_arc", &"storm_jump", &"bolt", &"hit", &"pop"]
 const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig", &"drip"]
-const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
-var mix := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}
+const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup", &"lightning"]
+const DEFAULT_MIX := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}
+const AMBIENCE_GAIN := 0.85
+var mix := DEFAULT_MIX.duplicate()
 var players: Dictionary = {}
 var cooldowns: Dictionary = {}
 var active: Dictionary = {}
@@ -131,7 +134,7 @@ func _group(cue: StringName) -> StringName:
 
 
 func gain(group: StringName) -> float:
-	return 0.0 if muted else volume * mix[group]
+	return 0.0 if muted else volume * mix[group] * (AMBIENCE_GAIN if group == &"ambience" else 1.0)
 
 
 func _priority(cue: StringName) -> int:
@@ -164,7 +167,8 @@ func _make_room(cue: StringName) -> bool:
 
 
 func _level(cue: StringName) -> float:
-	var duck := 6.0 if duck_left > 0.0 and (cue in LOCAL or cue in FOREST) else 0.0
+	# Leave the forest at a steady level while the towers yield to warnings.
+	var duck := 6.0 if duck_left > 0.0 and cue in LOCAL else 0.0
 	return SOUNDS[cue][1] + linear_to_db(gain(_group(cue))) - duck
 
 
@@ -185,7 +189,10 @@ func play(cue: StringName, point := Vector2.INF, pitch := 1.0) -> bool:
 		if was_quiet:
 			_mix_active()
 	player.volume_db = _level(cue)
-	player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL else pitch
+	if cue == &"lightning":
+		player.pitch_scale = rng.randf_range(0.97, 1.06)
+	else:
+		player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL else pitch
 	if AudioServer.get_driver_name() != "Dummy":
 		player.play()
 	if SOUNDS[cue][2] > 0.0:
@@ -262,7 +269,7 @@ func load_settings() -> void:
 	volume = clampf(float(config.get_value("sound", "volume", 0.5)), 0.0, 1.0)
 	muted = bool(config.get_value("sound", "muted", false))
 	for group in mix:
-		mix[group] = clampf(float(config.get_value("mix", group, 1.0)), 0.0, 1.0)
+		mix[group] = clampf(float(config.get_value("mix", group, DEFAULT_MIX[group])), 0.0, 1.0)
 	_apply_settings()
 
 

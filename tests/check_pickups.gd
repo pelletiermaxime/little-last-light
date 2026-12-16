@@ -37,17 +37,17 @@ func check() -> void:
 	pickups.reset()
 	var hints := {
 		pickups.Kind.KINDLING: "Double your energy generation for 12 seconds.",
-		pickups.Kind.FLARE: "Damage all nearby enemies.",
+		pickups.Kind.FLARE: "Clear nearby shadows and damage bosses.",
 		pickups.Kind.SENTINEL: "Summon a powerful turret for 15 seconds.",
 		pickups.Kind.STILLNESS: "Freeze all enemies for 5 seconds.",
-		pickups.Kind.OVERCHARGE: "Double turret speed for 10 seconds.",
+		pickups.Kind.OVERCHARGE: "Double turret speed for 8 seconds.",
 		pickups.Kind.TWIN: "A ghost lantern follows and boosts towers for 15 seconds.",
-		pickups.Kind.THUNDER: "Lightning hits groups of shadows for 8 seconds.",
+		pickups.Kind.THUNDER: "Lightning hits groups of shadows for 10 seconds.",
 		pickups.Kind.FIREFLIES: "Three lights circle you and burn shadows for 12 seconds.",
 		pickups.Kind.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
 		pickups.Kind.WILDFIRE: "Leave a burning trail for 12 seconds.",
 		pickups.Kind.GUARDIAN: "Block the next three hits for up to 18 seconds.",
-		pickups.Kind.BLACK_HOLE: "Draw nearby Pursuers into a vortex for 6 seconds.",
+		pickups.Kind.BLACK_HOLE: "Pull in Pursuers and crush them at the core for 10 seconds.",
 	}
 	var colors := []
 	expect(pickups.ICONS.get_width() == pickups.ICONS.get_height() * hints.size(), "A square icon for each pickup")
@@ -83,7 +83,7 @@ func check() -> void:
 	expect(pickups.kindling_remaining == 0.0 and is_equal_approx(scene.lantern.current_energy_rate(), 3.6), "Income returns to normal")
 	# Real enemies establish radius, damage amount and single application.
 	var enemies: Array[Node2D] = []
-	for distance in [0.0, 240.0, 241.0]:
+	for distance in [0.0, 320.0, 321.0]:
 		var enemy = scene.encounters.ENEMY_SCENE.instantiate()
 		enemy.max_health = 20.0
 		scene.add_child(enemy)
@@ -96,7 +96,7 @@ func check() -> void:
 	pickups.pickup_position = scene.lantern.position
 	pickups._process(0.1)
 	pickups._collect()
-	expect(enemies[0].health == 4 and enemies[1].health == 4 and enemies[2].health == 20, "Flare deals sixteen damage once through the edge of its wider radius, leaving outsiders intact")
+	expect(enemies[0].health == 0 and enemies[1].health == 0 and enemies[2].health == 20, "Flare clears tough shadows through the edge of its radius, leaving outsiders intact")
 	# A temporary turret uses the normal shot path without entering the layout.
 	pickups.active = true
 	pickups.kind = pickups.Kind.SENTINEL
@@ -106,8 +106,7 @@ func check() -> void:
 	expect(sentinel.position == pickups.pickup_position and sentinel.damage == 4.0, "Sentinel appears at collection spot with minimum four damage")
 	expect(not sentinel.is_in_group("turrets"), "Sentinel is excluded from saving, refunds and leaderboard layout")
 	var targets_before: float = enemies[2].health
-	enemies[0].position += Vector2(1000, 0)
-	enemies[1].position += Vector2(1000, 0)
+	enemies[2].position = sentinel.position + Vector2(180, 0)
 	sentinel._process(0.01)
 	expect(enemies[2].health == targets_before - 4.0, "Sentinel fires actual turret damage")
 	sentinel._process(0.34)

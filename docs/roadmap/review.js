@@ -22,7 +22,9 @@ const paths = {
   'm32.1': 'M2 21h20M4 21v-8h16v8M4 13a8 8 0 0 1 16 0M10 21v-5h4v5M12 13l5-10M19 2h4m-2-2v4',
   m33: 'M10 4Q11 12 18 13Q11 14 10 22Q9 14 2 13Q9 12 10 4zM19 2v6m-3-3h6M18 18v4m-2-2h4',
   m34: 'M4 4h16v12H4z M8 21h8m-4-5v5M8 10h8m-3-3 3 3-3 3',
-  m35: 'M2 17h20M6 21h12M6 17a6 6 0 1 1 12 0M12 2v5M2 7l3 3m17-3-3 3'
+  m35: 'M2 17h20M6 21h12M6 17a6 6 0 1 1 12 0M12 2v5M2 7l3 3m17-3-3 3',
+  m36: 'M5 7V5a3 3 0 0 1 6 0v2M3 7h10l-1 12H4zM8 11v4M16 12V10a2 2 0 1 1 4 0v2M15 12h6l-1 9h-4zM18 15v2',
+  m37: 'M8 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 20v-4a3 3 0 0 1 6 0v4M16 20v-4a3 3 0 0 1 6 0v4M11 8h2m-2 4h2m-2 4h2'
 };
 const icon = key => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[key]}"/></svg>`;
 const esc = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -132,8 +134,8 @@ function counts() {
 function overview() {
   return `<section class="hero">
     <div class="label">Little Last Light &nbsp; / &nbsp; Design journal</div>
-    <h1>The road to 1.0</h1>
-    <p>What makes you want to play one more night? Choose what belongs in the $4.99 Steam edition.</p>
+    <h1>The road to 1.0 and beyond</h1>
+    <p>What makes you want to play one more night? Choose what belongs in the $4.99 Steam edition and what to explore after launch.</p>
     <a class="primary" href="#m25.1">Explore M25.1 ${icon('next')}</a>
   </section>
   <div class="heading"><h2>Milestones</h2><div class="progress"><span id="progress"></span><progress id="bar" max="${milestones.length}"></progress></div></div>

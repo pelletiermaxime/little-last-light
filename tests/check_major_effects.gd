@@ -49,7 +49,7 @@ func check() -> void:
 	var center: Vector2 = game.lantern.global_position
 	for i in 501:
 		var target := game.encounters.ENEMY_SCENE.instantiate() as Node2D
-		target.position = center + Vector2.RIGHT * (240 if i < 500 else 241)
+		target.position = center + Vector2.RIGHT * (320 if i < 500 else 321)
 		target.speed = 0.0
 		game.add_child(target)
 	flare()
@@ -58,9 +58,9 @@ func check() -> void:
 		if enemy.is_queued_for_deletion():
 			killed += 1
 		else:
-			expect(enemy.position.x == center.x + 241 and enemy.health == 1, "Outside edge stays untouched")
+			expect(enemy.position.x == center.x + 321 and enemy.health == 1, "Outside edge stays untouched")
 	expect(killed == 500 and combat.deaths == combat.MAX_DEATHS, "500 instant kills share one capped smoke budget")
-	expect(fx.flare_radius == 240 and fx.flare_origin == center, "Wave matches gameplay radius and origin")
+	expect(fx.flare_radius == 320 and fx.flare_origin == center, "Wave matches gameplay radius and origin")
 	fx._process(0.02)
 	var shift: Vector2 = fx.forest.position
 	expect(shift.length() > 0 and shift.length() <= 1.5 and game.lantern.global_position == center, "Only scenery moves")
@@ -111,7 +111,9 @@ func check() -> void:
 	var snuffer = get_first_node_in_group("final_bosses")
 	snuffer._process(snuffer.arrival_remaining)
 	snuffer.global_position = center + Vector2.UP * 120
-	snuffer.health = 1.0
+	snuffer.health = 17.0
+	flare()
+	expect(snuffer.health == 1.0 and game.phase == game.Phase.RUNNING, "Flare caps boss damage at sixteen")
 	flare()
 	expect(game.last_run.victory and results.continue_button.has_focus(), "Killing Flare immediately completes the run")
 	toast._process(0.1)

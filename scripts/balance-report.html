@@ -51,14 +51,15 @@ svg{width:100%;display:block}svg text{font:13px system-ui;fill:#b9cbd7}
 <small>Boss defeats / encounters. A boss counts once it enters the clearing.</small>
 <h3>Defense performance</h3>
 <div class="scroll"><table><thead><tr><th>Tower</th><th>Final count</th><th>Hits or slows</th><th>Damage</th><th>Damage / tower-min</th></tr></thead><tbody id="towers"></tbody></table></div>
-<small>Damage excludes overkill. Pulse counts targets hit, including repeat slows. Sentinel is temporary. Loadouts differ, so these totals alone cannot isolate a tower’s value.</small>
+<small>Damage excludes overkill. Frostbell counts targets hit, including repeat slows. Sentinel is temporary. Loadouts differ, so these totals alone cannot isolate a tower’s value.</small>
 <h3>Night log</h3>
 <div class="scroll" id="trace"><table><thead><tr><th>Night</th><th>Seed</th><th>Forecast</th><th>Time</th><th>Result</th><th>Earned</th><th>Bank</th><th>Purchases before dusk</th></tr></thead><tbody id="log"></tbody></table></div>
 </section>
 <details><summary>How these nights were played</summary>
-<p>Every campaign starts with the free turret and the stated budget, then spends its own earnings. The next purchase minimizes price divided by priority. If it costs too much, the bot saves up. Most builds rotate basic, Ember Pot, Watchlight, basic. Frost rotates Pulse, Ember Pot, basic, Watchlight.</p>
-<p>Hybrid openings buy a basic turret, Ember Pot and Watchlight, then two income levels. The number is the damage level the bot saves up for before buying Pulse and one of each slow upgrade. It then uses damage priorities, rotates the same four towers and keeps slow upgrades eligible. A switch starts with Frostbite and equips Brittle at the specified damage level.</p>
-<p>AFK stays at the center. Patroller loops through the defenses with detours for pickups. Survivor dodges nearby threats. Booster also favors keeping towers in range. Greedy chases pickups on High and dims the flame in danger. Experienced combines dodging, boosting, pickup collection and adaptive brightness.</p>
+<p>Every campaign starts with the free turret and the stated budget, then spends its own earnings. The next purchase minimizes price divided by priority. If it costs too much, the bot saves up. Most builds rotate Firstlight, Ember Pot, Watchlight, Firstlight. Frost rotates Frostbell, Ember Pot, Firstlight, Watchlight.</p>
+<p>Hybrid openings buy a Firstlight, Ember Pot and Watchlight, then two income levels. The number is the damage level the bot saves up for before buying Frostbell and one of each slow upgrade. It then uses damage priorities, rotates the same four towers and keeps slow upgrades eligible. A switch starts with Frostbite and equips Brittle at the specified damage level.</p>
+<p>AFK stays at the center. Patroller loops through the defenses with detours for pickups. Survivor dodges nearby threats. Booster also favors keeping towers in range. Greedy chases pickups on High and dims the flame in danger. Experienced combines dodging, boosting, pickup collection and adaptive brightness. Strafe circles the pack at fixed brightness and anticipates collisions in the opening waves. Adaptive Strafe uses High below 15 shadows, Medium at 15 or more and Low during boss fights.</p>
+<p>Veteran boosts towers until a nearby pack forces it to strafe. It turns up to High at 20 shadows or fewer and down to Medium at 24. Kindling forces High except during boss fights, when the lantern stays on Low.</p>
 <p>Rings fills three circles from the inside out. Fortress packs towers close together. Spread covers the clearing with a grid. Clusters places mixed groups of four. Beginner uses random legal positions. These scripted behaviors cannot predict human win rates. A time limit is recorded separately from a defeat. The later forests are pacing targets only.</p>
 <p id="method"></p></details>
 <script type="application/json" id="data">/*BALANCE_DATA*/</script>
@@ -70,20 +71,23 @@ const time=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const median=a=>{a.sort((x,y)=>x-y);return (a[Math.floor((a.length-1)/2)]+a[Math.floor(a.length/2)])/2};
 const unique=a=>[...new Set(a)], cap=s=>s[0].toUpperCase()+s.slice(1);
 const metric=(label,value)=>'<div><small>'+label+'</small><b>'+value+'</b></div>';
-const names={damage:'Basic',pulse:'Pulse',ember:'Ember Pot',sniper:'Watchlight',sentinel:'Sentinel'};
-const plans={damage:'Damage ×4 and fire rate ×2.5',income:'Energy gain ×5',numbers:'Tower purchases ×4',frost:'Pulse upgrades ×1.6 after the first Pulse'};
+const names={damage:'Firstlight',pulse:'Frostbell',ember:'Ember Pot',sniper:'Watchlight',sentinel:'Sentinel'};
+const plans={damage:'Damage ×4 and fire rate ×2.5',income:'Energy gain ×5',numbers:'Tower purchases ×4',frost:'Pulse upgrades ×1.6 after the first Frostbell'};
 const experiments={
-  single:'Damage build with one Pulse in the closest slot. Buy one level of each slow.',
-  sparse:'Damage build with Pulse as the fourth purchase in every eight towers. Buy one level of each slow.',
+  mixed:'Two energy levels, one damage, Firstlight, Watchlight and Ember Pot.',
+  firstlights:'Two energy levels, one damage, Firstlight, Watchlight and Firstlight.',
+  pots:'Two energy levels, one damage and three Ember Pots.',
+  single:'Damage build with one Frostbell in the closest slot. Buy one level of each slow.',
+  sparse:'Damage build with Frostbell as the fourth purchase in every eight towers. Buy one level of each slow.',
   light:'Hybrid 2 with slow upgrades capped at one until damage reaches level 4.',
-  capped:'Hybrid 2 with at most two Pulse towers and one level of each slow.',
+  capped:'Hybrid 2 with at most two Frostbells and one level of each slow.',
   rush:'Buy three towers and four income levels, then follow the damage build.',
-  rushpulse:'Buy three towers and four income levels, then follow Sparse with one Pulse per eight towers.',
+  rushpulse:'Buy three towers and four income levels, then follow Sparse with one Frostbell per eight towers.',
   offense:'Follow the damage build and skip health and proximity.',
-  opening:'Follow Hybrid 2 through the second damage upgrade, then follow the damage build without Pulse.'
+  opening:'Follow Hybrid 2 through the second damage upgrade, then follow the damage build without Frostbell.'
 };
 const layout=c=>c.config.layout||'rings';
-const player=m=>({hold:'AFK',patrol:'Patroller'})[m]||cap(m);
+const player=m=>({hold:'AFK',patrol:'Patroller',adaptive:'Adaptive Strafe'})[m]||cap(m);
 const group=c=>{
   const {plan,pulse,motion}=c.config;
   const hybrid=plan.startsWith('hybrid');
@@ -91,7 +95,8 @@ const group=c=>{
   const effect=pulse?.startsWith('switch')?'Switch at D'+pulse.at(-1):pulse&&cap(pulse);
   const usesPulse=hybrid||['frost','single','sparse','light','capped','rushpulse'].includes(plan);
   const price=c.config.pulseCost?' · '+c.config.pulseCost+' energy':'';
-  return name+(usesPulse&&effect?' / '+effect:'')+price+' · '+player(motion)+(active.combineLayouts?'':' · '+cap(layout(c)));
+  const ember=c.config.ember ? ' · Ember '+c.config.ember+'%' : '';
+  return name+(usesPulse&&effect?' / '+effect:'')+price+ember+' · '+player(motion)+(active.combineLayouts?'':' · '+cap(layout(c)));
 };
 const targets=()=>['grove','wilds'].map(id=>Math.max(1,Number($(id).value)||Number($(id).defaultValue)));
 const reached=(c,t)=>c.runs.find(r=>r.total>=t)?.night;
@@ -149,9 +154,9 @@ function inspect(){
   $('title').textContent=pick;
   const cfg=c.config,sky=['rotate','neutral','moon','storm','fireflies','meteors'][cfg.sky+2];
   $('command').parentElement.hidden=!!cfg.pulseCost;
-  $('command').textContent=`node scripts/balance.mjs --watch --motion ${cfg.motion} --layout ${layout(c)} --plan ${cfg.plan} --pulse ${cfg.pulse||'freeze'} --seed ${cfg.seed} --budget ${cfg.budget} --nights ${cfg.nights} --light ${active.light} --sky ${sky} --fps ${cfg.fps} --limit ${cfg.limit}`;
+  $('command').textContent=`node scripts/balance.mjs --watch --motion ${cfg.motion} --layout ${layout(c)} --plan ${cfg.plan} --pulse ${cfg.pulse||'freeze'} --seed ${cfg.seed} --budget ${cfg.budget} --nights ${cfg.nights} --light ${active.light} --sky ${sky} --fps ${cfg.fps} --limit ${cfg.limit} --ember ${cfg.ember||100}`;
   $('strategy').textContent=cfg.plan.startsWith('hybrid')
-    ? 'Basic, Ember Pot, Watchlight → income 2 → damage '+cfg.plan.at(-1)+' → Pulse and all three slows. Then damage ×4, fire rate ×2.5 and all other upgrades ×1.'
+    ? 'Firstlight, Ember Pot, Watchlight → income 2 → damage '+cfg.plan.at(-1)+' → Frostbell and all three slows. Then damage ×4, fire rate ×2.5 and all other upgrades ×1.'
     : experiments[cfg.plan] || 'Purchase priorities · '+plans[cfg.plan]+'. All other eligible purchases use ×1.';
   const width=Math.max(320,$('chart').clientWidth),span=width-76,top=Math.max(1,last.total*1.1);
   const x=n=>54+span*n/rs.length,y=n=>145-126*n/top;
@@ -171,7 +176,7 @@ function inspect(){
     const minutes=sum(rs.map(r=>(r.towers[k]?.count||0)*r.seconds/60)),damage=sum(rs.map(r=>r.towers[k]?.damage||0));
     return '<tr><td>'+names[k]+'</td><td>'+(last.towers[k]?.count||'—')+'</td><td>'+fmt(sum(rs.map(r=>r.towers[k]?.hits||0)))+'</td><td>'+fmt(damage)+'</td><td>'+(minutes&&damage?(damage/minutes).toFixed(1):'—')+'</td></tr>';
   }).join('');
-  $('log').innerHTML=rs.map(r=>'<tr><td>'+r.night+'</td><td>'+r.seed+'</td><td>'+r.sky+'</td><td>'+time(r.seconds)+'</td><td>'+r.outcome+'</td><td>'+fmt(r.energy)+'</td><td>'+fmt(r.banked)+'</td><td>'+(r.purchases.join(', ').replaceAll('_',' ')||'—')+(r.pulse?' · '+r.pulse:'')+'</td></tr>').join('');
+  $('log').innerHTML=rs.map(r=>'<tr><td>'+r.night+'</td><td>'+r.seed+'</td><td>'+r.sky+'</td><td>'+time(r.seconds)+'</td><td>'+r.outcome+'</td><td>'+fmt(r.energy)+'</td><td>'+fmt(r.banked)+'</td><td>'+(r.purchases.map(p=>p.endsWith(' tower') ? names[p.slice(0,-6)] : p).join(', ').replaceAll('_',' ')||'—')+(r.pulse?' · '+r.pulse:'')+'</td></tr>').join('');
 }
 reports.forEach((r,i)=>{const c=r.campaigns[0].config;$('batch').add(new Option((i+1)+' · '+(r.label||c.nights+(c.nights===1?' night':' nights')+' · '+fmt(c.budget)+' start · '+r.campaigns.length+(r.campaigns.length===1?' campaign':' campaigns')),i))});
 $('compare').onclick=e=>{if(e.target.matches('button')){pick=e.target.textContent;compare();$('title').scrollIntoView({block:'nearest'})}};

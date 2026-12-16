@@ -5,12 +5,17 @@ ManifestDPIAware true
 !include nsDialogs.nsh
 !include FileFunc.nsh
 !include x64.nsh
-!define APP "Little Last Light"
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LittleLastLight"
+!ifdef ALPHA
+  !define APP "Little Last Light Alpha"
+  !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LittleLastLightAlpha"
+!else
+  !define APP "Little Last Light"
+  !define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LittleLastLight"
+!endif
 !define DEST "$LOCALAPPDATA\Programs\${APP}"
 Name "${APP}"
 Caption "${APP} Setup"
-BrandingText "Little Last Light  ·  ${VERSION}"
+BrandingText "${APP}  ·  ${VERSION}"
 InstallButtonText "Install"
 Icon "${ICON}"
 UninstallIcon "${ICON}"
@@ -24,7 +29,7 @@ AutoCloseWindow true
 ShowInstDetails nevershow
 Page custom Welcome Choices
 Page instfiles
-UninstallText "Remove Little Last Light, its shortcuts and downloaded game builds? Your saves and records will be kept."
+UninstallText "Remove ${APP}, its shortcuts and downloaded game builds? Your saves and records will be kept."
 UninstPage uninstConfirm
 UninstPage instfiles
 
@@ -71,13 +76,17 @@ FunctionEnd
 Function Welcome
   nsDialogs::Create 1018
   Pop $0
-  ${NSD_CreateLabel} 0 0 100% 16u "Welcome to Little Last Light"
+  ${NSD_CreateLabel} 0 0 100% 16u "Welcome to ${APP}"
   Pop $0
   CreateFont $1 "Segoe UI" 12 600
   SendMessage $0 ${WM_SETFONT} $1 1
-  ${NSD_CreateLabel} 0 19u 100% 24u "Setup opens the launcher and downloads the game if needed. Choose Play when you're ready."
+  !ifdef ALPHA
+    ${NSD_CreateLabel} 0 19u 100% 24u "The game is included. For future updates, install GitHub CLI and run gh auth login once."
+  !else
+    ${NSD_CreateLabel} 0 19u 100% 24u "Setup opens the launcher and downloads the game if needed. Choose Play when you're ready."
+  !endif
   Pop $0
-  ${NSD_CreateCheckbox} 6u 43u 96% 12u "Add Little Last Light to the Start menu"
+  ${NSD_CreateCheckbox} 6u 43u 96% 12u "Add ${APP} to the Start menu"
   Pop $menu
   ${NSD_Check} $menu
   ${NSD_CreateCheckbox} 6u 59u 96% 12u "Create a desktop shortcut"
@@ -102,9 +111,9 @@ Function Choices
     ${If} $1 == error
       Abort
     ${EndIf}
-    StrCpy $INSTDIR "$1\Little Last Light Portable"
+    StrCpy $INSTDIR "$1\${APP} Portable"
     ${If} ${FileExists} "$INSTDIR\*.*"
-      MessageBox MB_OK "Please choose a location without an existing Little Last Light Portable folder."
+      MessageBox MB_OK "Please choose a location without an existing ${APP} Portable folder."
       Abort
     ${EndIf}
   ${EndIf}
@@ -167,7 +176,7 @@ Section
   IfErrors failed
   Delete "$stage"
   SetOutPath "$stage"
-  File "${SOURCE}/Little Last Light.exe"
+  File "${SOURCE}/${APP}.exe"
   File "${SOURCE}/keeper.exe"
   File "${SOURCE}/LICENSE.txt"
   File "${SOURCE}/GO-LICENSE.txt"
@@ -198,6 +207,18 @@ Section
     MessageBox MB_ICONSTOP|MB_OK "Could not install Little Last Light. Close the launcher and game, check free space and try again." /SD IDOK
     Abort
   installed:
+  !ifdef ALPHA
+    InitPluginsDir
+    File "/oname=$PLUGINSDIR\game.zip" "${BUNDLE}"
+    ClearErrors
+    ExecWait '"$INSTDIR\keeper.exe" --seed "$PLUGINSDIR\game.zip"' $0
+    ${If} ${Errors}
+    ${OrIf} $0 != 0
+      !insertmacro Payload Restore
+      RMDir /r "$stage"
+      Goto failed
+    ${EndIf}
+  !endif
   RMDir /r "$stage"
   ${If} $portable != 1
     WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"

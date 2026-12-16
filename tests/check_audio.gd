@@ -14,6 +14,14 @@ func expect(condition: bool, message: String) -> void:
 func check() -> void:
 	var audio = root.get_node("GameAudio")
 	audio.settings_path = "/tmp/lll-audio-%d.cfg" % OS.get_process_id()
+	audio.load_settings()
+	expect(audio.mix[&"ambience"] == 1.0, "New profiles show 100% ambience")
+	expect(is_equal_approx(audio.gain(&"ambience"), 0.5 * 0.85), "Ambience trim applies after master volume")
+	expect(is_equal_approx(audio.gain(&"effects"), 0.5), "Effects keep their original gain")
+	audio.set_mix(&"ambience", 0.75)
+	audio.mix[&"ambience"] = 1.0
+	audio.load_settings()
+	expect(audio.mix[&"ambience"] == 0.75 and is_equal_approx(audio.gain(&"ambience"), 0.5 * 0.75 * 0.85), "Saved ambience setting is preserved with one trim")
 	audio.set_muted(false)
 	audio.set_volume(0.5)
 	audio.cue_played.connect(func(cue): heard.append(cue))
@@ -170,7 +178,7 @@ func check_forest(scene, audio) -> void:
 	expect(gust.position.x > center, "Gust crosses the clearing")
 	var gain: float = gust.volume_db
 	audio.play(&"lock")
-	expect(gust.volume_db < gain, "Active forest sound yields to warning")
+	expect(is_equal_approx(gust.volume_db, gain), "Active forest sound stays steady under warnings")
 	audio.set_mix(&"ambience", 0.0)
 	expect(not audio.active.has(&"gust") and not forest.play_event(&"owl", 0.7), "Ambience mute stops and blocks forest sounds")
 	audio.set_mix(&"ambience", 1.0)

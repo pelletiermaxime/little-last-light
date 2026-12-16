@@ -244,10 +244,17 @@ func check_weather(scene, display, audio, can_play: bool) -> void:
 	forest.set_night(600.0)
 	expect(weather.multimesh.visible_instance_count > drizzle and weather.wet == 1.0, "Rainkeeper brings the full storm")
 	expect(weather.rainfall.playing == can_play, "Rain follows the ambience mix")
+	# Hold the gust fixed so only the combat mix changes.
+	audio.stop_combat()
 	var rain_level: float = weather.rainfall.volume_linear
-	audio.play(&"lock")
-	weather._process(0.01)
-	expect(weather.rainfall.volume_linear < rain_level, "Weather makes room for combat warnings")
+	var thunder_level: float = weather.thunder.volume_linear
+	for cue in audio.LOCAL.slice(0, audio.MAX_VOICES):
+		audio.play(cue)
+	for cue in audio.WARNINGS:
+		expect(audio.play(cue), "Warning plays over a full mix")
+		weather._mix()
+		expect(is_equal_approx(weather.rainfall.volume_linear, rain_level), "Rain stays steady during %s" % cue)
+		expect(is_equal_approx(weather.thunder.volume_linear, thunder_level), "Thunder stays steady during %s" % cue)
 	audio.stop_combat()
 	weather.strike()
 	var delay: float = weather.thunder_delay

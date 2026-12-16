@@ -10,6 +10,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Install the private Windows alpha alongside the Free Edition. Setup includes the game for offline play. Sign in with GitHub CLI for automatic alpha updates and switch back to the previous build in launcher settings.
 - Defeat the Snuffer to unlock Eclipse. Its eye opens a black hole that gathers shadows for nearby towers. Bosses are immune. Upgrade the pull and radius, or keep the black hole active longer without delaying the next cast.
 - Defeat the Rainkeeper to unlock Stormglass. It launches three crystals that turn into rain clouds, striking shadows with chain lightning. Upgrade the number of jumps, storm radius and duration. Wider storms can overlap without pushing other clouds farther apart. Lantern boosts and fire rate upgrades speed up launches and reloads.
 - Browse upgrades by tower in the refuge and watch each tower fire and reload as you compare levels. Gold dots mark affordable upgrades. One to four glowing fireflies show each tower’s upgrade tier in the workshop, Codex and clearing.
@@ -22,18 +23,26 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
 - Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
 - Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars, protect wandering spirits and survive eclipses and blood moons without pausing the night.
-- Eight new temporary pickups let you speed up turrets, extend their boosts, summon a ghost lantern, call lightning, surround yourself with fireflies, leave burning trails, shield the lantern or draw shadows into a vortex.
+- Eight new temporary pickups let you speed up turrets, extend their boosts, summon a ghost lantern, call lightning, surround yourself with fireflies, leave burning trails or shield the lantern. Black Hole opens a miniature version of Eclipse’s vortex that pulls in nearby Pursuers for 10 seconds and damages them at its center.
 - The refuge Codex records the powerups you collect, enemies and bosses you encounter, forest events you witness and forecasts you play. Look up effects, durations and tips for your next run.
 
 ### Changed
 
+- Flare instantly clears nearby shadows in a wider circle. Bosses still take 16 damage.
+- The starting turret is now called Firstlight and the slowing turret is Frostbell.
+- The Thunderstorm pickup lasts 10 seconds, up from 8. Lightning from the pickup and forecast now cracks and rumbles at the point of impact.
+- Ambience is 15% quieter at every setting. Chargers signal their dash with softer wingbeats and a quick double click.
 - Ember Pots aim for the largest group they can hit, favoring the closer target when groups are the same size.
 - Watchlight beams have a crisp laser sound. Before upgrades and lantern boosts, Watchlights now fire every 3.75 seconds instead of 4.5.
-- The Slow turret releases a soft rush of cold air with each pulse.
-- Watch the Damage turret’s barrel extend, the Slow turret’s crystal rise and the Ember Pot’s flame grow as they reload.
+- Frostbell releases a soft rush of cold air with each pulse.
+- Watch Firstlight’s barrel extend, Frostbell’s crystal rise and the Ember Pot’s flame grow as they reload.
 - Damage and fire rate upgrades now start at 360 and 300 energy. The first three slow upgrades together cost 200 energy. Lantern health starts at 100.
 - Energy gain now has 15 levels. Later levels give smaller bonuses and the final level brings passive income and boss rewards to triple their base value.
 - The 1.0 desktop alpha saves progress locally across alpha updates and keeps Free Edition saves separate. Online score submissions are disabled during the alpha.
+
+### Fixed
+
+- Rain, thunder and forest sounds stay steady when enemies give attack warnings or the lantern takes damage.
 
 ## [0.3.2] - 2026-12-14
 

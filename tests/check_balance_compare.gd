@@ -25,6 +25,10 @@ func _check() -> void:
 	await process_frame
 	await process_frame
 	var grid = watch.compare
+	grid.configure({"motion":"veteran","plan":"mixed","layout":"rings","budget":0})
+	for i in 4:
+		assert(grid.choices[i][0].text == ["Experienced","Strafe","Adaptive Strafe","Veteran"][i])
+	grid.configure(config)
 	grid._preset(3)
 	for i in 4:
 		assert(grid.PLANS[grid.choices[i][1].selected] == "hybrid2")

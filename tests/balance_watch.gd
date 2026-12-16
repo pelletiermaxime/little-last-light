@@ -13,6 +13,9 @@ const HINTS := {
 	"booster": "Keeps as many nearby towers boosted as possible.",
 	"greedy": "Chases energy and pickups on High until threatened.",
 	"experienced": "Dodges, boosts and adjusts the flame to match the danger.",
+	"strafe": "Kites the pack in wide arcs at fixed brightness. Best for testing openings.",
+	"adaptive": "Strafes on High below 15 shadows, Medium otherwise and Low during bosses.",
+	"veteran": "Boosts towers until crowded. Turns up for Kindling and down for bosses.",
 }
 var config: Dictionary
 var scene
@@ -66,7 +69,7 @@ func _choice(parent: Control, title: String, key: String, items: Array) -> void:
 	for item in items:
 		var name := str(item).capitalize()
 		if key == "motion":
-			name = {"hold":"AFK", "patrol":"Patroller"}.get(item, name)
+			name = BOT.player_name(item)
 		elif key == "pulse":
 			name = COMPARE.EFFECT_LABELS[items.find(item)]
 		choice.add_item(name)
@@ -182,19 +185,22 @@ func _draw_layout() -> void:
 
 func _refresh() -> void:
 	const PLANS := {
-		"single":"Damage build with one central Pulse and one level of each slow.",
-		"sparse":"Swap one basic turret in eight for Pulse. Buy one level of each slow.",
+		"mixed":"Two energy levels, one damage, Firstlight, Watchlight and Ember Pot.",
+		"firstlights":"Two energy levels, one damage, Firstlight, Watchlight and Firstlight.",
+		"pots":"Two energy levels, one damage and three Ember Pots.",
+		"single":"Damage build with one central Frostbell and one level of each slow.",
+		"sparse":"Swap one Firstlight in eight for Frostbell. Buy one level of each slow.",
 		"light":"Hybrid 2 with one level of each slow until damage reaches level 4.",
-		"capped":"Hybrid 2 with two Pulse towers and one level of each slow.",
+		"capped":"Hybrid 2 with two Frostbells and one level of each slow.",
 		"rush":"Three towers, four income levels, then prioritize damage.",
-		"rushpulse":"Three towers, four income levels, then one Pulse per eight towers and one level of each slow.",
+		"rushpulse":"Three towers, four income levels, then one Frostbell per eight towers and one level of each slow.",
 		"offense":"Damage build without health or proximity upgrades.",
 		"opening":"Three towers, two income levels, damage 2, then keep buying offense."
 	}
 	hint.text = PLANS.get(config.plan, HINTS[config.motion])
 	pulse_choice.disabled = config.plan not in COMPARE.PULSE_PLANS
 	if config.plan.begins_with("hybrid"):
-		hint.text = "Three towers, two income levels, damage to level %s, then Pulse and all three slows." % config.plan.right(1)
+		hint.text = "Three towers, two income levels, damage to level %s, then Frostbell and all three slows." % config.plan.right(1)
 	preview.queue_redraw()
 
 
@@ -296,7 +302,7 @@ func _process(_delta: float) -> void:
 		return
 	if scene.phase == scene.Phase.RUNNING:
 		var note: String = purchase_note if scene.lantern.elapsed < 4 else bot.action
-		status.text = "Night %d / %d   ·   %s\n%s" % [night, config.nights, config.motion.capitalize(), note]
+		status.text = "Night %d / %d   ·   %s\n%s" % [night, config.nights, BOT.player_name(config.motion), note]
 	elif scene.phase == scene.Phase.RESULTS:
 		var page = scene.get_node("ResultsScreen")
 		page.page_button.hide()
