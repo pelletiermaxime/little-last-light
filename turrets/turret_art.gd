@@ -2,7 +2,7 @@ extends Node2D
 ## Presentation only. All poses use the owner's clocks, including boost and pause.
 
 const PARTS := preload("res://art/turret_parts.svg")
-const TRIM := preload("res://art/tower_trim.svg")
+const SPARKS := preload("res://art/wandering_sparks.gd")
 const WATER := preload("res://art/drencher.gd")
 enum Tile { BASE, ROTOR, LAMP, GLOW, SOCKET, RING, GEM, ORBIT, TRIPOD, SCOPE, LENS, SHUTTER,
 	FEET, FLAME, BOWL, HANDLE, SPIRIT, WING, INLAY, STAR }
@@ -15,7 +15,7 @@ var left: Sprite2D
 var right: Sprite2D
 var glow: Sprite2D
 var star: Sprite2D
-var trim: Sprite2D
+var trim: SPARKS
 var boost_marker: Node2D
 var charge_lights: Node2D
 var lit_charges := -1
@@ -91,6 +91,11 @@ func _ready() -> void:
 			add_child(core)
 			move_child(glow, -1)
 			glow.modulate = Color("#56ffe8")
+		"eclipse":
+			head = Node2D.new()
+			head.draw.connect(_draw_eclipse)
+			add_child(head)
+			glow.modulate = Color("#b38aff")
 		"stormglass":
 			_part(Tile.SOCKET)
 			head = Node2D.new()
@@ -104,22 +109,13 @@ func _ready() -> void:
 			core = _part(Tile.SPIRIT)
 			glow.modulate = Color("#9872ff")
 	if turret.turret_type != "sentinel":
-		trim = Sprite2D.new()
-		trim.texture = TRIM
-		trim.hframes = 4
-		trim.scale = Vector2.ONE * 0.25
-		if turret.turret_type == "sniper":
-			# Flank the telescope even when it aims horizontally.
-			head.add_child(trim)
-			head.move_child(trim, 0)
-			trim.rotation = PI / 2
-			trim.scale.x = 0.21
-		else:
-			add_child(trim)
-			if turret.turret_type == "damage":
-				move_child(trim, head.get_index())
+		trim = SPARKS.new()
+		add_child(trim)
+		set_notify_transform(true)
+		get_viewport().size_changed.connect(_place_sparks)
+		_place_sparks()
 	if turret.turret_type == "stormglass":
-		# Keep the lights above the upgrade trim and independent of the moving crown.
+		# The charge lights stay independent of the moving crown.
 		charge_lights = Node2D.new()
 		charge_lights.draw.connect(_draw_charges)
 		add_child(charge_lights)
@@ -130,6 +126,23 @@ func _ready() -> void:
 	boost_marker.draw.connect(_draw_boost_marker)
 	add_child(boost_marker)
 	reset()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and trim:
+		_place_sparks()
+
+
+func _place_sparks() -> void:
+	# Outside the boost ring, including when the tower is dragged to the bottom edge.
+	trim.position.y = -34 if global_position.y + 45 > get_viewport_rect().end.y else 34
+
+
+func _draw_eclipse() -> void:
+	const EYE := preload("res://art/eclipse.gd")
+	var open: float = turret.opening() if motion else 0.55
+	var gaze := global_position.direction_to(turret.shot_endpoint) * open if motion else Vector2.ZERO
+	EYE.draw_eye(head, Vector2.ZERO, 1.0, clock, open, charge, turret.pulse() if motion else 0.0, gaze)
 
 
 func _draw_glass() -> void:
@@ -173,8 +186,7 @@ func refresh() -> void:
 	motion = not reduced and display.quality != display.Quality.LOW
 	glow.visible = motion and display.quality == display.Quality.HIGH
 	if trim:
-		trim.visible = turret.trim_tier > 0
-		trim.frame = maxi(0, turret.trim_tier - 1)
+		trim.tier = turret.trim_tier
 	advance(0.0)
 
 
@@ -259,6 +271,12 @@ func advance(delta: float) -> void:
 			glow.modulate.a = 0.65 * charge * charge + 0.3 * shine
 			glow.scale = Vector2.ONE * 0.2
 			tip = core.position
+		"eclipse":
+			if motion or delta == 0:
+				head.queue_redraw()
+			glow.position.y = -3.0
+			glow.modulate.a = 0.44 + turret.opening() * 0.46
+			glow.scale = Vector2.ONE * 0.44
 		"stormglass":
 			if lit_charges != turret.strikes_left:
 				lit_charges = turret.strikes_left
@@ -277,7 +295,7 @@ func advance(delta: float) -> void:
 			modulate.a = sqrt(fade)
 			left.modulate.a = modulate.a
 			right.modulate.a = modulate.a
-	if turret.turret_type != "tidecaller":
+	if turret.turret_type not in ["tidecaller", "eclipse"]:
 		glow.modulate.a = 0.36 + 0.4 * shine
 		glow.scale = Vector2.ONE * (0.33 + 0.12 * shine)
 	star.visible = shine > 0.0

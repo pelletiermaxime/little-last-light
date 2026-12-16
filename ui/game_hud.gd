@@ -299,6 +299,8 @@ func refresh() -> void:
 	boost_text.visible = running and boosted > 0
 	if boost_text.visible:
 		boost_text.text = "%d boosted · ×%.1f damage & fire rate" % [boosted, main.proximity_multiplier()]
+		if "eclipse" in main.unlocked_towers and get_tree().get_nodes_in_group("boosted_turrets").all(func(tower): return tower.turret_type == "eclipse"):
+			boost_text.text = "%d boosted · ×%.1f reload speed" % [boosted, main.proximity_multiplier()]
 	var danger: bool = lantern.health <= lantern.max_health * 0.25
 	health_text.text = "%d / %d HP%s" % [int(ceil(lantern.health)), int(lantern.max_health), " · DANGER" if danger else ""]
 	health_bar.modulate = Color("#ff806e") if danger else Color.WHITE

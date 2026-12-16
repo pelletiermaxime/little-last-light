@@ -3,6 +3,7 @@ extends VBoxContainer
 const MENU := preload("res://ui/night_menu.gd")
 const STYLE := preload("res://ui/ui_style.gd")
 const PORTRAIT := preload("res://ui/codex_portrait.gd")
+const SPARKS := preload("res://art/wandering_sparks.gd")
 const NIGHT := preload("res://game/forest_night.gd")
 const FORECAST := preload("res://ui/forecast_picker.gd")
 const E := NIGHT.Event
@@ -29,26 +30,29 @@ const BOSSES := {
 
 # The Codex can foreshadow rewards before their towers are buildable.
 const TOWER_BOSSES := {"tidecaller": "drencher", "stormglass": "rainkeeper", "eclipse": "snuffer"}
+const TOWERS_PER_PAGE := 7
 const TOWERS := {
 	"damage": ["Damage turret", Color("#ffcf73"),
-		"Fires at the nearest shadow. Stay close to boost its damage and fire rate.",
-		"Cluster a few around your lantern so you can boost them together."],
+		"Fires at the nearest shadow.",
+		"Group several near your lantern to boost their damage and fire rate."],
 	"pulse": ["Slow turret", Color("#81e6c2"),
-		"Sends out a pulse that slows every enemy in range.",
-		"Buy one level of each slow upgrade to choose a special pulse effect."],
+		"Slows every enemy in range with each pulse.",
+		"Buy one level of each slow upgrade to choose a special effect."],
 	"sniper": ["Watchlight", Color("#a8d4ff"),
-		"Hits the farthest enemy in range with three times the power of a basic shot.",
+		"Hits the farthest enemy for triple the damage of a basic shot.",
 		"Pair it with a Damage turret to catch shadows that slip past."],
 	"ember": ["Ember Pot", Color("#ffa670"),
 		"Lobs a coal at the largest group, favoring closer groups in a tie.",
-		"Place a Slow turret nearby to keep the crowd together until the coal lands."],
+		"Use a Slow turret to keep the group together until impact."],
 	"tidecaller": ["Tidecaller", Color("#84f4e2"),
-		"The Drencher’s wave leaves damaging pools and pushes back all but bosses.",
-		"Line up shadows for the wave. Overlapping pools deal less damage per tower."],
+		"Waves leave damaging pools and push back all but bosses.",
+		"Spread the pools out. Overlapping pools deal less damage per tower."],
 	"stormglass": ["Stormglass", Color("#92baff"),
-		"Launches three crystals before reloading. Each forms a rain cloud that chains lightning through shadows below.",
-		"Slow shadows under a cloud so they take more strikes."],
-	"eclipse": ["Eclipse", Color("#c591ff"), "", ""],
+		"Fires three crystals per reload. Each forms a cloud of chain lightning.",
+		"Slow shadows beneath a cloud so they take more strikes."],
+	"eclipse": ["Eclipse", Color("#c591ff"),
+		"A black hole gathers shadows without hurting them. Bosses are immune.",
+		"Pair it with Ember Pot or Stormglass. Stay close for faster reloads."],
 }
 const EVENTS := {
 	E.SWARM: ["Firefly Swarm", NIGHT.GOLD, "A golden swarm drifts across the clearing.",
@@ -79,6 +83,9 @@ var powerups := preload("res://screens/powerups_page.gd").new()
 var selected: Button
 var rows := {}
 var sections := []
+var tower_page := 0
+var tower_rows: Array[Control] = []
+var page_counter: Label
 var active_style := MENU.box(Color("#342b23"), MENU.GOLD)
 var idle_style := MENU.box(Color("#11263b"), Color("#254158"))
 
@@ -102,7 +109,7 @@ func _ready() -> void:
 	for sky in FORECASTS:
 		forecasts[NIGHT.forecast_key(sky)] = [NIGHT.NAMES[sky], FORECAST.SKY[sky]] + FORECASTS[sky]
 	_add_section("Forecasts", _entries(forecasts, "played", 105))
-	_add_section("Towers", _entries(TOWERS, "unlocked", 62))
+	_add_section("Towers", _entries(TOWERS, "unlocked", 60))
 	select(0)
 
 
@@ -135,18 +142,24 @@ func _entries(entries: Dictionary, verb := "encountered", height := 130) -> VBox
 	for key in entries:
 		var entry: Array = entries[key]
 		var row := HBoxContainer.new()
-		row.size_flags_vertical = SIZE_EXPAND_FILL
+		var tower := TOWERS.has(key)
+		if tower:
+			if tower_rows.size() % TOWERS_PER_PAGE != 0:
+				row.draw.connect(_divider.bind(row))
+			tower_rows.append(row)
+		else:
+			row.size_flags_vertical = SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 16)
 		page.add_child(row)
 		var portrait := PORTRAIT.new(key, entry[1])
 		portrait.tinted_lock = key in TOWER_BOSSES
 		row.add_child(portrait)
-		var info := VBoxContainer.new()
+		var info := BoxContainer.new()
+		info.vertical = not tower
 		info.size_flags_horizontal = SIZE_EXPAND_FILL
 		info.size_flags_vertical = SIZE_SHRINK_CENTER
 		info.add_theme_constant_override("separation", 2 if height < 100 else 5)
 		row.add_child(info)
-		var tower := TOWERS.has(key)
 		var title := STYLE.label(entry[0], 22 if height < 100 else 25, entry[1])
 		title.add_theme_font_override("font", MENU.serif())
 		var line := BoxContainer.new()
@@ -158,23 +171,68 @@ func _entries(entries: Dictionary, verb := "encountered", height := 130) -> VBox
 			duration.autowrap_mode = TextServer.AUTOWRAP_OFF
 			duration.size_flags_vertical = SIZE_SHRINK_CENTER
 			line.add_child(duration)
-		var description := STYLE.label(entry[2], 16, MENU.SILVER)
+		var copy := info
+		var sparks: SPARKS
 		if tower:
-			line.add_theme_constant_override("separation", 12)
-			title.autowrap_mode = TextServer.AUTOWRAP_OFF
-			title.size_flags_horizontal = SIZE_SHRINK_BEGIN
-			description.size_flags_horizontal = SIZE_EXPAND_FILL
-			description.size_flags_vertical = SIZE_SHRINK_CENTER
-			line.add_child(description)
-		else:
-			info.add_child(description)
-		info.add_child(STYLE.label(entry[3], 15, MENU.GOLD))
+			line.vertical = true
+			line.add_theme_constant_override("separation", 1)
+			line.size_flags_vertical = SIZE_SHRINK_CENTER
+			var slot := Control.new()
+			slot.custom_minimum_size.y = 14
+			line.add_child(slot)
+			sparks = SPARKS.new(true)
+			sparks.position.y = 7
+			slot.add_child(sparks)
+			copy = VBoxContainer.new()
+			copy.size_flags_horizontal = SIZE_EXPAND_FILL
+			copy.add_theme_constant_override("separation", 3)
+			info.add_child(copy)
+		copy.add_child(STYLE.label(entry[2], 16, MENU.SILVER))
+		copy.add_child(STYLE.label(entry[3], 15, MENU.GOLD))
 		var unknown := STYLE.label("Unplayed" if key.begins_with("forecast.") else "Unseen", 19, MENU.NOTE)
 		unknown.size_flags_horizontal = SIZE_EXPAND_FILL
 		unknown.size_flags_vertical = SIZE_SHRINK_CENTER
 		row.add_child(unknown)
-		rows[key] = {"portrait": portrait, "info": info, "unknown": unknown, "line": line}
+		rows[key] = {"portrait": portrait, "info": info, "unknown": unknown, "line": line, "sparks": sparks}
+	if entries == TOWERS and tower_rows.size() > TOWERS_PER_PAGE:
+		_add_tower_navigation(progress)
 	return page
+
+
+func _divider(row: Control) -> void:
+	row.draw_line(Vector2(0, -2), Vector2(row.size.x, -2), Color(MENU.RULE, 0.14))
+
+
+func _add_tower_navigation(progress: Label) -> void:
+	var bar := HBoxContainer.new()
+	progress.get_parent().add_child(bar)
+	bar.get_parent().move_child(bar, 0)
+	progress.reparent(bar)
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	progress.size_flags_horizontal = SIZE_EXPAND_FILL
+	progress.size_flags_vertical = SIZE_SHRINK_CENTER
+	page_counter = STYLE.label("", 15, MENU.SILVER)
+	page_counter.autowrap_mode = TextServer.AUTOWRAP_OFF
+	page_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for direction in [-1, 1]:
+		var button := Button.new()
+		button.text = "‹" if direction < 0 else "›"
+		button.accessibility_name = "Previous towers" if direction < 0 else "Next towers"
+		MENU.option(button)
+		button.custom_minimum_size = Vector2(44, 36)
+		button.pressed.connect(_turn_page.bind(direction))
+		bar.add_child(button)
+		if direction < 0:
+			bar.add_child(page_counter)
+	_turn_page(0)
+
+
+func _turn_page(step: int) -> void:
+	var count := ceili(float(tower_rows.size()) / TOWERS_PER_PAGE)
+	tower_page = posmod(tower_page + step, count)
+	page_counter.text = "  %d / %d  " % [tower_page + 1, count]
+	for i in tower_rows.size():
+		tower_rows[i].visible = i / TOWERS_PER_PAGE == tower_page
 
 
 func refresh(game: Node, touch: bool) -> void:
@@ -190,16 +248,19 @@ func refresh(game: Node, touch: bool) -> void:
 			var row: Dictionary = rows[key]
 			var known: bool = game.encounters.seen.has(key)
 			if key in TOWERS:
-				row.line.vertical = touch
+				row.info.vertical = touch
+				row.info.add_theme_constant_override("separation", 4 if touch else 16)
+				row.line.custom_minimum_size.x = 0 if touch else 164
 				known = key not in TOWER_BOSSES or key in game.unlocked_towers
-				row.portrait.trim_tier = game.UPGRADES.trim_tier(key, levels) if known else 0
+				row.sparks.tier = game.UPGRADES.trim_tier(key, levels) if known else 0
+				row.sparks.get_parent().visible = row.sparks.tier > 0
 				if not known:
 					var boss: String = TOWER_BOSSES[key]
 					row.unknown.text = "Defeat " + BOSSES[boss][0].replace("The ", "the ") if game.encounters.seen.has(boss) else "Locked"
 			row.info.visible = known
 			row.unknown.visible = not known
 			row.portrait.revealed = known
-			var portrait_width := 104 if key in TOWERS else 178
+			var portrait_width := 70 if key in TOWERS else 178
 			row.portrait.custom_minimum_size = Vector2(84, 108) if touch else Vector2(portrait_width, section.height)
 			if known:
 				count += 1

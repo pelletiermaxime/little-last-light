@@ -21,6 +21,7 @@ const MINT_REGION := Rect2(224, 0, 128, 128)
 @export var max_health: float = 1.0
 @export_range(0.0, 1.0) var slow_susceptibility: float = 1.0
 
+var eclipse_grace := 0.0
 var slow_remaining: float = 0.0
 var slow_factor: float = 1.0
 var brittle := false
@@ -111,6 +112,7 @@ func _thaw(delta: float) -> float:
 
 
 func _consume_slow(delta: float) -> float:
+	eclipse_grace = maxf(0.0, eclipse_grace - delta)
 	# Return movement time for subclasses; attack clocks continue at normal speed.
 	var slowed_step := minf(delta, slow_remaining)
 	var movement_time := slowed_step * slow_factor + delta - slowed_step

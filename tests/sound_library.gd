@@ -23,6 +23,19 @@ const LIGHTNING := {
 	"Rain": preload("res://tests/woodland/rain.ogg"),
 	"Glass": preload("res://tests/woodland/glass.ogg"),
 }
+const PULSES := {
+	"Frost": preload("res://audio/night/pulse.ogg"),
+	"Deep": preload("res://tests/woodland/pulse_deep.ogg"),
+	"Ice": preload("res://tests/woodland/pulse_ice.ogg"),
+	"Old chime": preload("res://tests/woodland/pulse_chime.ogg"),
+}
+const BEAMS := {
+	"Flare": preload("res://audio/night/watchlight.ogg"),
+	"Silk": preload("res://tests/woodland/beam_silk.ogg"),
+	"Dusk": preload("res://tests/woodland/beam_dusk.ogg"),
+	"Anvil": preload("res://tests/woodland/beam_anvil.ogg"),
+}
+const OPTIONS := {"pulse": PULSES, "watchlight": BEAMS}
 
 # The six scene-owned sounds have dynamic levels. Use a representative level
 # for each so the raw wick and weather recordings don't drown out the towers.
@@ -48,6 +61,8 @@ const PAGES := {
 		"coal": ["Ember launch", "An Ember Pot launches a coal toward its target.", "ember"],
 		"burst": ["Ember blast", "The coal lands. Shadows caught in the blast can add hits and deaths.", "ember"],
 		"tide": ["Tidecaller", "A wave rolls out. Its pools can trigger Enemy hit every half second.", "tidecaller"],
+		"eclipse_cast": ["Eclipse opens", "The Snuffer’s eye opens above the tower.", "eclipse"],
+		"eclipse_pull": ["Eclipse pull", "A low pulse from the center of the vortex.", "eclipse"],
 		"bolt": ["Sentinel", "A temporary Sentinel fires. Falling stars also use this sound."],
 	},
 	"Danger": {
@@ -106,6 +121,15 @@ const PAGES := {
 # Timed listening examples, not recordings of a run. Times in seconds.
 # Keep the shot and hit simultaneous so muting one is a direct comparison.
 const SCENES := {
+	"Beam": [3.75, "Watchlight at its starting speed. Solo the beam to skip the charge.", {
+		"charge": [0.1], "watchlight": [0.42],
+	}],
+	"Pulse": [3.0, "Slow turret at its starting speed. One pulse every three seconds.", {
+		"pulse": [0.12],
+	}],
+	"Eclipse": [3.5, "The eye opens, then the black hole pulls shadows into orbit.", {
+		"eclipse_cast": [0.2], "eclipse_pull": [0.2 + preload("res://turrets/eclipse.gd").FLIGHT],
+	}],
 	"Chain": [3.8, "One crystal forms a cloud. Five bolts hit a pack of three.", {
 		"storm_cast": [0.1], "stormglass": [0.58],
 		"storm_arc": [0.74, 1.24, 1.74, 2.24, 2.74],

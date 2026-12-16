@@ -161,6 +161,8 @@ static func load_progress(game: Node2D) -> void:
 		game.tide_levels[kind] = int(upgrades.get(kind, 0))
 	for kind in game.storm_levels:
 		game.storm_levels[kind] = int(upgrades.get(kind, 0))
+	for kind in game.eclipse_levels:
+		game.eclipse_levels[kind] = int(upgrades.get(kind, 0))
 	game.pulse_effect = data.get("pulse_effect", "freeze")
 	for kind in game.slow_levels:
 		game.slow_levels[kind] = int(upgrades.get(kind, 0))
@@ -238,6 +240,8 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 		if level < 0 or level > game.upgrade_cap(kind) or level != floor(level):
 			return false
 		if kind in game.tide_levels and level > 0 and "tidecaller" not in unlocked:
+			return false
+		if kind in game.eclipse_levels and level > 0 and "eclipse" not in unlocked:
 			return false
 		if kind in game.storm_levels and level > 0 and "stormglass" not in unlocked:
 			return false
@@ -351,7 +355,7 @@ static func valid_run_layout(layout: Variant) -> bool:
 	for point in layout.turrets:
 		if not point is Dictionary:
 			return false
-		if point.has("type") and point.type not in ["damage", "pulse", "sniper", "ember", "tidecaller", "stormglass"]:
+		if point.has("type") and point.type not in ["damage", "pulse", "sniper", "ember", "tidecaller", "stormglass", "eclipse"]:
 			return false
 		for key in ["x", "y"]:
 			var value = point.get(key)

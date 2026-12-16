@@ -116,6 +116,26 @@ func check() -> void:
 	build.start_button.grab_focus()
 	joy(JOY_BUTTON_DPAD_RIGHT)
 	assert(root.gui_get_focus_owner() == prep.place_button, "Other vertical menus retain their existing navigation")
+	scene.unlocked_towers.assign(scene.BOSS_TOWERS)
+	prep.open_view(prep.View.UPGRADES)
+	var display = root.get_node("DisplaySettings")
+	display.reduce_effects = false
+	display.changed.emit()
+	for key in workshop.portraits:
+		workshop.tabs[key].grab_focus()
+		await settle()
+		var icon = workshop.portraits[key]
+		assert(icon.clock > 0 and icon.clock == workshop.preview.portrait.clock)
+		assert(icon.charge == workshop.preview.portrait.charge)
+		for other in workshop.portraits:
+			if other != key:
+				assert(workshop.portraits[other].clock == 0)
+	display.reduce_effects = true
+	display.changed.emit()
+	await settle()
+	var stopped: float = workshop.preview.motion_time
+	await settle()
+	assert(stopped == workshop.preview.motion_time and not workshop.preview.is_processing())
 	scene.free()
 	DirAccess.remove_absolute("/tmp/lll-navigation-unused-%d.json" % OS.get_process_id())
 	print("PASS: workshop categories, D-pad/stick, affordability, effects, remembered focus, previews and compact fit")

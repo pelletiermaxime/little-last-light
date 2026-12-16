@@ -9,6 +9,7 @@ const TYPES := {
 	"pulse": ["Slow turret", Color("#81e6c2")],
 	"tidecaller": ["Tidecaller", Color("#52e0ea")],
 	"stormglass": ["Stormglass", Color("#92baff")],
+	"eclipse": ["Eclipse", Color("#c591ff")],
 	"sentinel": ["Sentinel", Color("#ffda82")],
 }
 var entries: Array
@@ -80,7 +81,7 @@ func _draw() -> void:
 	var col := [size.x * 0.36, size.x * 0.54, size.x * 0.72, size.x - 6]
 	_text(8, 18, "Tower", MENU.NOTE, 14)
 	for i in 4:
-		_text(col[i], 18, ["Count", "Hits / slows", "Damage", "Dmg/min per tower"][i], MENU.NOTE, 14, true)
+		_text(col[i], 18, ["Count", "Hits / effects", "Damage", "Dmg/min per tower"][i], MENU.NOTE, 14, true)
 	var spacing := minf(28.0, 117.0 / maxf(1, totals.size() - 1))
 	var y := 44.0
 	for kind in TYPES:
@@ -88,18 +89,20 @@ func _draw() -> void:
 			continue
 		var item: Dictionary = totals[kind]
 		var color: Color = TYPES[kind][1]
-		var slow: bool = kind == "pulse"
+		var control: bool = kind in ["pulse", "eclipse"]
 		if entries[selected].kind == kind:
 			draw_style_box(MENU.box(Color(color, 0.09)), Rect2(0, y - spacing * 0.5 - 6, size.x, spacing))
 		MENU.diamond(self, Vector2(12, y - 6), 5, color)
 		_text(25, y, TYPES[kind][0], color)
 		_text(col[0], y, str(item.count), MENU.SILVER, 16, true)
 		var unit := " slow" if item.hits == 1 else " slows"
-		_text(col[1], y, str(item.hits) + (unit if slow else ""), color if slow else MENU.SILVER, 16, true)
-		var damage := String.num(item.damage, 1) if slow else str(roundi(item.damage))
-		_text(col[2], y, "—" if slow and item.damage == 0 else damage, MENU.PALE, 16, true)
+		if kind == "eclipse":
+			unit = " pull" if item.hits == 1 else " pulls"
+		_text(col[1], y, str(item.hits) + (unit if control else ""), color if control else MENU.SILVER, 16, true)
+		var damage := String.num(item.damage, 1) if control else str(roundi(item.damage))
+		_text(col[2], y, "—" if control and item.damage == 0 else damage, MENU.PALE, 16, true)
 		var rate := "—"
-		if (not slow or item.damage > 0) and kind != "sentinel" and minutes > 0:
+		if (not control or item.damage > 0) and kind != "sentinel" and minutes > 0:
 			rate = "%.1f" % (item.damage / (minutes * item.count))
 		_text(col[3], y, rate, MENU.SILVER, 16, true)
 		y += spacing
@@ -119,6 +122,8 @@ func _draw() -> void:
 	_text(x, top + 21, "TOWER   %d / %d" % [selected + 1, entries.size()], MENU.NOTE, 13)
 	_text(x, top + 50, TYPES[current.kind][0], TYPES[current.kind][1], 20)
 	var detail := "%d %s   ·   %d damage" % [current.hits, "hit" if current.hits == 1 else "hits", roundi(current.damage)]
+	if current.kind == "eclipse":
+		detail = "1 shadow pulled" if current.hits == 1 else "%d shadows pulled" % current.hits
 	if current.kind == "pulse":
 		detail = "1 slow applied" if current.hits == 1 else "%d slows applied" % current.hits
 		if current.damage > 0:

@@ -175,7 +175,8 @@ func setup_achievements() -> void:
 
 func _create_placement_stats() -> void:
 	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button,
-		"ember": build.ember_button, "tidecaller": build.tide_button, "stormglass": build.storm_button}
+		"ember": build.ember_button, "tidecaller": build.tide_button, "stormglass": build.storm_button,
+		"eclipse": build.eclipse_button}
 	for kind in buttons:
 		# Read the scene defaults once, before upgrades or proximity are applied.
 		var turret: Node2D = main.turret_scene(kind).instantiate()
@@ -191,6 +192,9 @@ func _create_placement_stats() -> void:
 		elif kind == "stormglass":
 			text = "3 clouds · %.0f range · %.1fs reload\n%.1fs storms · %d lightning jumps" % [turret.attack_range, turret.fire_interval, turret.duration, turret.jumps]
 			buttons[kind].add_theme_color_override("font_color", Color("#92baff"))
+		elif kind == "eclipse":
+			text = "%.0f range · %.2fs reload\nBlack hole lasts %.2fs" % [turret.attack_range, turret.fire_interval, turret.duration]
+			buttons[kind].add_theme_color_override("font_color", Color("#c591ff"))
 		else:
 			text += "\n" + ("Furthest target" if kind == "sniper" else "Nearest target")
 		var label := STYLE.label(text, 12, Color("#bfd0d8"))
@@ -356,6 +360,9 @@ func refresh() -> void:
 	build.storm_button.visible = placement and "stormglass" in main.unlocked_towers
 	build.storm_button.text = "Stormglass · %d" % int(build.turret_cost("stormglass"))
 	placement_stats.stormglass.visible = build.storm_button.visible
+	build.eclipse_button.visible = placement and "eclipse" in main.unlocked_towers
+	build.eclipse_button.text = "Eclipse · %d" % int(build.turret_cost("eclipse"))
+	placement_stats.eclipse.visible = build.eclipse_button.visible
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"

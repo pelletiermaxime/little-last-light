@@ -11,6 +11,7 @@ const legend = computed(() => [
   { type: 'ember', label: 'Ember Pot', color: '#ffad66' },
   { type: 'tidecaller', label: 'Tidecaller', color: '#52e0ea' },
   { type: 'stormglass', label: 'Stormglass', color: '#92baff' },
+  { type: 'eclipse', label: 'Eclipse', color: '#c591ff' },
   { type: undefined, label: 'Type not recorded', color: '#a3b5ba' },
 ].map(item => ({ ...item, count: props.layout.turrets.filter(turret => turret.type === item.type).length })).filter(item => item.count > 0))
 </script>
@@ -19,7 +20,7 @@ const legend = computed(() => [
   <figure class="turret-layout">
     <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" role="img" :aria-label="`${username}'s run layout: ${layout.turrets.length} turrets`">
       <title>{{ username }}'s turret layout at run end</title>
-      <desc>Top-down arena. Blue circles mark damage turrets, purple diamonds mark slow turrets, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
+      <desc>Top-down arena. Blue circles mark damage turrets, purple diamonds mark slow turrets, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, violet eyes mark Eclipse, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
       <rect width="100%" height="100%" fill="#101820" />
       <path :d="`M ${layout.width / 2} 0 V ${layout.height} M 0 ${layout.height / 2} H ${layout.width}`" stroke="#354249" stroke-dasharray="5 10" vector-effect="non-scaling-stroke" />
       <g v-for="(turret, index) in layout.turrets" :key="index" :transform="`translate(${turret.x * layout.width} ${turret.y * layout.height})`">
@@ -31,6 +32,11 @@ const legend = computed(() => [
         <template v-else-if="turret.type === 'sniper'">
           <rect :x="-radius * 1.65" :y="-radius * 1.65" :width="radius * 3.3" :height="radius * 3.3" :rx="radius * 0.25" fill="#36566f" />
           <rect :x="-radius" :y="-radius" :width="radius * 2" :height="radius * 2" fill="#fff0cc" />
+        </template>
+        <template v-else-if="turret.type === 'eclipse'">
+          <circle :r="radius * 1.85" fill="#331957" />
+          <path d="M -1.6 0 Q 0 -1.9 1.6 0 Q 0 1.9 -1.6 0" :transform="`scale(${radius})`" fill="#c591ff" />
+          <ellipse :rx="radius * 0.35" :ry="radius * 0.8" fill="#1b102a" />
         </template>
         <template v-else-if="turret.type === 'stormglass'">
           <circle :r="radius * 1.85" fill="#263568" />

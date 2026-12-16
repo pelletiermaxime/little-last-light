@@ -1,6 +1,6 @@
 extends Control
 
-# Compose still portraits from the combat atlases without spawning live enemies.
+# The workshop can pose these portraits without spawning combat entities.
 const MENU := preload("res://ui/night_menu.gd")
 const ENEMY := preload("res://enemies/enemy.gd")
 const CHARGER := preload("res://enemies/charger.gd")
@@ -15,11 +15,10 @@ const TILE := ART.Tile
 var entry: String
 var color: Color
 var tinted_lock := false
-var trim_tier := 0:
-	set(value):
-		if trim_tier != value:
-			trim_tier = value
-			queue_redraw()
+var clock := 0.0
+var charge := 1.0
+var flash := 0.0
+var aim := -PI / 6
 var revealed := false:
 	set(value):
 		if value != revealed:
@@ -31,6 +30,14 @@ func _init(key: String, tint: Color) -> void:
 	entry = key
 	color = tint
 	mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func pose(time := 0.0, loaded := 1.0, burst := 0.0, angle := -PI / 6) -> void:
+	clock = time
+	charge = loaded
+	flash = burst
+	aim = angle
+	queue_redraw()
 
 
 func _draw() -> void:
@@ -59,41 +66,46 @@ func _draw() -> void:
 	match entry:
 		"damage":
 			_tower_part(TILE.BASE)
-			_tower_part(TILE.ROTOR)
-			_draw_trim()
-			_tower_part(TILE.LAMP, -PI / 6)
+			_tower_part(TILE.ROTOR, (charge - 1) * TAU / 6)
+			_tower_part(TILE.LAMP, aim, Vector2.from_angle(aim) * (charge - 1) * 12)
 		"pulse":
 			_tower_part(TILE.SOCKET)
-			_tower_part(TILE.RING)
-			_tower_part(TILE.GEM, 0, Vector2(0, -8))
-			_tower_part(TILE.ORBIT)
+			_tower_part(TILE.RING, clock * 0.85 - flash * PI)
+			_tower_part(TILE.GEM, 0, Vector2(0, lerpf(8, -8, charge)), Vector2.ONE * (0.65 + charge * 0.35 + flash * 0.45))
+			_tower_part(TILE.ORBIT, -sin(clock * 2.8) * 0.46)
 		"sniper":
+			var recoil := Vector2.from_angle(aim) * (-7 * flash)
 			_tower_part(TILE.TRIPOD)
-			_draw_trim(PI / 3)
-			_tower_part(TILE.SCOPE, -PI / 6)
-			_tower_part(TILE.LENS, -PI / 6)
+			_tower_part(TILE.SCOPE, aim, recoil)
+			_tower_part(TILE.LENS, aim, recoil)
 			for side in [-1, 1]:
-				_tower_part(TILE.SHUTTER, -PI / 6, Vector2(0, side * 6).rotated(-PI / 6), Vector2(1, -side))
+				var offset := Vector2(0, side * (1 + 5 * charge)).rotated(aim)
+				_tower_part(TILE.SHUTTER, aim, recoil + offset, Vector2(1, -side))
 		"ember":
 			_tower_part(TILE.FEET)
-			_tower_part(TILE.FLAME)
+			var flame := 0.3 + charge * (0.7 + sin(clock * 11) * 0.09)
+			_tower_part(TILE.FLAME, sin(clock * 7) * 0.12, Vector2.ZERO, Vector2(1, flame))
 			_tower_part(TILE.BOWL)
 			for side in [-1, 1]:
-				_tower_part(TILE.HANDLE, 0, Vector2.ZERO, Vector2(side, 1))
+				_tower_part(TILE.HANDLE, side * (charge - 1) * 0.64, Vector2.ZERO, Vector2(side, 1))
+		"eclipse":
+			const EYE := preload("res://art/eclipse.gd")
+			var gaze := Vector2.from_angle(aim) * charge if clock > 0 else Vector2.ZERO
+			EYE.draw_eye(self, center, radius / 22.0, clock, charge * 0.8, charge, flash, gaze)
 		"stormglass":
 			_tower_part(TILE.SOCKET)
 			draw_set_transform(center, 0, Vector2.ONE * radius / 22)
 			const STORM := preload("res://art/stormglass.gd")
-			STORM.draw_glass(self, 0, 0.65, 0.0)
-			draw_set_transform(center, 0, Vector2.ONE * radius / 28)
+			STORM.draw_glass(self, clock, charge * 0.85, flash)
+			draw_set_transform(center, 0, Vector2.ONE * radius / 28 * (0.15 + 0.85 * charge))
 			STORM.crystal(self)
-			draw_set_transform(center, 0, Vector2.ONE * radius / 22)
 		"tidecaller":
 			_tower_part(TILE.SOCKET)
-			_tower_part(TILE.RING)
-			_tower_part(TILE.ORBIT)
-			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2(80, 80))
-			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), Vector2(0, -9), Vector2(146, 146))
+			_tower_part(TILE.RING, clock * 0.85)
+			_tower_part(TILE.ORBIT, -clock * 0.62)
+			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2.ONE * (46 + 34 * charge))
+			var pearl := Vector2(0, lerpf(10, -9, charge) + sin(clock * 3.6))
+			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), pearl, Vector2.ONE * (94 + 52 * charge + 30 * flash))
 		"pursuer":
 			_part(ENEMY.PURSUER_ATLAS, ENEMY.BODY_REGIONS[2], Vector2.ZERO, Vector2(96, 84), PI / 2)
 		"charger":
@@ -119,21 +131,12 @@ func _draw() -> void:
 				_part(SNUFFER.ATLAS, SNUFFER.SHELL, Vector2.ZERO, Vector2(-96 * side, 96))
 			_part(SNUFFER.ATLAS, SNUFFER.EYE, Vector2.ZERO, Vector2(96, 96), 0, color)
 			_part(SNUFFER.ATLAS, SNUFFER.PUPIL, Vector2.ZERO, Vector2(96, 76))
-	if entry not in ["damage", "sniper"]:
-		_draw_trim()
 
 
-func _draw_trim(angle := 0.0) -> void:
-	if trim_tier > 0:
-		var width := ART.TRIM.get_width() / 4
-		var extent := Vector2(97 if entry == "sniper" else 115, 115)
-		_part(ART.TRIM, Rect2((trim_tier - 1) * width, 0, width, width), Vector2.ZERO, extent, angle)
-
-
-func _tower_part(index: int, angle := 0.0, offset := Vector2.ZERO, flip := Vector2.ONE) -> void:
+func _tower_part(index: int, angle := 0.0, offset := Vector2.ZERO, stretch := Vector2.ONE) -> void:
 	var tile := ART.PARTS.get_size() / Vector2(4, 5)
 	var source := Rect2(Vector2(index % 4, index / 4) * tile, tile)
-	_part(ART.PARTS, source, offset, flip * 115, angle)
+	_part(ART.PARTS, source, offset, stretch * 115, angle)
 
 
 func _draw_event(kind: NIGHT.Event) -> void:

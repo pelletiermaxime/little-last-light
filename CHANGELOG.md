@@ -10,10 +10,11 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Defeat the Snuffer to unlock Eclipse. Its eye opens a black hole that gathers shadows for nearby towers. Bosses are immune. Upgrade the pull and radius, or keep the black hole active longer without delaying the next cast.
 - Defeat the Rainkeeper to unlock Stormglass. It launches three crystals that turn into rain clouds, striking shadows with chain lightning. Upgrade the number of jumps, storm radius and duration. Wider storms can overlap without pushing other clouds farther apart. Lantern boosts and fire rate upgrades speed up launches and reloads.
-- Browse upgrades by tower in the refuge and preview the next level before spending energy. Gold dots mark categories with affordable upgrades.
+- Browse upgrades by tower in the refuge and watch each tower fire and reload as you compare levels. Gold dots mark affordable upgrades. One to four glowing fireflies show each tower’s upgrade tier in the workshop, Codex and clearing.
 - Specialize Damage turrets for close defense, Watchlights for distant targets and Ember Pots for faster impacts and stronger blast centers.
-- Browse all four starting towers in the Codex, with portraits and tips for combining their abilities. Encounter bosses to reveal hints for locked towers.
+- Compare tower abilities and pairing tips in the Codex. All four starting towers are visible right away. Encounter bosses to reveal hints for locked towers.
 - Defeat the Drencher to unlock Tidecaller in the refuge and Codex. Its pearl rises before each wave pushes shadows back through damaging pools. Overlapping pools from different Tidecallers deal less damage per tower. Upgrade the push, wave width and pool duration.
 - Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
 - Increase the Ember Pot’s blast radius from 65 to 100 across five upgrades.
@@ -27,8 +28,8 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 ### Changed
 
 - Ember Pots aim for the largest group they can hit, favoring the closer target when groups are the same size.
-- Watchlights now fire every 3.75 seconds instead of 4.5 seconds before upgrades and lantern boosts.
-- Each tower type gains bronze, silver and gold trim at 1, 5 and 10 levels across its own upgrades. Max out all three upgrades to light up the gems.
+- Watchlight beams have a crisp laser sound. Before upgrades and lantern boosts, Watchlights now fire every 3.75 seconds instead of 4.5.
+- The Slow turret releases a soft rush of cold air with each pulse.
 - Watch the Damage turret’s barrel extend, the Slow turret’s crystal rise and the Ember Pot’s flame grow as they reload.
 - Damage and fire rate upgrades now start at 360 and 300 energy. The first three slow upgrades together cost 200 energy. Lantern health starts at 100.
 - Energy gain now has 15 levels. Later levels give smaller bonuses and the final level brings passive income and boss rewards to triple their base value.

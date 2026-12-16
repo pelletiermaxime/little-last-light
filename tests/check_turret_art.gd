@@ -133,7 +133,8 @@ func check() -> void:
 	for tower in get_nodes_in_group("turrets"):
 		game.configure_turret(tower)
 		expect(tower.trim_tier == (2 if tower == pulse else 0), "Only tower-specific upgrades count toward trim")
-		expect(tower.visual.trim.visible == (tower == pulse), "Global damage adds no trim")
+		expect(tower.visual.trim.visible == (tower == pulse), "Global damage adds no fireflies")
+		expect(tower.visual.trim.get_parent() == tower.visual, "Fireflies stay level while aiming")
 		expect(not tower.visual.star.visible and tower.visual.clock == 0, "Round reset restores idle pose")
 		expect(tower.visual.charge == 1.0, "Round reset restores the ready pose even during a volley")
 		expect(not tower.visual.boost_marker.visible, "Round reset clears boost marker")
@@ -144,8 +145,29 @@ func check() -> void:
 		game.storm_levels.thunderhead = maxi(0, points - 10)
 		game.configure_turret(storm)
 		var tier: int = [0,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4][points]
-		expect(storm.trim_tier == tier and storm.visual.trim.visible == (tier > 0), "Trim at %d points" % points)
-		expect(storm.visual.trim.frame == maxi(0, tier - 1), "Trim sprite at %d points" % points)
+		expect(storm.trim_tier == tier and storm.visual.trim.visible == (tier > 0), "Fireflies at %d points" % points)
+		expect(storm.visual.trim.tier == tier, "Firefly count at %d points" % points)
+	var sparks = storm.visual.trim
+	var region: Rect2 = sparks.region_rect
+	await process_frame
+	expect(sparks.region_rect == region and not sparks.can_process(), "Pause freezes sparks")
+	display.reduce_effects = true
+	display.changed.emit()
+	expect(not sparks.is_processing() and sparks.visible, "Reduced effects retain still fireflies")
+	display.reduce_effects = false
+	display.quality = display.Quality.HIGH
+	display.changed.emit()
+	expect(sparks.is_processing(), "Restoring motion restarts sparks")
+	sparks._process(1.0 / 30.0)
+	expect(sparks.region_rect != region, "The fireflies advance at 30 fps")
+	sparks._process(239.0 / 30.0)
+	expect(sparks.region_rect == region, "Animation loops after eight seconds")
+	storm.position.y = game.get_arena_rect().end.y - 20
+	storm.visual.force_update_transform()
+	expect(sparks.position.y <= -34, "Fireflies move above a tower at the bottom edge")
+	storm.position.y = game.get_arena_rect().get_center().y
+	storm.visual.force_update_transform()
+	expect(sparks.position.y >= 34, "Fireflies clear the boost ring and charge lights")
 	paused = false
 	var path: String = game.achievements.path
 	game.free()

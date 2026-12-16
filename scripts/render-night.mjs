@@ -10,7 +10,7 @@ function random() {
   return seed / 2147483648 - 1
 }
 
-function sound(name, length, score, space = 0.12) {
+function sound(name, length, score, space = 0.12, folder = 'audio/night') {
   samples = new Float32Array(Math.ceil(length * rate))
   score()
   // Short early reflections followed by a diffuse tail, with a clean release.
@@ -24,7 +24,7 @@ function sound(name, length, score, space = 0.12) {
   }
   for (let i = 0; i < samples.length; ++i) samples[i] *= 0.76 / peak
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(rate),
-    '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', 'audio/night/' + name + '.ogg'],
+    '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', folder + '/' + name + '.ogg'],
   { input: Buffer.from(samples.buffer) })
 }
 
@@ -65,18 +65,104 @@ function sparks(at, duration, count, gain) {
   }
 }
 
+// A breath in as the eye opens, then a low, bending resonance at the vortex.
+// Keep an independent seed so rendering Eclipse never changes other clips.
+function eclipse() {
+  seed = 2543
+  sound('eclipse_cast', 0.71, () => {
+    air(0, 0.52, 0.45, 0.08, 0.16)
+    tone(0, 0.62, 147, 0.56, 247, 0.19)
+    tone(0.05, 0.56, 293.66, 0.22, 495, 0.15)
+    bell(0.02, 880, 0.03, 0.48)
+    samples.reverse()
+  }, 0.16)
+  sound('eclipse_pull', 1.14, () => {
+    tone(0, 1.1, 98, 0.72, 44, 0.09)
+    tone(0.012, 0.87, 196, 0.3, 88, 0.11)
+    tone(0.02, 0.68, 294, 0.14, 132, 0.12)
+    air(0, 0.94, 0.35, 0.038, 0.12)
+    air(0.11, 0.65, 0.09, 0.14, 0.12)
+  }, 0.19)
+}
+if (process.argv.includes('--eclipse')) {
+  eclipse()
+  process.exit(0)
+}
+
+// A widening band of breath over the low pressure wave. No sustained note.
+function frost(name = 'pulse', weight = 0.54, breath = 1.25, ice = 0.21, folder) {
+  seed = 2713
+  sound(name, 0.83, () => {
+    air(0, 0.65, 0.82, 0.025, 0.045)
+    tone(0, 0.41, 119, weight, 42, 0.048)
+    tone(0.014, 0.38, 173, weight * 0.29, 68, 0.06)
+    let low = 0, band = 0
+    layer(0.008, 0.75, breath, 0.105, (t, u) => {
+      const hz = 340 + 970 * Math.sin(Math.PI * Math.min(u * 1.7, 1)) + 280 * u
+      const f = 2 * Math.sin(Math.PI * hz / rate)
+      low += f * band
+      band += f * (random() - low - 0.75 * band)
+      return band
+    })
+    air(0.032, 0.57, 0.24 * breath, 0.21, 0.09)
+    for (let i = 0; i < 20; i++) {
+      const u = (random() + 1) / 2
+      air(0.09 + u * 0.39, 0.016 + u * 0.045, ice * (1 - u), 0.44, 0.002)
+    }
+  }, 0.09, folder)
+}
+
+if (process.argv.includes('--pulse')) {
+  frost()
+  frost('pulse_deep', 1.45, 0.52, 0.04, 'tests/woodland')
+  frost('pulse_ice', 0.16, 0.9, 1.4, 'tests/woodland')
+  process.exit(0)
+}
+
+// The lens releases a narrow rush of air that sweeps down and opens out.
+// The short, sliding harmonics fade with it, without a metallic ring.
+function beam(name = 'watchlight', light = 0.84, depth = 0.12, speed = 15, folder) {
+  seed = 3389
+  sound(name, 0.59, () => {
+    let low = 0, band = 0, phase = 0
+    layer(0, 0.56, 1, 0.025, (t, u) => {
+      const hz = 345 + 1650 * Math.exp(-speed * t)
+      const f = 2 * Math.sin(Math.PI * hz / rate)
+      low += f * band
+      band += f * (random() - low - (0.35 + u) * band)
+      phase += tau * hz / (rate * 2)
+      return band + light * (Math.sin(phase) + 0.28 * Math.sin(2 * phase))
+    })
+    air(0.004, 0.52, 0.33, 0.085, 0.037)
+    air(0.015, 0.56, depth, 0.023, 0.042)
+    tone(0.005, 0.31, 165, depth * 0.65, 72, 0.034)
+  }, 0.065, folder)
+}
+
+if (process.argv.includes('--beam')) {
+  beam()
+  beam('beam_silk', 0.29, 0.32, 19, 'tests/woodland')
+  beam('beam_dusk', 0.06, 1.15, 36, 'tests/woodland')
+  process.exit(0)
+}
+
+// Keep the seed for later clips unchanged when replacing a legacy sound.
+function replaceClip(render, ...oldNoiseLengths) {
+  for (const length of oldNoiseLengths) {
+    for (let i = 0; i < length * rate; i++) random()
+  }
+  const nextSeed = seed
+  render()
+  seed = nextSeed
+}
+
 sound('shot', 0.2, () => {
   air(0, 0.045, 1.2, 0.64)
   tone(0, 0.115, 465, 0.78, 110)
   tone(0.006, 0.16, 210, 0.85, 105)
   bell(0.004, 1070, 0.28, 0.13)
 }, 0.06)
-sound('pulse', 0.72, () => {
-  bell(0, 587.33, 0.6, 0.62)
-  tone(0, 0.44, 293.66, 0.65, 294, 0.021)
-  bell(0.045, 880, 0.4, 0.49)
-  air(0, 0.39, 0.46, 0.14, 0.062)
-})
+replaceClip(frost, 0.39)
 sound('charge', 0.32, () => {
   for (const t of [0, 0.079, 0.141, 0.19, 0.227]) {
     air(t, 0.034, 0.9, 0.38)
@@ -84,13 +170,7 @@ sound('charge', 0.32, () => {
   }
   tone(0, 0.49, 220, 0.47, 1260, 0.15)
 })
-sound('watchlight', 0.56, () => {
-  air(0, 0.085, 2, 0.88)
-  air(0.008, 0.36, 1.1, 0.12)
-  tone(0, 0.19, 248, 1.25, 42)
-  bell(0.012, 1479.98, 0.52, 0.43)
-  air(0.12, 0.07, 0.44, 0.39)
-}, 0.19)
+replaceClip(beam, 0.085, 0.36, 0.07)
 sound('coal', 0.45, () => {
   bell(0, 368, 1, 0.128)
   bell(0.009, 661, 0.55, 0.094)
@@ -199,3 +279,4 @@ stormClip('stormglass', 'chain', 'lowpass=f=580,highpass=f=36,afade=t=in:d=0.035
 stormClip('storm_cast', 'charge', 'asetrate=23500,aresample=32000,lowpass=f=2700,afade=t=in:d=0.05,afade=t=out:st=0.31:d=0.14')
 stormClip('storm_arc', 'fork', 'atrim=end=0.091,afade=t=out:st=0.066:d=0.024')
 stormClip('storm_jump', 'fork', 'atrim=start=0.088:end=0.177,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=0.058:d=0.03')
+eclipse()

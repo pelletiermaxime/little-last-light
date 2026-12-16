@@ -16,11 +16,14 @@ const MAX_UPGRADE_LEVEL: int = 5
 const TIDECALLER_SCENE = preload("res://turrets/tidecaller.tscn")
 const STORMGLASS = preload("res://turrets/stormglass.gd")
 const STORMGLASS_SCENE = preload("res://turrets/stormglass.tscn")
-const BOSS_TOWERS := ["tidecaller", "stormglass"]
+const ECLIPSE := preload("res://turrets/eclipse.gd")
+const ECLIPSE_SCENE := preload("res://turrets/eclipse.tscn")
+const BOSS_TOWERS := ["tidecaller", "stormglass", "eclipse"]
 const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
 	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80,
 	"undertow": 80, "high_tide": 100, "rising_waters": 60,
 	"conduction": 120, "downpour": 80, "thunderhead": 100,
+	"gravity": 80, "event_horizon": 100, "singularity": 120,
 	"reach": 80, "quickfire": 120, "close_guard": 100,
 	"long_lens": 80, "reload": 120, "far_sight": 100, "lob": 60, "hot_core": 100}
 const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
@@ -57,6 +60,7 @@ var unlocked_towers: Array[String] = []
 var earned_towers: Array[String] = []
 var tide_levels := {"undertow": 0, "high_tide": 0, "rising_waters": 0}
 var storm_levels := {"conduction": 0, "downpour": 0, "thunderhead": 0}
+var eclipse_levels := {"gravity": 0, "event_horizon": 0, "singularity": 0}
 var pulse_effect := "freeze"
 var boss_reward_earned: bool = false
 var boss_reward_amount: float = 0.0
@@ -221,6 +225,12 @@ func configure_turret(turret: Node2D) -> void:
 		turret.jumps = int(storm_stat("conduction"))
 		turret.radius = storm_stat("downpour")
 		turret.duration = storm_stat("thunderhead")
+	elif turret.turret_type == "eclipse":
+		turret.damage = 0.0
+		turret.fire_interval = ECLIPSE.RELOAD / fire_rate_multiplier()
+		turret.strength = eclipse_stat("gravity")
+		turret.radius = eclipse_stat("event_horizon")
+		turret.duration = eclipse_stat("singularity")
 
 
 func specialist_stat(kind: String, extra := 0) -> float:
@@ -249,6 +259,14 @@ func storm_stat(kind: String, extra := 0) -> float:
 		_: return STORMGLASS.BASE_LIFE + STORMGLASS.BOLT_INTERVAL * level
 
 
+func eclipse_stat(kind: String, extra := 0) -> float:
+	var level: int = eclipse_levels[kind] + extra
+	match kind:
+		"gravity": return 1.0 + 0.15 * level
+		"event_horizon": return ECLIPSE.RADIUS + 7 * level
+		_: return ECLIPSE.DURATION + 0.2 * level
+
+
 func turret_scene(kind: String) -> PackedScene:
 	match kind:
 		"pulse": return PULSE_TURRET_SCENE
@@ -256,6 +274,7 @@ func turret_scene(kind: String) -> PackedScene:
 		"ember": return EMBER_TURRET_SCENE
 		"tidecaller": return TIDECALLER_SCENE
 		"stormglass": return STORMGLASS_SCENE
+		"eclipse": return ECLIPSE_SCENE
 		_: return TURRET_SCENE
 
 
@@ -300,6 +319,8 @@ func upgrade_levels() -> Dictionary:
 		levels.merge(tide_levels)
 	if "stormglass" in unlocked_towers:
 		levels.merge(storm_levels)
+	if "eclipse" in unlocked_towers:
+		levels.merge(eclipse_levels)
 	return levels
 
 
@@ -369,6 +390,8 @@ func buy_upgrade(kind: String) -> bool:
 		tide_levels[kind] += 1
 	elif kind in storm_levels:
 		storm_levels[kind] += 1
+	elif kind in eclipse_levels:
+		eclipse_levels[kind] += 1
 	elif kind in specialist_levels:
 		specialist_levels[kind] += 1
 	else:
@@ -577,6 +600,7 @@ func _on_final_boss_defeated() -> void:
 	# First terminal event wins. A dead lantern can never claim a clear.
 	if phase == Phase.RUNNING and lantern.health > 0.0 and encounters.final_boss_spawned:
 		achievements.unlock("defeat_snuffer")
+		_unlock_tower("eclipse", null)
 		end_run(false, true)
 
 
@@ -585,6 +609,9 @@ func _unlock_tower(kind: String, boss: Node2D) -> void:
 		return
 	unlocked_towers.append(kind)
 	earned_towers.append(kind)
+	# Preserve the sunrise. The victory screen announces the final reward.
+	if kind == "eclipse":
+		return
 	var reward := preload("res://ui/tower_unlock.gd").new()
 	add_child(reward)
 	reward.begin(self, kind, boss.global_position if boss else lantern.position + Vector2(0, -100))

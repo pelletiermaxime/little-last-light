@@ -1,6 +1,9 @@
 extends SceneTree
 
 # godot --windowed --resolution 1280x800 --script tests/sound_lab.gd
+# Append -- --eclipse to hear the two Eclipse cues together on startup.
+# Append -- --pulse to compare Slow turret sounds at the base firing rate.
+# Append -- --beam to compare Watchlight beams with the charge.
 # Independent of the game scene. No progress, network or saved mix changes.
 const LIB := preload("res://tests/sound_library.gd")
 const MENU := preload("res://ui/night_menu.gd")
@@ -35,6 +38,8 @@ var selected := "stormglass"
 var scene := "Chain"
 var woodland := false
 var lightning := "Chain"
+var choices := {}
+var choice_buttons := {}
 var original_button: Button
 var woodland_button: Button
 var variants := {}
@@ -79,10 +84,21 @@ func _open() -> void:
 	_fit()
 	RenderingServer.set_default_clear_color(Color("#040d1a"))
 	_build()
-	_page("Clouds")
+	if "--beam" in OS.get_cmdline_user_args():
+		selected = "watchlight"
+		scene = "Beam"
+	elif "--pulse" in OS.get_cmdline_user_args():
+		selected = "pulse"
+		scene = "Pulse"
+	elif "--eclipse" in OS.get_cmdline_user_args():
+		selected = "eclipse_cast"
+		scene = "Eclipse"
+	_page("Clouds" if scene == "Chain" else "Towers")
 	_preset(scene)
 	_select(selected, false)
 	root.window_input.connect(_handle_input)
+	if scene in ["Beam", "Pulse", "Eclipse"]:
+		_play_loop()
 
 
 func _fit() -> void:
@@ -164,9 +180,12 @@ func _build() -> void:
 	for i in LIB.PAGES.size():
 		var tab: String = LIB.PAGES.keys()[i]
 		tabs[tab] = _button(board, tab, 38 + i * 93, 147, 87, 36, _page.bind(tab))
+	var step := 558.0 / LIB.SCENES.size()
 	for i in LIB.SCENES.size():
 		var key: String = LIB.SCENES.keys()[i]
-		presets[key] = _button(board, key, 650 + i * 93, 147, 87, 36, _preset.bind(key))
+		var caption := "Shot" if key == "One shot" else key
+		presets[key] = _button(board, caption, 650 + i * step, 147, step - 6, 36, _preset.bind(key))
+		presets[key].add_theme_font_size_override("font_size", 13)
 	_put(board, cards, 38, 199, 552, 318)
 	title = _label(board, "", 38, 531, 280, 20, GOLD)
 	info = _label(board, "", 329, 536, 264, 14, MENU.NOTE)
@@ -225,8 +244,10 @@ func _page(page: String) -> void:
 
 
 func _refresh_switch() -> void:
-	_mark(original_button, not woodland)
+	_mark(original_button, not woodland and choices.is_empty())
 	_mark(woodland_button, woodland, MINT)
+	for name in choice_buttons:
+		_mark(choice_buttons[name], not woodland and _choice(_comparison_cue()) == name, MINT)
 	for name in variants:
 		_mark(variants[name], woodland and name == lightning, MINT)
 
@@ -237,6 +258,8 @@ func _stream(cue: String) -> AudioStream:
 			return LIB.LIGHTNING[lightning]
 		if cue in LIB.WOODLAND:
 			return LIB.WOODLAND[cue]
+	if cue in choices:
+		return LIB.OPTIONS[cue][choices[cue]]
 	return sounds[cue][0]
 
 
@@ -248,9 +271,32 @@ func _choose_lightning(name: String) -> void:
 
 func _switch(use_woodland: bool) -> void:
 	woodland = use_woodland
+	choices.clear()
 	_refresh_switch()
 	if selected in LIB.WOODLAND or selected == "stormglass":
 		_select(selected, not mixing)
+
+
+func _comparison_cue() -> String:
+	return "watchlight" if scene == "Beam" else "pulse"
+
+
+func _choice(cue: String) -> String:
+	return choices.get(cue, LIB.OPTIONS[cue].keys()[0])
+
+
+func _choose_sound(choice: String) -> void:
+	var cue := _comparison_cue()
+	woodland = false
+	if LIB.OPTIONS[cue][choice] == sounds[cue][0]:
+		choices.erase(cue)
+	else:
+		choices[cue] = choice
+	_refresh_switch()
+	_select(cue, not mixing)
+	if mixing:
+		_stop()
+		_play_loop()
 
 
 func _select(cue: String, play := true) -> void:
@@ -261,6 +307,8 @@ func _select(cue: String, play := true) -> void:
 	title.text = entries[cue][0]
 	if woodland and cue == "stormglass":
 		title.text += "   /   " + lightning
+	if not woodland and cue in LIB.OPTIONS:
+		title.text += "   /   " + _choice(cue)
 	description.text = entries[cue][1]
 	if woodland and cue == "stormglass" and lightning == "Chain":
 		description.text = "A thunder roll and two electric jumps. In a volley only the first charge brings thunder."
@@ -342,6 +390,7 @@ func _preset(key: String) -> void:
 	solo = ""
 	tracks.clear()
 	compare.clear()
+	choice_buttons.clear()
 	for name in presets:
 		_mark(presets[name], name == scene, MINT)
 	var pattern: Array = LIB.SCENES[key]
@@ -366,7 +415,24 @@ func _preset(key: String) -> void:
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, "Lab_" + cue)
 			player.bus = "Lab_" + cue
 		track.bus = AudioServer.get_bus_index("Lab_" + cue)
-	if scene == "Chain":
+	if scene in ["Pulse", "Beam"]:
+		var cue := _comparison_cue()
+		var portrait := PORTRAIT.new(entries[cue][2], MINT)
+		portrait.revealed = true
+		_put(mixer, portrait, 210, 140, 132, 132)
+		var options: Dictionary = LIB.OPTIONS[cue]
+		var hint := _label(mixer, "%s is the in-game sound. Try your selection in Swarm, too." % options.keys()[0], 0, 300, 552, 15, MENU.PALE)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		for choice in options:
+			choice_buttons[choice] = _button(mixer, choice, 140 * choice_buttons.size(), 347, 132, 46, _choose_sound.bind(choice))
+		_refresh_switch()
+	elif scene == "Eclipse":
+		var eye := PORTRAIT.new("eclipse", Color("#c591ff"))
+		eye.revealed = true
+		_put(mixer, eye, 206, 174, 140, 140)
+		var hint := _label(mixer, "Use Solo to hear the opening or the pull on its own.", 0, 329, 552, 16, MENU.PALE)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	elif scene == "Chain":
 		for i in 3:
 			var portrait := PORTRAIT.new("pursuer", MENU.ICE)
 			portrait.revealed = true

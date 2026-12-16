@@ -124,6 +124,34 @@ func check() -> void:
 		assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
 	for key in codex.rows:
 		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse"]))
+	game.unlocked_towers.assign(game.BOSS_TOWERS)
+	codex.refresh(game, false)
+	for i in 6:
+		await process_frame
+	var text_x: float = codex.rows.damage.info.get_child(1).global_position.x
+	for key in codex.TOWERS:
+		var row = codex.rows[key]
+		var copy = row.info.get_child(1)
+		assert(row.line.global_position.x == codex.rows.damage.line.global_position.x)
+		assert(copy.global_position.x == text_x and copy.get_child(0).get_line_count() == 1)
+		assert(copy.get_child(1).get_line_count() == 1)
+	assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
+	# Simulate the first tower of the next page without altering the roster.
+	if codex.tower_rows.size() == codex.TOWERS_PER_PAGE:
+		var extra := HBoxContainer.new()
+		codex.tower_rows[0].get_parent().add_child(extra)
+		codex.tower_rows.append(extra)
+		codex._add_tower_navigation(codex.sections.back().progress)
+		assert(not extra.visible)
+		codex._turn_page(1)
+		for i in 6:
+			await process_frame
+		assert(extra.visible and not codex.tower_rows[0].visible)
+		assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
+		codex._turn_page(1)
+		assert(not extra.visible and codex.tower_rows[0].visible)
+	codex.refresh(game, true)
+	assert(codex.rows.eclipse.info.vertical and codex.rows.eclipse.line.custom_minimum_size.x == 0)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("PASS: Codex sightings, reload, boss hints, tower progress, stable layout, events and forecasts")

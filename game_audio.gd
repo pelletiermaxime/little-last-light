@@ -17,10 +17,12 @@ const SOUNDS := {
 	&"shot": [preload("res://audio/night/shot.ogg"), -14.0, 0.12],
 	&"pulse": [preload("res://audio/night/pulse.ogg"), -18.0, 0.27],
 	&"charge": [preload("res://audio/night/charge.ogg"), -19.0, 0.30],
-	&"watchlight": [preload("res://audio/night/watchlight.ogg"), -11.0, 0.23],
+	&"watchlight": [preload("res://audio/night/watchlight.ogg"), -14.0, 0.23],
 	&"coal": [preload("res://audio/night/coal.ogg"), -14.0, 0.22],
 	&"burst": [preload("res://audio/night/burst.ogg"), -13.0, 0.20],
 	&"tide": [preload("res://audio/night/tide.ogg"), -14.0, 0.36],
+	&"eclipse_cast": [preload("res://audio/night/eclipse_cast.ogg"), -18.0, 0.55],
+	&"eclipse_pull": [preload("res://audio/night/eclipse_pull.ogg"), -18.0, 0.78],
 	&"stormglass": [preload("res://audio/night/stormglass.ogg"), -17.0, 1.5],
 	&"storm_cast": [preload("res://audio/night/storm_cast.ogg"), -19.0, 0.36],
 	&"storm_arc": [preload("res://audio/night/storm_arc.ogg"), -19.0, 0.28],
@@ -56,7 +58,7 @@ const MAX_VOICES := 12
 const INTERFACE := [&"navigate", &"confirm", &"back", &"place", &"upgrade"]
 const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
 const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
-const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"tide", &"stormglass", &"storm_cast", &"storm_arc", &"storm_jump", &"bolt", &"hit", &"pop"]
+const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"tide", &"eclipse_cast", &"eclipse_pull", &"stormglass", &"storm_cast", &"storm_arc", &"storm_jump", &"bolt", &"hit", &"pop"]
 const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig", &"drip"]
 const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup"]
 var mix := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}

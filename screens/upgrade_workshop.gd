@@ -26,6 +26,9 @@ const ITEMS := {
 	"undertow": ["Undertow", "Push shadows farther back.", "%.0f"],
 	"high_tide": ["High Tide", "Sweep a wider path through the crowd.", "%.0f"],
 	"rising_waters": ["Rising Waters", "Keep damaging pools on the ground longer.", "%.1fs"],
+	"gravity": ["Gravity", "Pull shadows into orbit faster.", "+%.0f%%"],
+	"event_horizon": ["Event Horizon", "Catch shadows farther from the black hole.", "%.0f"],
+	"singularity": ["Singularity", "Keep the black hole active longer.", "%.2fs"],
 	"conduction": ["Conduction", "Let each strike jump to one more shadow.", "%.0f jumps"],
 	"downpour": ["Downpour", "Widen each cloud’s reach to catch more shadows.", "%.0f"],
 	"thunderhead": ["Thunderhead", "Keep each storm alive for one more strike.", "%.1fs"],
@@ -38,6 +41,7 @@ var selected := "health"
 var tabs := {}
 var buttons := {}
 var portraits := {}
+var sparks := {}
 var sidebar := GridContainer.new()
 var details := VBoxContainer.new()
 var preview := preload("res://ui/upgrade_preview.gd").new()
@@ -98,6 +102,10 @@ func _add_tab(key: String) -> void:
 		portrait.position = Vector2(7, 2)
 		portrait.size = Vector2(40, 40)
 		tab.add_child(portrait)
+		var marker := CODEX.SPARKS.new(true)
+		sparks[key] = marker
+		marker.position = Vector2(55, 33)
+		tab.add_child(marker)
 
 
 func _add_item(kind: String) -> void:
@@ -159,6 +167,8 @@ func value(kind: String, extra := 0) -> float:
 		"slow_duration": return game.slow_duration(extra)
 		"splash": return game.splash_radius(extra)
 		"undertow", "high_tide", "rising_waters": return game.tide_stat(kind, extra)
+		"gravity": return (game.eclipse_stat(kind, extra) - 1.0) * 100
+		"event_horizon", "singularity": return game.eclipse_stat(kind, extra)
 		"conduction", "downpour", "thunderhead": return game.storm_stat(kind, extra)
 		"reach", "long_lens", "lob": return game.specialist_stat(kind, extra)
 		_: return game.specialist_stat(kind, extra) * 100
@@ -197,7 +207,7 @@ func refresh(touch: bool) -> void:
 		tab.accessibility_name = "Locked" if locked else _title(key)
 		if portraits.has(key):
 			portraits[key].revealed = not locked
-			portraits[key].trim_tier = 0 if locked else UPGRADES.trim_tier(key, levels)
+			sparks[key].tier = 0 if locked else UPGRADES.trim_tier(key, levels)
 		tab.add_theme_stylebox_override("normal", active_style if key == category else idle_style)
 		affordable[key] = false
 		for kind in GROUPS[key]:
@@ -264,7 +274,8 @@ func _paint_tab(key: String) -> void:
 		tab.draw_texture_rect(preload("res://art/lantern.svg"), Rect2(12, 7, 30, 30), false)
 	if key == "all":
 		MENU.seal(tab, Vector2(27, 22), MENU.GOLD)
-	tab.draw_string(font, Vector2(55, 28), tab.accessibility_name, HORIZONTAL_ALIGNMENT_LEFT, tab.size.x - 74, 16, ink)
+	var tier: int = sparks[key].tier if key in sparks else 0
+	tab.draw_string(font, Vector2(55, 22 if tier else 28), tab.accessibility_name, HORIZONTAL_ALIGNMENT_LEFT, tab.size.x - 74, 16, ink)
 	if affordable.get(key, false):
 		var point := Vector2(tab.size.x - 16, 22)
 		tab.draw_texture_rect(MENU.GLOW, Rect2(point - Vector2.ONE * 12, Vector2.ONE * 24), false, Color(MENU.GOLD, 0.52))

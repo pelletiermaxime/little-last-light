@@ -16,6 +16,9 @@ var title := ""
 var tint := MENU.GOLD
 var hint := ""
 var clock := 0.0
+var motion_time := 0.0
+var tab_portrait: PORTRAIT
+var pass_duration := HALF
 var capped := false
 var rank := -1
 var current_trim := 0
@@ -23,8 +26,13 @@ var next_trim := 0
 var face := MENU.serif()
 var font := ThemeDB.fallback_font
 var frame := MENU.box(Color.TRANSPARENT, Color("#38516a"))
+const ECLIPSE := preload("res://turrets/eclipse.gd")
+var vortex := ECLIPSE.DISK.new()
+var pack := Node2D.new()
+var pack_points := PackedVector2Array()
 var storm_preview := preload("res://art/stormcloud.gd").new()
 var portrait := PORTRAIT.new("damage", MENU.GOLD)
+var sparks := preload("res://art/wandering_sparks.gd").new()
 @onready var display := get_node("/root/DisplaySettings")
 
 
@@ -33,6 +41,12 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	portrait.revealed = true
 	add_child(portrait)
+	portrait.add_child(sparks)
+	vortex.material.set_shader_parameter("illustration", 1.0)
+	add_child(vortex)
+	add_child(pack)
+	pack.draw.connect(_draw_pack)
+	pack.hide()
 	add_child(storm_preview)
 	storm_preview.z_index = 0
 	storm_preview.hide()
@@ -61,9 +75,15 @@ func configure(panel, heading: String, accent: Color, description: String) -> vo
 	tint = accent
 	hint = description
 	kind = panel.selected
+	if tab_portrait:
+		tab_portrait.pose()
+	tab_portrait = workshop.portraits.get(panel.category)
 	storm_preview.hide()
+	vortex.hide()
+	pack.hide()
 	rank = panel.levels[kind]
 	capped = rank == game.upgrade_cap(kind)
+	pass_duration = game.eclipse_stat("singularity") + 0.8 if tower == "eclipse" else HALF
 	clock = 0.0
 	portrait.entry = tower
 	portrait.visible = panel.category != "lantern" or kind == "proximity"
@@ -81,19 +101,29 @@ func _layout() -> void:
 	var factor := maxf(_scale_factor(), 0.1)
 	portrait.size = Vector2.ONE * 80 * factor
 	portrait.position = size / 2 + TOWER_POSITION * factor - portrait.size / 2
+	sparks.position = portrait.size * 0.5 + Vector2(0, 47) * factor
+	sparks.scale = Vector2.ONE * factor / sparks.SCALE
 
 
 func _process(delta: float) -> void:
-	clock = fmod(clock + delta, HALF * 2)
+	clock = fmod(clock + delta, pass_duration * 2)
+	motion_time += delta
 	queue_redraw()
+
+
+func _pose(loaded: float, flash: float, angle := 0.0) -> void:
+	# The sidebar shows the owned tier even during the next-level preview.
+	portrait.pose(motion_time, loaded, flash, angle)
+	if tab_portrait:
+		tab_portrait.pose(motion_time, loaded, flash, angle)
 
 
 func _draw() -> void:
 	if kind.is_empty() or size.y < 100:
 		return
-	var extra := int(not capped and (display.reduce_effects or clock >= HALF))
-	portrait.trim_tier = next_trim if extra else current_trim
-	var t := 0.49 if display.reduce_effects else fmod(clock, HALF)
+	var extra := int(not capped and (display.reduce_effects or clock >= pass_duration))
+	sparks.tier = next_trim if extra else current_trim
+	var t := 0.49 if display.reduce_effects else fmod(clock, pass_duration)
 	var value: float = workshop.value(kind, extra)
 	var area := Rect2(Vector2.ZERO, size)
 	draw_texture_rect(WOODS, area, false, Color("#b4cede"))
@@ -112,6 +142,8 @@ func _draw() -> void:
 		_coal(t, extra)
 	elif workshop.category == "tidecaller":
 		_wave(t, extra)
+	elif workshop.category == "eclipse":
+		_eclipse(t, extra)
 	elif workshop.category == "stormglass":
 		_storm(t, extra)
 	else:
@@ -125,7 +157,7 @@ func _draw() -> void:
 	var ink := MENU.GOLD if extra else MENU.SILVER
 	draw_string(font, Vector2(0, 26), label, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 16, 14 if small else 16, ink)
 	if not capped and not display.reduce_effects:
-		draw_line(Vector2(0, 39), Vector2(size.x * t / HALF, 39), Color(ink, 0.48), 1.5)
+		draw_line(Vector2(0, 39), Vector2(size.x * t / pass_duration, 39), Color(ink, 0.48), 1.5)
 	var bottom := 50 if small else 36
 	draw_rect(Rect2(0, size.y - bottom, size.x, bottom), Color("#041121d8"))
 	draw_multiline_string(font, Vector2(8, size.y - bottom + 22), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x - 16, 14 if small else 16, 2, MENU.SILVER)
@@ -167,6 +199,7 @@ func _lantern(t: float, value: float) -> void:
 			var delay: float = 1.0 / (game.turret_shots_per_second() * value)
 			var flash := maxf(0, 1 - fmod(t, delay) * 5)
 			var target := Vector2(84, -36)
+			_pose(fmod(t, delay) / delay, flash, TOWER_POSITION.angle_to_point(target))
 			draw_line(Vector2(-130, 0), target, Color(MENU.GOLD, flash), 3, true)
 			_shadow(target, 1 - fmod((1 + floorf(t / delay)) * value, 10) / 10, flash)
 
@@ -199,6 +232,7 @@ func _shot(t: float, extra: int) -> void:
 		damage *= 1 + bonus
 	var since := fmod(elapsed, interval)
 	var flash := maxf(0, 1 - since * 4) if elapsed >= 0 else 0.0
+	_pose(since / interval if elapsed >= 0 else 1.0, flash)
 	var hp: float = game.turret_damage() * (5 if sniper else 2.5)
 	var hits_per_kill := ceilf(hp / damage)
 	var remaining := 1.0 - fmod(hits, hits_per_kill) * damage / hp
@@ -217,6 +251,7 @@ func _pulse(t: float, extra: int) -> void:
 	var duration: float = game.slow_duration(extra if kind == "slow_duration" else 0)
 	var strength: float = game.slow_strength(extra if kind == "slow_strength" else 0)
 	var age := fmod(t, interval)
+	_pose(age / interval, maxf(0, 1 - age * 4))
 	var radius := minf(175, age * 600)
 	draw_circle(Vector2(-130, 0), radius, Color(tint, 0.12 if age < duration else 0.03))
 	draw_circle(Vector2(-130, 0), radius, Color(tint, maxf(0, 1 - age)), false, 2, true)
@@ -233,6 +268,7 @@ func _coal(t: float, extra: int) -> void:
 	var radius: float = game.splash_radius(extra if kind == "splash" else 0)
 	var core: float = game.specialist_stat("hot_core", extra if kind == "hot_core" else 0)
 	var age := fmod(t, HALF * 0.5) - 0.25
+	_pose(smoothstep(0, HALF * 0.5 - 0.25, age) if age >= 0 else 1.0, 0)
 	var point := Vector2(62, 10)
 	var f := clampf(age / flight, 0, 1)
 	var coal := Vector2(-130, 0).lerp(point, f) + Vector2.UP * 54 * sin(f * PI)
@@ -258,6 +294,53 @@ func _coal(t: float, extra: int) -> void:
 		_shadow(point + offset, 1 - damage if hit else 1.0, flash if hit else 0.0)
 
 
+func _eclipse(t: float, extra: int) -> void:
+	var duration: float = game.eclipse_stat("singularity", extra if kind == "singularity" else 0)
+	var radius: float = game.eclipse_stat("event_horizon", extra if kind == "event_horizon" else 0)
+	var strength: float = game.eclipse_stat("gravity", extra if kind == "gravity" else 0)
+	var center := Vector2(54, 0)
+	var factor := _scale_factor()
+	# Keep the same framing and tempo on both sides of the comparison.
+	var zoom := minf(0.82 * factor, (size.y * 0.5 - 50) / (game.eclipse_stat("event_horizon") + 10))
+	var beat := minf(t / ECLIPSE.INTERVAL, 3.0)
+	var phase := beat - floorf(beat)
+	var opened := smoothstep(0, 0.18, t) * (1.0 - smoothstep(duration, duration + ECLIPSE.DISK.FADE, t))
+	_pose(opened, sin(phase * PI) ** 2)
+	if t < ECLIPSE.DURATION and not display.reduce_effects:
+		var origin := TOWER_POSITION + Vector2(0, -5)
+		var spark := origin.lerp(center, phase)
+		draw_line(origin, center, Color(ECLIPSE.DISK.PEARL, 0.38), 1.2, true)
+		draw_texture_rect(MENU.GLOW, Rect2(spark - Vector2(20, 20), Vector2(40, 40)), false, tint)
+		draw_circle(spark, 2.8, ECLIPSE.DISK.PEARL)
+	vortex.position = size / 2 + center * factor
+	vortex.pose(radius * zoom, t, duration, beat, display.reduce_effects)
+	pack.position = vortex.position
+	pack.scale = Vector2.ONE * zoom
+	pack.show()
+	pack_points.clear()
+	var active := minf(t, duration)
+	var release := maxf(0.0, t - duration)
+	# Emphasize the three contractions, then coast during Singularity's extra hold.
+	var pulls := floorf(beat) + smoothstep(0.1, 0.9, phase)
+	var turn := active * 0.65 + pulls * 1.22
+	for i in 5:
+		var start := 92.0
+		if i == 0 and kind == "event_horizon":
+			start = game.eclipse_stat(kind) + 3.5
+		var angle := i * TAU / 5
+		var point := Vector2.from_angle(angle) * start
+		if start <= radius:
+			var distance := lerpf(27.0, start, pow(1.0 - pulls / 3.0, strength))
+			point = Vector2.from_angle(angle + turn) * distance + Vector2.LEFT * release * 118
+		pack_points.append(point)
+	pack.queue_redraw()
+
+
+func _draw_pack() -> void:
+	for point in pack_points:
+		pack.draw_texture_rect_region(ENEMY.PURSUER_ATLAS, Rect2(point - Vector2(20, 17), Vector2(40, 34)), ENEMY.BODY_REGIONS[1])
+
+
 func _storm(t: float, extra: int) -> void:
 	const STORM := preload("res://turrets/stormglass.gd")
 	const ZOOM := 0.65
@@ -269,6 +352,8 @@ func _storm(t: float, extra: int) -> void:
 	var age := lerpf(-STORM.CLOUD.FLIGHT, game.storm_stat("thunderhead") + 0.7, t / HALF)
 	if display.reduce_effects:
 		age = STORM.FIRST_BOLT + 0.04
+	var launched := age + STORM.CLOUD.FLIGHT
+	_pose(smoothstep(0, STORM.INTERVAL, launched), maxf(0, 1 - launched * 5))
 	var bolts := maxi(0, 1 + floori((minf(age, life) - STORM.FIRST_BOLT) / STORM.BOLT_INTERVAL))
 	var since := age - STORM.FIRST_BOLT - (bolts - 1) * STORM.BOLT_INTERVAL
 	var path := PackedVector2Array()
@@ -293,6 +378,7 @@ func _wave(t: float, extra: int) -> void:
 	var push: float = game.tide_stat("undertow", extra if kind == "undertow" else 0)
 	var duration: float = game.tide_stat("rising_waters", extra if kind == "rising_waters" else 0)
 	var front := t * 320
+	_pose(smoothstep(0, HALF - 0.3, t), maxf(0, 1 - t * 4))
 	for i in range(40, 241, 40):
 		var fade := clampf((duration - (front - i) / 320) * 3, 0, 1)
 		if i <= front:

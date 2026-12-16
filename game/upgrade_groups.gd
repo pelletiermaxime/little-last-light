@@ -9,7 +9,7 @@ const GROUPS := {
 	"ember": ["splash", "lob", "hot_core"],
 	"tidecaller": ["undertow", "high_tide", "rising_waters"],
 	"stormglass": ["conduction", "downpour", "thunderhead"],
-	"eclipse": [],
+	"eclipse": ["gravity", "event_horizon", "singularity"],
 }
 
 
