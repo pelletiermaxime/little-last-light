@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="352" height="480" viewBox="-85 -232 176 240">
+  <defs>
+    <linearGradient id="bark">
+      <stop stop-color="#140f19"/><stop offset=".6" stop-color="#2a1823"/><stop offset="1" stop-color="#4a2426"/>
+    </linearGradient>
+    <g id="fork">
+      <path fill="#1b121b" d="M0 0L9 -23 8 -34 16 -50 11 -34 12 -26 23 -36 39 -37 51 -45 41 -36 27 -34 13 -21 7 -4Z"/>
+      <path fill="#2b1821" d="M28 -34L38 -47 39 -55 39 -47 32 -34Z M9 -28L-4 -45 -7 -58 -2 -45 10 -31Z"/>
+      <path fill="#713328" d="M13 -20L24 -31 35 -35 24 -33Z"/>
+      <path fill="#c74b27" d="M38 -47L39 -56 42 -51 39 -47 M32 -37L29 -42 35 -39Z"/>
+    </g>
+  </defs>
+  <g xmlns:xlink="http://www.w3.org/1999/xlink">
+    <use xlink:href="#fork" transform="translate(-34 -124) scale(-.76 .87)"/>
+    <use xlink:href="#fork" transform="translate(28 -119) rotate(21)"/>
+    <use xlink:href="#fork" transform="translate(-3 -154) rotate(-14)"/>
+    <use xlink:href="#fork" transform="translate(-4 -103) scale(-1.1 1.17)"/>
+    <use xlink:href="#fork" transform="translate(-1 -72) rotate(2) scale(.86 .97)"/>
+    <use xlink:href="#fork" transform="translate(14 -182) scale(.7 .8)"/>
+  </g>
+  <path fill="url(#bark)" d="M-16 0L-9 -25 -12 -48 -5 -79 -8 -97 -36 -121 -41 -136 -31 -123 -10 -111 -13 -136 -9 -156 -23 -173 -28 -190 -19 -174 -6 -165 4 -178 7 -194 20 -208 11 -192 10 -177 -3 -153 -5 -131 0 -115 25 -123 30 -142 31 -119 3 -103 8 -77 3 -55 11 -61 4 -45 8 -19 14 0 7 -6 2 4 -2 -5 -5 1 -8 -8Z"/>
+  <path fill="#39202a" d="M-10 -5L-6 -31 -9 -51 -3 -74 -4 -45 0 -24Z M-3 -83L-6 -107 -23 -116 -3 -111 1 -89Z"/>
+  <path fill="#120e18" d="M-5 -7L-3 -24 -6 -50 1 -68 -2 -48 4 -22 2 -10 -2 -18Z M-2 -89L0 -108 -5 -126 -3 -107Z"/>
+  <path fill="#9f3924" d="M8 -14L1 -31 0 -45 -3 -58 3 -46 4 -32Z M3 -71L5 -88 -1 -101 7 -90Z M7 -108L25 -123 28 -132 27 -120Z"/>
+  <path fill="#ff6922" d="M8 -14L2 -31 1 -44 3 -34Z M4 -80L5 -89 1 -97 6 -89Z M-5 -50L-2 -64 -3 -54Z"/>
+</svg>
