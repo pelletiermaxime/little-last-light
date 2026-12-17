@@ -156,6 +156,7 @@ func check() -> void:
 	scene.encounters._spawn_enemy()
 	var newcomer = get_nodes_in_group("enemies")[-1]
 	expect(newcomer.frozen and newcomer.process_mode == Node.PROCESS_MODE_DISABLED, "Freeze an arrival before its first frame")
+	expect(newcomer.rime != null and newcomer.rime.locked, "Stillness encases an arrival before its first frame")
 	expect(not newcomer.health_bar_visible(), "Full-health pursuers have no bar")
 	newcomer.position = scene.lantern.position
 	pickups._process(0.1)
@@ -188,6 +189,8 @@ func check() -> void:
 	pickups._process(1.0)
 	expect(charger.process_mode == Node.PROCESS_MODE_INHERIT and newcomer.process_mode == Node.PROCESS_MODE_INHERIT, "Expiration restores enemy processing")
 	expect(not charger.frozen and not newcomer.frozen and charger.slow_remaining == 1.5, "Thaw reveals the previous unexpired slow")
+	expect(charger.rime.visible and not charger.rime.locked, "Thaw keeps frost on the slowed Charger")
+	expect(not newcomer.rime.visible and newcomer.body.material == null, "Thaw clears all frost on an unslowed enemy")
 	display.reduce_effects = true
 	display.changed.emit()
 	pickups.active = true

@@ -9,6 +9,7 @@ var tail := Sprite2D.new()
 
 
 func _ready() -> void:
+	rime_radius = 11.0 if fragment else 19.0
 	speed = 155.0 if fragment else 126.0
 	turn_speed = 4.6 if fragment else 2.2
 	contact_damage_per_second = 6.0 if fragment else 13.0
@@ -30,12 +31,7 @@ func _process(delta: float) -> void:
 
 func _draw_body() -> void:
 	var size := 0.56 if fragment else 0.87
-	var tint := Color.WHITE
-	if frozen or freeze_left > 0.0:
-		tint = Color(0.48, 1.45, 2.0)
-	elif slow_remaining > 0.0:
-		tint = Color(0.52, 1.7, 1.1)
-	body.draw_texture_rect(SHELL, Rect2(Vector2(-30, -19.5) * size, Vector2(50, 39) * size), false, tint)
+	body.draw_texture_rect(SHELL, Rect2(Vector2(-30, -19.5) * size, Vector2(50, 39) * size), false)
 
 
 func take_damage(amount: float, play_hit_sound := true) -> void:

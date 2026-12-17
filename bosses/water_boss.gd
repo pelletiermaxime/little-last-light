@@ -20,6 +20,7 @@ func _create_body() -> void:
 
 
 func _ready() -> void:
+	rime_radius = 45.0
 	max_health = 700.0
 	speed = 78.0
 	turn_speed = PI / 6.0
@@ -80,7 +81,6 @@ func set_hit_flash(active: bool) -> void:
 
 
 func _draw() -> void:
-	_draw_status(self, 90.0)
 	if arrival_remaining > 0:
 		draw_arc(Vector2.ZERO, 46, 0, TAU, 48, Color("#9be8ff"), 3, true)
 	HEALTH.draw_overhead(self, 53.0)

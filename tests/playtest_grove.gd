@@ -3,6 +3,8 @@ extends SceneTree
 # godot --windowed --script tests/playtest_grove.gd
 # F5 resets the encounter. The campaign and leaderboard are never used.
 const CINDER := preload("res://tests/ashen/cinder.gd")
+const TUNNEL := preload("res://tests/ashen/tunnel.gd")
+const GIANT := preload("res://tests/ashen/giant.gd")
 const DURATION := 90.0
 var game
 var grove
@@ -10,6 +12,9 @@ var heat
 var title: VBoxContainer
 var waiting := true
 var next_pack := 0.0
+var next_tunnel := 0.0
+var next_giant := 0.0
+var burrows := 0
 var wave := 0
 var capture := OS.get_environment("LLL_GROVE_CAPTURE")
 var disposable_files: Array[String] = []
@@ -22,7 +27,7 @@ func _initialize() -> void:
 func _launch() -> void:
 	ProjectSettings.set_setting("leaderboard/api_url", "")
 	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
-	root.title = "Little Last Light   ·   Ashen Grove   ·   F5 to restart"
+	root.title = "Little Last Light   ·   Ashen Grove   ·   Charred Giant   ·   F5 to restart"
 	game = load("res://main.tscn").instantiate()
 	game.save_path = "user://grove-demo-%s.json" % Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(game)
@@ -75,8 +80,8 @@ func _title_card(hud: CanvasLayer) -> void:
 	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	title.offset_top = 85
 	title.add_theme_constant_override("separation", 4)
-	for line in [["A S H E N   G R O V E", 28, "ffdfaa"], ["Survive 90 seconds   ·   ×1.5 energy", 15, "ffac76"],
-			["Move or dim the lantern when the ground cracks", 15, "f4e6db"], ["Press Space or Ⓐ to begin", 15, "ffce88"]]:
+	for line in [["A S H E N   G R O V E", 28, "ffdfaa"], ["The Charred Giant   ·   Survive 90 seconds", 15, "ffac76"],
+			["Boost the Watchlight to crack its armor.", 15, "f4e6db"], ["Press Space or Ⓐ to begin", 15, "ffce88"]]:
 		var label := Label.new()
 		label.text = line[0]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -102,7 +107,10 @@ func _begin() -> void:
 	heat.hide()
 	waiting = true
 	title.show()
-	next_pack = 0.0
+	next_giant = 0.25
+	next_pack = 12.0
+	next_tunnel = 16.0
+	burrows = 0
 	wave = 0
 
 
@@ -141,6 +149,21 @@ func _advance() -> void:
 	if time >= DURATION:
 		game.end_run(true)
 		return
+	if time >= next_giant:
+		var arena: Rect2 = game.get_arena_rect()
+		var side := 1 if int(next_giant / 32) % 2 == 0 else -1
+		var offset := Vector2(side * minf(430, arena.size.x * 0.42), -68)
+		_giant(arena.get_center() + offset)
+		next_giant += 32.0
+	if time >= next_tunnel:
+		var rect: Rect2 = game.get_arena_rect()
+		var ray := Vector2.from_angle(2.74 + burrows * 2.4)
+		var start := rect.get_center() + ray * minf(530, rect.size.x * 0.46)
+		if start.distance_to(game.lantern.position) < 300:
+			start = rect.get_center() * 2 - start
+		_dig(start.clamp(rect.position, rect.end))
+		burrows += 1
+		next_tunnel += 12.0 if time < 45.0 else 9.0
 	if time < next_pack:
 		return
 	var size: Vector2 = game.get_arena_rect().size
@@ -157,6 +180,22 @@ func _advance() -> void:
 		_spawn(point, point.direction_to(game.lantern.position), false)
 	wave += 1
 	next_pack += [4.1, 3.55, 3.15][strength]
+
+
+func _giant(point: Vector2) -> Node2D:
+	var giant := GIANT.new()
+	giant.position = point
+	giant.target = game.lantern
+	giant.heading = point.direction_to(game.lantern.position)
+	game.add_child(giant)
+	return giant
+
+
+func _dig(point: Vector2) -> Node2D:
+	var tunnel := TUNNEL.new()
+	tunnel.position = point
+	game.add_child(tunnel)
+	return tunnel
 
 
 func _spawn(point: Vector2, direction: Vector2, fragment: bool) -> void:
@@ -182,7 +221,8 @@ func _capture() -> void:
 		await RenderingServer.frame_post_draw
 	_shot("start")
 	_start()
-	for instant in [2.3, 4.32, 4.77, 10.3]:
+	game.lantern.set_brightness(0)
+	for instant in [1.0, 4.5, 6.5, 8.0, 10.0, 12.5]:
 		while game.lantern.running and game.lantern.elapsed < instant:
 			await RenderingServer.frame_post_draw
 		_shot(str(instant))
@@ -193,6 +233,9 @@ func _capture() -> void:
 func _shot(label: String) -> void:
 	print(label, " HP ", game.lantern.health, " towers ", get_node_count_in_group("turrets"), " enemies ", get_node_count_in_group("enemies"))
 	var frame := root.get_texture().get_image()
+	if root.use_hdr_2d:
+		frame.convert(Image.FORMAT_RGB8)
+		frame.linear_to_srgb()
 	frame.resize(1200, roundi(1200.0 * frame.get_height() / frame.get_width()), Image.INTERPOLATE_LANCZOS)
 	frame.save_png(capture.path_join(label + ".png"))
 

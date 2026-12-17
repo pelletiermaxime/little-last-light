@@ -53,7 +53,6 @@ func _part(region: Rect2, point: Vector2, angle: float, size: Vector2, intensity
 
 
 func _draw() -> void:
-	boss._draw_status(self, 96.0)
 	var breath := sin(clock * 2.1)
 	var rise := smoothstep(0.0, 1.8, 3.0 - boss.arrival_remaining) if animated else 1.0
 	var drift := sin(clock * 1.53)

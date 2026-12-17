@@ -66,15 +66,18 @@ func _check() -> void:
 		pulse.cooldown = 0
 		pulse._process(0.01)
 		assert(enemy.freeze_left == (1.0 if i == 4 else 0.0))
+		assert(enemy.rime.locked == (i == 4))
 	var position: Vector2 = enemy.position
 	enemy._process(1.0)
 	assert(enemy.position == position and enemy.freeze_left == 0)
+	assert(enemy.rime.visible and not enemy.rime.locked)
 	enemy._process(0.1)
 	assert(enemy.position != position)
 	game.encounters._spawn_boss()
 	var boss = get_nodes_in_group("bosses")[0]
 	boss.apply_pulse(pulse, true)
 	assert(boss.freeze_left == 0)
+	assert(boss.rime.visible and not boss.rime.locked)
 	game.end_run(true)
 	game.continue_to_preparation()
 	prep.open_view(prep.View.UPGRADES)

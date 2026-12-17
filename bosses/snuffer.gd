@@ -35,6 +35,7 @@ func _create_body() -> void:
 
 
 func _ready() -> void:
+	rime_radius = 50.0
 	max_health = 1200.0
 	slow_susceptibility = 0.5
 	super._ready()

@@ -79,7 +79,6 @@ func _part(region: Rect2, point: Vector2, angle: float, size: Vector2, tint := C
 
 
 func _draw() -> void:
-	boss._draw_status(self, 100.0)
 	var rise := smoothstep(0.0, 2.4, 3.0 - boss.arrival_remaining) if animated else 1.0
 	var breath := sin(clock * 2.6)
 	var heat := EMBER if boss.desperate else (Color("#df95ff") if boss.enraged else VIOLET)

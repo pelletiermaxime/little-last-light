@@ -30,6 +30,10 @@ func _settings() -> void:
 	queue_redraw()
 
 
+func set_rime(cold: float) -> void:
+	water.set_shader_parameter("cold", cold)
+
+
 func hit() -> void:
 	# Let the ripple travel through rapid hits.
 	if animated and ripple < 0.32:

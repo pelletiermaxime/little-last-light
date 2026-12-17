@@ -27,6 +27,7 @@ var keeper := preload("res://art/rainkeeper.gd").new()
 
 
 func _ready() -> void:
+	rime_radius = 48.0
 	max_health = 1100.0
 	speed = 78.0
 	contact_distance = 30.0

@@ -25,6 +25,7 @@ func _create_body() -> void:
 
 
 func _ready() -> void:
+	rime_radius = 19.0
 	super._ready()
 	add_to_group("chargers")
 	z_index = 2
@@ -125,13 +126,8 @@ func _draw() -> void:
 	elif state == State.RECOVERY:
 		sweep = -0.32
 		color = Color(0.62, 0.59, 0.67)
-	_draw_status(self, 39.0)
 	if hit_flash:
 		color = Color(2.1, 2.0, 1.5)
-	elif frozen or freeze_left > 0:
-		color = Color(0.55, 1.15, 1.9)
-	elif slow_remaining > 0.0:
-		color = Color(0.66, 1.45, 1.2)
 	var angle := forward.angle()
 	for sign_y in [-1.0, 1.0]:
 		draw_set_transform(forward * 2.0, angle + sign_y * sweep, Vector2(0.86, 0.86 * sign_y))

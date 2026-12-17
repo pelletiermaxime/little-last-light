@@ -37,6 +37,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Ember Pots aim for the largest group they can hit, favoring the closer target when groups are the same size.
 - Watchlight beams have a crisp laser sound. Before upgrades and lantern boosts, Watchlights now fire every 3.75 seconds instead of 4.5.
 - Frostbell releases a soft rush of cold air with each pulse.
+- Frost traces the edges of slowed enemies. A shell of ice forms around frozen enemies. Both effects keep each enemy’s original colors visible.
 - Watch Firstlight’s barrel extend, Frostbell’s crystal rise and the Ember Pot’s flame grow as they reload.
 - Damage and fire rate upgrades now start at 360 and 300 energy. The first three slow upgrades together cost 200 energy. Lantern health starts at 100.
 - Energy gain now has 15 levels. Later levels give smaller bonuses and the final level brings passive income and boss rewards to triple their base value.

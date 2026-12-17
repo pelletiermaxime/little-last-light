@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="192" viewBox="-33 -24 60 48">
+  <defs>
+    <linearGradient id="shale" x1="0" y1="0" x2=".1" y2="1">
+      <stop stop-color="#926457"/><stop offset=".24" stop-color="#543945"/><stop offset=".55" stop-color="#2d2232"/><stop offset="1" stop-color="#180f22"/>
+    </linearGradient>
+    <linearGradient id="jade">
+      <stop stop-color="#1a504b"/><stop offset="1" stop-color="#72ffd8"/>
+    </linearGradient>
+    <g id="plate" stroke-linejoin="round">
+      <path d="M-30 -4L-20 -11L-8 -11L-2 -1L-17 1Z" fill="url(#shale)" stroke="#100c19" stroke-width="2"/>
+      <path d="M-23 -15L-10 -13L-2 -18L9 -11L6 1L-12 0Z" fill="url(#shale)" stroke="#100c19" stroke-width="2"/>
+      <path d="M-21 -14L-12 -11L-8 -6L-14 -9Z M-27 -5L-21 -10L-19 -9Z" fill="#e4ac70"/>
+      <path d="M-16 -10L-9 -7L-3 -10L-9 -4Z M-23 -6L-17 -4L-14 -1Z" fill="url(#jade)"/>
+      <path d="M-10 -19L2 -15L10 -17L18 -9L14 0L-3 0L-5 -10Z" fill="url(#shale)" stroke="#100c19" stroke-width="2"/>
+      <path d="M-8 -17L-3 -11L1 -13L6 -12Z" fill="#ffc784"/>
+      <path d="M-4 -11L1 -8L7 -11L6 -7L-1 -4Z" fill="url(#jade)"/>
+      <path d="M3 -15L12 -13L19 -7L22 0L8 2L5 -4Z" fill="#151421" stroke="#0d0b15" stroke-width="1.5"/>
+      <path d="M5 -11Q10 -11 16 -5L17 -2Q10 -1 5 -11" fill="#28cea9"/>
+      <path d="M9 -8L15 -5L16 -3Q11 -3 9 -8" fill="#f6ffe3"/>
+      <path d="M5 -13L13 -11L19 -5L12 -9Z" fill="#bd8059"/>
+      <path d="M18 -5L24 -4L21 0L20 -3Z" fill="#ffdd95"/>
+    </g>
+  </defs>
+  <path d="M-32 0L-18 -8L10 -8L18 0L10 8L-18 8Z" stroke="#170e1f" stroke-width="2" fill="#142025"/>
+  <use xlink:href="#plate"/>
+  <use xlink:href="#plate" transform="scale(1 -1)"/>
+  <path d="M-25 0L-16 -4L-10 0L-16 4Z M-16 0L-4 -6L4 0L-4 6Z M-6 0L3 -4L12 0L3 4Z" fill="#45323d" stroke="#130f1a" stroke-width="1.8"/>
+  <path d="M-13 0L-4 -4L-1 -2L-4 -2Z M-3 0L3 -2L8 0L3 2Z" fill="#e4aa73"/>
+</svg>

@@ -10,8 +10,7 @@ const PURSUER_ATLAS: Texture2D = preload("res://enemies/pursuer_atlas.svg")
 const BODY_REGIONS := [Rect2(4, 152, 128, 112), Rect2(164, 152, 128, 112), Rect2(324, 152, 128, 112)]
 # Sample inside the white swatch to avoid texture filtering at its edges.
 const BAR_REGION := Rect2(86, 6, 4, 4)
-const ICE_REGION := Rect2(96, 0, 128, 128)
-const MINT_REGION := Rect2(224, 0, 128, 128)
+const Rime := preload("res://art/rime.gd")
 
 @export var contact_distance: float = CONTACT_DISTANCE
 @export var speed: float = 85.0
@@ -38,6 +37,8 @@ var heading: Vector2 = Vector2.ZERO:
 		if is_instance_valid(body):
 			body.rotation = value.angle() if not value.is_zero_approx() else -PI / 2.0
 var body: Node2D
+var rime_radius := 15.0
+var rime: Rime
 var hit_flash := false
 var frozen := false:
 	set(value):
@@ -51,6 +52,7 @@ func _ready() -> void:
 	add_to_group("enemies")
 	get_node("/root/DisplaySettings").changed.connect(queue_redraw)
 	_create_body()
+	_refresh_status()
 	queue_redraw()
 	
 
@@ -171,29 +173,22 @@ func _create_body() -> void:
 	# Rotate the cached body while the health bar stays upright.
 	body = Node2D.new()
 	body.rotation = heading.angle() if not heading.is_zero_approx() else -PI / 2.0
-	body.draw.connect(_draw_cached_body)
+	body.draw.connect(_draw_body)
 	add_child(body)
-	_refresh_status()
 
 
 func _refresh_status() -> void:
-	# Only status transitions change the cached sprite. Hit flashes still
-	# use self_modulate and never affect the warning lines or health bar.
-	if body:
-		body.queue_redraw()
-	else:
-		queue_redraw()
-
-
-func _draw_status(canvas: Node2D, size: float) -> void:
-	if frozen or slow_remaining > 0.0:
-		var rect := Rect2(Vector2.ONE * (-size * 0.5), Vector2.ONE * size)
-		canvas.draw_texture_rect_region(PURSUER_ATLAS, rect, ICE_REGION if frozen or freeze_left > 0 else MINT_REGION, Color(1, 1, 1, 0.76))
-
-
-func _draw_cached_body() -> void:
-	_draw_status(body, 90.0 if is_in_group("bosses") else 32.0)
-	_draw_body()
+	# Stillness can catch a new arrival before its body exists.
+	if not is_node_ready():
+		return
+	var locked := frozen or freeze_left > 0.0
+	var active := locked or slow_remaining > 0.0
+	if active and not rime:
+		rime = Rime.new()
+		add_child(rime)
+		rime.setup(body if body else self, rime_radius)
+	if rime:
+		rime.set_status(active, locked)
 
 
 func health_bar_visible() -> bool:
@@ -206,12 +201,7 @@ func _mantle() -> int:
 
 
 func _draw_body() -> void:
-	var tint := Color.WHITE
-	if frozen or freeze_left > 0:
-		tint = Color(0.52, 1.18, 1.20)
-	elif slow_remaining > 0.0:
-		tint = Color(0.54, 1.67, 0.92)
-	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-19, -14, 32, 28), BODY_REGIONS[_mantle()], tint)
+	body.draw_texture_rect_region(PURSUER_ATLAS, Rect2(-19, -14, 32, 28), BODY_REGIONS[_mantle()])
 
 
 func _first_contact_fraction(movement: Vector2) -> float:
@@ -240,7 +230,7 @@ func take_damage(amount: float, play_hit_sound := true) -> void:
 func set_hit_flash(active: bool) -> void:
 	hit_flash = active
 	if body:
-		# Leave slow tint, health bars and attack warnings alone.
+		# Leave frost, health bars and attack warnings alone.
 		body.self_modulate = Color(2.1, 2.0, 1.5) if active else Color.WHITE
 		if not is_in_group("bosses"):
 			body.scale = Vector2(0.82, 1.09) if active and not frozen else Vector2.ONE

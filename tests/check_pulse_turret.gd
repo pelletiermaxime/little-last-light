@@ -84,6 +84,7 @@ func check() -> void:
 	enemy.speed = 100.0
 	pulse._process(0.01)
 	expect(enemy.health == enemy.max_health and is_equal_approx(enemy.slow_factor, 0.55), "Pulse slows without damage")
+	expect(enemy.rime.visible and not enemy.rime.locked, "Ordinary pulses leave frost without an ice shell")
 	expect(pulse.shot_time > 0.0 and pulse.cooldown == 3.0, "Visible pulse starts full cooldown")
 	enemy._process(0.5)
 	expect(is_equal_approx(enemy.position.x, 277.5), "Pursuer moves at 55 percent speed")
@@ -124,7 +125,9 @@ func check() -> void:
 	var boss = get_nodes_in_group("bosses")[0]
 	boss.apply_slow(0.55, 1.5)
 	expect(is_equal_approx(boss.slow_factor, 0.775), "Boss resists half the slowdown")
+	expect(boss.body.material == boss.water.water and boss.body.material.get_shader_parameter("cold") > 0, "Rime preserves the Drencher's water shader")
 	boss._process(1.5)
+	expect(not boss.rime.visible and boss.body.material.get_shader_parameter("cold") == 0.0, "Drencher thaws without losing refraction")
 	expect(boss.slow_remaining == 0.0 and boss.arrival_remaining == 1.5, "Slow expires normally during boss arrival")
 	boss.arrival_remaining = 0.0
 	boss.position = Vector2(100, 100)
