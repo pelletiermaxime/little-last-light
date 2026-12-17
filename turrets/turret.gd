@@ -116,9 +116,13 @@ func reset_attack() -> void:
 	queue_redraw()
 
 
+func can_receive_boost() -> bool:
+	return turret_type in ["damage", "sniper", "ember", "tidecaller", "stormglass", "eclipse"]
+
+
 func in_boost_range() -> bool:
 	var lantern := get_parent().get_node_or_null("Lantern")
-	return turret_type in ["damage", "sniper", "ember", "tidecaller", "stormglass", "eclipse"] and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
+	return can_receive_boost() and lantern != null and lantern.running and lantern.health > 0.0 and global_position.distance_squared_to(lantern.global_position) <= BOOST_RADIUS * BOOST_RADIUS
 
 
 func _cooldown_step(delta: float) -> float:
@@ -127,10 +131,18 @@ func _cooldown_step(delta: float) -> float:
 	return delta
 
 
+func _tick_cooldown(step: float) -> void:
+	# Carry the fraction of a frame past reload into the next shot. A ready
+	# tower never banks extra shots while waiting for a target or a projectile.
+	cooldown = cooldown - step if cooldown > 0.0 else 0.0
+	if is_zero_approx(cooldown) or cooldown <= -fire_interval:
+		cooldown = 0.0
+
+
 func _advance_cooldown(delta: float) -> float:
 	var was_boosted := boosted
 	var direct := in_boost_range()
-	ghost_boost = not direct and pickups and turret_type != "sentinel" and pickups.bonuses.has(pickups.Kind.TWIN) and global_position.distance_squared_to(pickups.twin) <= BOOST_RADIUS * BOOST_RADIUS
+	ghost_boost = not direct and pickups and pickups.bonuses.has(pickups.Kind.TWIN) and can_receive_boost() and global_position.distance_squared_to(pickups.twin) <= BOOST_RADIUS * BOOST_RADIUS
 	if direct and pickups and pickups.bonuses.has(pickups.Kind.AFTERGLOW):
 		afterglow = minf(3.0, pickups.bonuses[pickups.Kind.AFTERGLOW])
 	else:
@@ -139,7 +151,7 @@ func _advance_cooldown(delta: float) -> float:
 	var multiplier: float = get_parent().proximity_multiplier() if boosted else 1.0
 	# Scale remaining firing work, so entering/leaving range applies immediately
 	# without resetting the shot clock or changing the purchased upgrade stats.
-	cooldown = maxf(0.0, cooldown - _cooldown_step(delta) * multiplier)
+	_tick_cooldown(_cooldown_step(delta) * multiplier)
 	if boosted or was_boosted:
 		queue_redraw()
 	return multiplier
@@ -172,7 +184,7 @@ func _attack(delta: float) -> void:
 		if enemy != null:
 			shot_endpoint = enemy.global_position
 			shot_time = SHOT_DURATION
-			cooldown = fire_interval
+			cooldown += fire_interval
 			get_node("/root/GameAudio").play(SHOT_SOUNDS[turret_type], global_position)
 			var before: float = enemy.health
 			if precision_bonus > 0:
@@ -218,11 +230,13 @@ func _draw_boost() -> void:
 		draw_arc(Vector2.ZERO, 22, -PI/2, TAU * afterglow / 3.0 - PI/2, 32, Color("#56e8d0"), 2, true)
 		return
 	var source := to_local(pickups.twin if ghost_boost else lantern.global_position)
-	draw_line(Vector2.ZERO, source, Color("#ff9d244d"), 6.0, true)
-	draw_line(Vector2.ZERO, source, Color("#ffda72"), 2.0, true)
+	var glow := Color("#ff72ca4d") if ghost_boost else Color("#ff9d244d")
+	var beam := Color("#ff9ed7") if ghost_boost else Color("#ffda72")
+	draw_line(Vector2.ZERO, source, glow, 6.0, true)
+	draw_line(Vector2.ZERO, source, beam, 2.0, true)
 	if visual.motion:
 		var spark := source.lerp(Vector2.ZERO, visual.boost_phase)
-		draw_circle(spark, 5.0, Color("#ffad3866"))
+		draw_circle(spark, 5.0, Color("#ff72ca66") if ghost_boost else Color("#ffad3866"))
 		draw_circle(spark, 2.5, Color("#fffbd6"), true, -1, true)
 
 

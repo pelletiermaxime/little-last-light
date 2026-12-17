@@ -25,7 +25,7 @@ func _init() -> void:
 
 
 func _attack(delta: float) -> void:
-	cooldown = maxf(0.0, cooldown - _cooldown_step(delta))
+	_tick_cooldown(_cooldown_step(delta))
 	var was_pulsing := shot_time > 0.0
 	shot_time = maxf(0.0, shot_time - delta)
 	if cooldown <= 0.0:
@@ -39,7 +39,7 @@ func _attack(delta: float) -> void:
 				if effects and visual.motion:
 					effects.ripple(global_position, enemy, attack_range, FLASH_DURATION)
 				hit = true
-		cooldown = fire_interval if hit else IDLE_SEARCH_INTERVAL
+		cooldown = cooldown + fire_interval if hit else IDLE_SEARCH_INTERVAL
 		if hit:
 			pulses += 1
 			shot_time = FLASH_DURATION

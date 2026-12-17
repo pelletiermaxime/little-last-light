@@ -72,10 +72,11 @@ func _attack(delta: float) -> void:
 	var multiplier := _advance_cooldown(delta)
 	shot_time = maxf(0.0, shot_time - delta)
 	if pending_time > 0.0:
-		pending_time = maxf(0.0, pending_time - delta)
-		if pending_time == 0.0:
+		pending_time -= delta
+		if pending_time <= 0.000001:
+			pending_time = 0.0
 			_release_attack()
-	if cooldown == 0.0 and pending_time == 0.0:
+	if cooldown <= 0.0 and pending_time == 0.0:
 		var target := _find_target()
 		if target != null:
 			# Snapshot the landing point, so movement or a killed target cannot steer the coal.
@@ -84,7 +85,7 @@ func _attack(delta: float) -> void:
 			launched_damage = damage * multiplier
 			pending_time = flight_time
 			get_node("/root/GameAudio").play(&"coal", global_position)
-			cooldown = fire_interval
+			cooldown += fire_interval
 		else:
 			cooldown = IDLE_SEARCH_INTERVAL
 	if was_animating or pending_time > 0.0 or shot_time > 0.0:

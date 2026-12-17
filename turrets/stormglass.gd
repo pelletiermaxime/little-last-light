@@ -1,9 +1,8 @@
 extends "res://turrets/turret.gd"
 
-const KEEPER := preload("res://bosses/rainkeeper.gd")
 const CLOUD := preload("res://art/stormcloud.gd")
-const INTERVAL := KEEPER.POOL_WARNING + KEEPER.RAIN_STRIKE_INTERVAL
-const CHARGES := KEEPER.RAIN_STRIKES
+const INTERVAL := 1.2
+const CHARGES := 3
 const BASE_RADIUS := 72.0
 # Downpour widens the rain without reserving more space between clouds.
 const CLOUD_SPACING := BASE_RADIUS * 1.55

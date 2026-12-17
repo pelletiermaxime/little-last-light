@@ -100,14 +100,23 @@ func check() -> void:
 	assert(night.event == NIGHT.Event.NONE and pickups.bonuses[K.OVERCHARGE] == 8.0)
 	assert(pickups.discovered == ["OVERCHARGE"])
 	var turret = game.get_node("Turret")
+	lamp.position = Vector2(200, 300)
 	turret.position = lamp.position + Vector2(250, 0)
 	turret.cooldown = 5
 	turret._advance_cooldown(1)
 	assert(turret.cooldown == 3 and turret.fire_interval == 1.5)
 	collect(K.TWIN)
-	pickups.twin = turret.position
+	assert(pickups.timer_labels[K.TWIN].text == "Twin Flame · 10s")
+	assert(pickups.twin == lamp.position)
+	pickups._process(0.25)
+	assert(is_equal_approx(pickups.twin.distance_to(lamp.position), 80.0))
+	pickups._process(0.25)
 	turret._advance_cooldown(0)
 	assert(turret.boosted and turret.ghost_boost)
+	pickups._process(9.5)
+	turret._advance_cooldown(0)
+	assert(not pickups.bonuses.has(K.TWIN) and not turret.boosted)
+	assert(not pickups.timer_labels[K.TWIN].visible)
 	pickups.reset()
 	collect(K.AFTERGLOW)
 	assert(pickups.bonuses[K.AFTERGLOW] == 12.0)
@@ -125,7 +134,8 @@ func check() -> void:
 		lamp.take_damage(4)
 		lamp.take_damage(4)
 		assert(lamp.health == lamp.max_health)
-		pickups._process(0.6)
+		for frame in 33:
+			pickups._process(1.0 / 60.0)
 	lamp.take_damage(4)
 	assert(lamp.health == lamp.max_health - 4)
 	collect(K.BLACK_HOLE)
@@ -142,9 +152,9 @@ func check() -> void:
 	var trapped = game.encounters.ENEMY_SCENE.instantiate()
 	game.add_child(trapped)
 	trapped.position = lamp.position + Vector2(51, 0)
-	pickups._process(0.2)
+	pickups._process(0.1)
 	assert(trapped.health == 1.0 and trapped.position.distance_to(lamp.position) == 35)
-	pickups._process(0.2)
+	pickups._process(0.1)
 	assert(trapped.health == 0.75)
 	trapped.frozen = true
 	pickups._process(0.2)
@@ -152,14 +162,16 @@ func check() -> void:
 	trapped.queue_free()
 	pickups.reset()
 	assert(not pickups.vortex.visible)
+	enemy.health = 82
 	collect(K.FIREFLIES)
-	enemy.position = pickups._orbit(0)
+	enemy.position = pickups._orbit(4, lamp.elapsed + 0.1, lamp.position)
 	pickups._process(0.1)
-	assert(enemy.health == 77)
+	assert(enemy.health == 79)
 	collect(K.WILDFIRE)
 	enemy.position = lamp.position
-	pickups._process(0.11)
-	assert(enemy.health == 76)
+	pickups._process(0.1)
+	assert(enemy.health == 78)
+	pickups.reset()
 	var audio = root.get_node("GameAudio")
 	audio.stop_combat()
 	audio.muted = false
@@ -168,7 +180,7 @@ func check() -> void:
 	collect(K.THUNDER)
 	assert(pickups.bonuses[K.THUNDER] == 10.0 and not audio.active.has(&"pickup"))
 	pickups._process(0.01)
-	assert(enemy.health == 58)
+	assert(enemy.health == 60)
 	assert(audio.active.has(&"lightning") and not audio.active.has(&"bolt"))
 	night.start_event(NIGHT.Event.SPIRIT)
 	paused = true
@@ -185,6 +197,7 @@ func check() -> void:
 	lamp.elapsed = 890
 	night._process(0.1)
 	assert(night.event == NIGHT.Event.NONE)
+	check_area_damage(enemy)
 	game.end_run(true)
 	assert(night.sky == -1 and pickups.bonuses.is_empty() and pickups.trail.is_empty())
 	assert(not pickups.event_hint.visible and not pickups.timers.visible and not turret.boosted)
@@ -192,3 +205,24 @@ func check() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://night-check-%d.json" % OS.get_process_id()))
 	print("PASS: forecasts, navigation, effects, events, pickups, pause, final hush and reset")
 	quit()
+
+
+func check_area_damage(enemy) -> void:
+	for fps in [60, 200]:
+		pickups.reset()
+		enemy.position = lamp.position
+		enemy.health = 200.0
+		collect(K.WILDFIRE)
+		for i in fps * 12:
+			pickups._update_bonuses(1.0 / fps)
+		assert(enemy.health == 80.0 and pickups.trail.is_empty(), "Wildfire burns 120 times")
+		collect(K.BLACK_HOLE)
+		for i in fps * 10:
+			pickups._update_bonuses(1.0 / fps)
+		assert(enemy.health == 55.0, "Black Hole hits the core 100 times")
+	# A late frame can span ticks from two independently collected effects.
+	collect(K.BLACK_HOLE)
+	pickups._update_bonuses(0.05)
+	collect(K.WILDFIRE)
+	pickups._update_bonuses(0.27)
+	assert(enemy.health == 51.0, "Four pulls and three burns")

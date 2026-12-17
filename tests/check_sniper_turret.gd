@@ -34,6 +34,42 @@ func enemy_at(scene: Node2D, at: Vector2) -> Node2D:
 	return enemy
 
 
+func check_far_sight(scene: Node2D, sniper: Node2D) -> void:
+	scene.start_run()
+	scene.lantern.position = Vector2(900, 500)
+	var shadow := enemy_at(scene, sniper.position + Vector2(370, 0))
+	scene.encounters._spawn_boss()
+	var boss = get_first_node_in_group("bosses")
+	boss.position = sniper.position + Vector2(380, 0)
+	expect(sniper._find_target() == shadow, "Far sight ignores arriving bosses even when farthest")
+	boss.arrival_remaining = 0
+	expect(sniper._find_target() == boss, "Long lens extends priority to the exact range boundary")
+	boss.position.x += 0.1
+	expect(sniper._find_target() == shadow, "Far sight never bypasses range")
+	boss.position = sniper.position + Vector2(0, 239.9)
+	expect(sniper._find_target() == shadow, "A closer boss gets no priority below 240")
+	shadow.position.x += 20
+	expect(sniper._find_target() == boss, "A close boss remains a valid regular target")
+	shadow.position.x -= 20
+	boss.position = sniper.position + Vector2(0, 240)
+	sniper.cooldown = 0.5
+	sniper._process(0.2)
+	expect(sniper.aim_target == boss, "Reload aim prioritizes a boss at exactly 240")
+	sniper._process(0.31)
+	expect(sniper.shot_endpoint == boss.position and is_equal_approx(boss.max_health - boss.health, sniper.damage * 1.1), "Far sight I redirects the shot and applies its damage bonus once")
+	scene.encounters._spawn_rainkeeper()
+	var keeper = get_first_node_in_group("rainkeepers")
+	keeper._process(3.0)
+	keeper.position = sniper.position + Vector2(300, 0)
+	expect(sniper._find_target() == keeper, "The farthest eligible boss takes priority")
+	keeper.position = sniper.position + Vector2(240, 0)
+	expect(sniper._find_target() == boss, "Equal-distance bosses preserve tree order")
+	boss.hide()
+	expect(sniper._find_target() == keeper, "Hidden bosses cannot take priority")
+	keeper.queue_free()
+	expect(sniper._find_target() == shadow, "Losing all eligible bosses restores regular targeting")
+
+
 func check() -> void:
 	var scene := game()
 	var build = scene.get_node("BuildController")
@@ -149,6 +185,12 @@ func check() -> void:
 	expect(far.is_queued_for_deletion(), "Heavy shot can kill its target")
 	sniper._process(1.1)
 	expect(sniper.cooldown == sniper.IDLE_SEARCH_INTERVAL, "Killed targets do not leave a stale lock")
+	scene.encounters._spawn_boss()
+	var boss = get_first_node_in_group("bosses")
+	boss.arrival_remaining = 0
+	boss.position = sniper.position + Vector2(240, 0)
+	outside.position = sniper.position + Vector2(350, 0)
+	expect(sniper._find_target() == outside, "Without Far sight a more distant shadow still wins")
 	# Real tree pause must freeze both the shared combat clock and shutters.
 	scene.process_mode = Node.PROCESS_MODE_INHERIT
 	scene.set_process(false)
@@ -171,11 +213,17 @@ func check() -> void:
 	expect(not build.sell_selected_turret(), "Cannot refund twice")
 	build.begin_placement("sniper")
 	expect(build.try_place(Vector2(350, 300)), "Can repurchase sniper")
+	expect(scene.buy_upgrade("long_lens") and scene.buy_upgrade("far_sight"), "Purchase Long lens and Far sight I")
+	expect(build.sniper_button.tooltip_text.contains("bosses take priority"), "Placement tooltip explains boss priority")
+	expect(ui.placement_stats.sniper.text.contains("Bosses first at 240+"), "Placement shows the unlocked priority")
+	check_far_sight(scene, get_nodes_in_group("turrets").back())
+	scene.end_run(true)
+	scene.continue_to_preparation()
 	build.reset_layout()
 	expect(get_nodes_in_group("turrets").size() == 1 and get_nodes_in_group("turrets")[0].turret_type == "damage", "Reset preserves free starter")
 	scene.free()
 	await process_frame
 	DirAccess.remove_absolute(path)
 	if failures == 0:
-		print("PASS: Watchlight mouse/controller, placement, prices/refunds, saves/records, upgrades, furthest targeting, boundaries, ties/dead targets, aim, cadence, boosts, pause and reset")
+		print("PASS: Watchlight mouse/controller, placement, prices/refunds, saves/records, upgrades, Far sight boss priority, furthest targeting, boundaries, ties/dead targets, aim, cadence, boosts, pause and reset")
 	quit(1 if failures else 0)

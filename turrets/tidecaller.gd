@@ -53,7 +53,7 @@ func _attack(delta: float) -> void:
 			front = 0.01
 			next_pool = SPACING
 			wave_damage = damage * multiplier
-			cooldown = fire_interval
+			cooldown += fire_interval
 			shot_time = SHOT_DURATION
 			get_node("/root/GameAudio").play(&"tide", global_position)
 		else:

@@ -153,9 +153,9 @@ const SCENES := {
 		"stormglass": [0.64],
 		"track": [2.45], "lock": [2.95], "wind": [0], "rainfall": [0],
 	}],
-	"Storm": [10.0, "Three Rainkeeper splashes over a rainstorm.", {
+	"Storm": [10.0, "Four Rainkeeper splashes over a rainstorm.", {
 		"rainfall": [0], "wind": [0], "thunder": [1.8],
-		"rain_warning": [0.3, 1.5, 2.7], "rain": [1.15, 2.35, 3.55],
+		"rain_warning": [0.3, 1.5, 2.7, 3.9], "rain": [1.15, 2.35, 3.55, 4.75],
 		"tide": [0.6, 4.2, 7.8], "stormglass": [1.48, 8.68], "storm_cast": [1, 2.2, 3.4, 8.2, 9.4], "storm_arc": [1.64, 2.14, 2.84, 3.34, 4.04, 8.84, 9.34],
 		"hit": [0.85, 1.35, 1.85, 4.5, 5, 5.5, 8.1, 8.6], "drip": [6.4],
 	}],

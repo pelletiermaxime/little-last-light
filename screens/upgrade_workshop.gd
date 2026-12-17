@@ -19,7 +19,7 @@ const ITEMS := {
 	"slow_duration": ["Slow duration", "Keep shadows slowed longer.", "%.2fs"],
 	"long_lens": ["Long lens", "Extend the Watchlight’s range.", "%.0f"],
 	"reload": ["Quick shutter", "Increase the Watchlight’s firing speed.", "+%.0f%%"],
-	"far_sight": ["Far sight", "Deal extra damage at a distance of 240 or more.", "+%.0f%%"],
+	"far_sight": ["Far sight", "At 240+ range, deal extra damage and target bosses first.", "+%.0f%%"],
 	"splash": ["Blast radius", "Catch more shadows in each blast.", "%.0f"],
 	"lob": ["Swift coals", "Shorten the flight time of each coal.", "%.2fs"],
 	"hot_core": ["Hot core", "Deal extra damage in the inner half of the blast.", "+%.0f%%"],

@@ -43,6 +43,7 @@ var pulse_heading := Label.new()
 var effects := {}
 var proximity_button: Button
 var placement_stats: Dictionary = {}
+var watchlight_stats := ""
 var touch_scroll: ScrollContainer
 var achievements_button: Button
 var achievements_page: VBoxContainer
@@ -195,8 +196,10 @@ func _create_placement_stats() -> void:
 		elif kind == "eclipse":
 			text = "%.0f range · %.2fs reload\nBlack hole lasts %.2fs" % [turret.attack_range, turret.fire_interval, turret.duration]
 			buttons[kind].add_theme_color_override("font_color", Color("#c591ff"))
-		else:
-			text += "\n" + ("Furthest target" if kind == "sniper" else "Nearest target")
+		elif kind == "damage":
+			text += "\nNearest target"
+		elif kind == "sniper":
+			watchlight_stats = text
 		var label := STYLE.label(text, 12, Color("#bfd0d8"))
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		actions.add_child(label)
@@ -352,6 +355,8 @@ func refresh() -> void:
 	build.pulse_button.text = "Frostbell · %d" % int(build.turret_cost("pulse"))
 	build.sniper_button.visible = placement
 	build.sniper_button.text = "Watchlight · %d" % int(build.turret_cost("sniper"))
+	var priority := "Bosses first at %.0f+" % main.WATCHLIGHT.FAR_RANGE if main.specialist_levels.far_sight > 0 else "Furthest target"
+	placement_stats.sniper.text = watchlight_stats + "\n" + priority
 	build.ember_button.visible = placement
 	build.ember_button.text = "Ember Pot · %d" % int(build.turret_cost("ember"))
 	build.tide_button.visible = placement and "tidecaller" in main.unlocked_towers

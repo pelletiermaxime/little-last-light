@@ -2,6 +2,7 @@ extends Control
 
 const DRENCHER := Color("#51eed2")
 const RAINKEEPER := Color("#83caff")
+const RAINKEEPER_ENRAGED := Color("#efbcff")
 const SNUFFER := Color("#d8a0ff")
 const DESPERATE := Color("#ff9849")
 const INK := Color("#07111def")
@@ -18,7 +19,9 @@ var hold := 0.0
 static func color_for(boss: Node) -> Color:
 	if boss.is_in_group("final_bosses"):
 		return DESPERATE if boss.desperate else SNUFFER
-	return RAINKEEPER if boss.is_in_group("rainkeepers") else DRENCHER
+	if boss.is_in_group("rainkeepers"):
+		return RAINKEEPER_ENRAGED if boss.enraged else RAINKEEPER
+	return DRENCHER
 
 
 static func draw_overhead(boss: Node2D, offset: float) -> void:

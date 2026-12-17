@@ -16,7 +16,7 @@ var reduced := false
 
 func _ready() -> void:
 	z_index = -4
-	for i in boss.RAIN_STRIKES:
+	for i in boss.ENRAGED_STRIKES:
 		var pool := Sprite2D.new()
 		pool.texture = NOISE
 		pool.scale = Vector2.ONE * (2.0 * boss.POOL_RADIUS / NOISE.get_width())

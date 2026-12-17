@@ -79,7 +79,8 @@ func check() -> void:
 	lantern.position = turret.position + Vector2(150, 0)
 	turret._process(0.5)
 	expect(is_equal_approx(turret.range_indicator.modulate.a, turret.COMBAT_RANGE_ALPHA), "Leaving boost restores normal range opacity")
-	expect(not turret.boosted and is_equal_approx(turret.cooldown, 1.0), "Leaving range immediately restores normal cooldown progress")
+	# The previous shot used 1.0 of the 1.01 boosted seconds, leaving 0.015 firing work.
+	expect(not turret.boosted and is_equal_approx(turret.cooldown, 0.985), "Only the time spent in range is boosted")
 	lantern.position = turret.position + Vector2(90, 0)
 	Input.action_press("move_left")
 	lantern._physics_process(0.1)
@@ -104,8 +105,73 @@ func check() -> void:
 	scene.continue_to_preparation()
 	scene.start_run()
 	expect(turret.cooldown == 0.0, "New runs start with a fresh fire cycle")
+	check_twin(scene, turret, second, pulse)
+	check_cadence(scene, turret)
 	scene.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:
 		print("PASS: boost boundary, multiple towers, slow exclusion, actual shots, movement, full damage, pause and reset")
 	quit(1 if failures else 0)
+
+
+func check_twin(scene, first, second, pulse) -> void:
+	var lamp = scene.lantern
+	var pickups = scene.pickups
+	var third = scene.SNIPER_TURRET_SCENE.instantiate()
+	scene.add_child(third)
+	third.pickups = pickups
+	lamp.position = Vector2(100, 300)
+	first.position = Vector2(260, 300)
+	pulse.position = Vector2(260, 380)
+	# The far pair can only share a boost if the flame aims between them.
+	second.position = Vector2(640, 210)
+	third.position = Vector2(640, 390)
+	pickups.kind = pickups.Kind.TWIN
+	pickups.pickup_position = lamp.position
+	pickups.active = true
+	pickups._collect()
+	for i in 8:
+		pickups._process(0.25)
+	for tower in [first, second, third]:
+		tower._advance_cooldown(0.0)
+	expect(second.ghost_boost and third.ghost_boost and not first.boosted, "Twin prefers two distant towers over a nearby tower and Frostbell")
+	var spot: Vector2 = pickups.twin
+	pickups._process(0.25)
+	expect(pickups.twin == spot, "Twin holds a spot that already covers the most towers")
+	lamp.position = Vector2(640, 300)
+	first.afterglow = 1.0
+	pickups._process(0.25)
+	expect(pickups.twin == spot, "Twin waits when the lantern and Afterglow cover every tower")
+	first._advance_cooldown(1.0)
+	pickups._process(0.25)
+	expect(pickups.twin.x < spot.x, "Twin switches groups as soon as another tower needs a boost")
+	pickups._process(1.0)
+	first._advance_cooldown(0.0)
+	second._advance_cooldown(0.0)
+	expect(first.ghost_boost and second.boosted and not second.ghost_boost, "Twin complements the lantern without stacking")
+
+
+func check_cadence(scene, turret) -> void:
+	scene.lantern.position = turret.position
+	scene.fire_rate_level = 5
+	scene.proximity_level = 5
+	scene.specialist_levels.quickfire = 5
+	scene.configure_turret(turret)
+	var enemy = scene.encounters.ENEMY_SCENE.instantiate()
+	enemy.position = turret.position + Vector2(40, 0)
+	enemy.max_health = 1000.0
+	scene.add_child(enemy)
+	for fps in [60, 200]:
+		for overcharge in [false, true]:
+			scene.pickups.reset()
+			turret.reset_attack()
+			enemy.health = enemy.max_health
+			if overcharge:
+				scene.pickups.grant_overcharge()
+			var seconds := 8 if overcharge else 60
+			for frame in fps * seconds:
+				turret._attack(1.0 / fps)
+				if overcharge:
+					scene.pickups._update_bonuses(1.0 / fps)
+			var shots: float = (enemy.max_health - enemy.health) / scene.proximity_multiplier()
+			expect(shots == (60 if overcharge else 225), "Quickfire keeps its boosted cadence at %d FPS" % fps)

@@ -14,7 +14,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Defeat the Snuffer to unlock Eclipse. Its eye opens a black hole that gathers shadows for nearby towers. Bosses are immune. Upgrade the pull and radius, or keep the black hole active longer without delaying the next cast.
 - Defeat the Rainkeeper to unlock Stormglass. It launches three crystals that turn into rain clouds, striking shadows with chain lightning. Upgrade the number of jumps, storm radius and duration. Wider storms can overlap without pushing other clouds farther apart. Lantern boosts and fire rate upgrades speed up launches and reloads.
 - Browse upgrades by tower in the refuge and watch each tower fire and reload as you compare levels. Gold dots mark affordable upgrades. One to four glowing fireflies show each tower’s upgrade tier in the workshop, Codex and clearing.
-- Specialize Damage turrets for close defense, Watchlights for distant targets and Ember Pots for faster impacts and stronger blast centers.
+- Specialize Damage turrets for close defense, Watchlights for distant targets and Ember Pots for faster impacts and stronger blast centers. With one level of Far sight, Watchlights prioritize bosses from 240 pixels to the edge of their range.
 - Compare tower abilities and pairing tips in the Codex. All four starting towers are visible right away. Encounter bosses to reveal hints for locked towers.
 - Defeat the Drencher to unlock Tidecaller in the refuge and Codex. Its pearl rises before each wave pushes shadows back through damaging pools. Overlapping pools from different Tidecallers deal less damage per tower. Upgrade the push, wave width and pool duration.
 - Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
@@ -23,11 +23,13 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
 - Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
 - Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars, protect wandering spirits and survive eclipses and blood moons without pausing the night.
-- Eight new temporary pickups let you speed up turrets, extend their boosts, summon a ghost lantern, call lightning, surround yourself with fireflies, leave burning trails or shield the lantern. Black Hole opens a miniature version of Eclipse’s vortex that pulls in nearby Pursuers for 10 seconds and damages them at its center.
+- New temporary pickups let you speed up turrets, extend their boosts, call lightning, leave burning trails or shield the lantern. For 10 seconds, Twin Flame seeks out the largest group of unboosted towers and boosts them with pink beams. Black Hole opens a miniature version of Eclipse’s vortex that pulls in nearby Pursuers for 10 seconds and damages them at its center.
+- Collect Fireflies to summon five lights that orbit your lantern for 12 seconds. Steer them through enemies and bosses to deal 3 damage per hit, plus 1.5 per Damage upgrade.
 - The refuge Codex records the powerups you collect, enemies and bosses you encounter, forest events you witness and forecasts you play. Look up effects, durations and tips for your next run.
 
 ### Changed
 
+- The Rainkeeper has 1,100 HP and strikes four times in a row. At half health its crown flares, the warning pitch rises and it strikes five times with shorter breaks. Wider pools linger for four seconds and deal 12 damage per second. Stay outside the marked circles to dodge them.
 - Flare instantly clears nearby shadows in a wider circle. Bosses still take 16 damage.
 - The starting turret is now called Firstlight and the slowing turret is Frostbell.
 - The Thunderstorm pickup lasts 10 seconds, up from 8. Lightning from the pickup and forecast now cracks and rumbles at the point of impact.
@@ -42,6 +44,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Fixed
 
+- Towers and Sentinel fire more consistently across frame rates, even under Overcharge. Wildfire and Black Hole now affect nearby enemies ten times per second.
 - Rain, thunder and forest sounds stay steady when enemies give attack warnings or the lantern takes damage.
 
 ## [0.3.2] - 2026-12-14

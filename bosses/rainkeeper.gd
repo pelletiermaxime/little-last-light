@@ -4,27 +4,30 @@ signal defeated
 
 enum Attack { ARRIVAL, RECOVERY, WARNING, ACTIVE }
 
-const POOL_RADIUS := 100.0
+const POOL_RADIUS := 115.0
 const HEALTH = preload("res://ui/boss_health.gd")
 const POOL_WARNING := 0.85
-const POOL_DURATION := 3.0
-const POOL_DPS := 8.0
-const RAIN_STRIKES := 3
+const POOL_DURATION := 4.0
+const POOL_DPS := 12.0
+const RAIN_STRIKES := 4
+const ENRAGED_STRIKES := 5
 const RAIN_STRIKE_INTERVAL := 0.35
-const RAIN_RECOVERY := 4.0
+const RAIN_RECOVERY := 3.0
+const ENRAGED_RECOVERY := 2.0
 
 var attack: Attack = Attack.ARRIVAL
 var remaining := 3.0
 var arrival_remaining := 3.0
 var mark := Vector2.ZERO
 var rain_strikes := 0
+var enraged := false
 var rain_pools: Array[Dictionary] = []
 var water := preload("res://art/rain_strike.gd").new()
 var keeper := preload("res://art/rainkeeper.gd").new()
 
 
 func _ready() -> void:
-	max_health = 900.0
+	max_health = 1100.0
 	speed = 78.0
 	contact_distance = 30.0
 	contact_damage_per_second = 0.0
@@ -86,25 +89,26 @@ func _advance() -> void:
 			rain_strikes += 1
 			remaining = RAIN_STRIKE_INTERVAL
 		Attack.ACTIVE:
-			if rain_strikes < RAIN_STRIKES:
+			if rain_strikes < (ENRAGED_STRIKES if enraged else RAIN_STRIKES):
 				_mark_strike()
 			else:
 				attack = Attack.RECOVERY
-				remaining = RAIN_RECOVERY
+				remaining = ENRAGED_RECOVERY if enraged else RAIN_RECOVERY
 
 
 func _mark_strike() -> void:
 	mark = target.global_position
 	attack = Attack.WARNING
 	remaining = POOL_WARNING
-	get_node("/root/GameAudio").play(&"rain_warning", mark)
+	get_node("/root/GameAudio").play(&"rain_warning", mark, 1.2 if enraged else 1.0)
 
 
 func _tick_rain(step: float) -> void:
 	# Old pools obstruct the return route, but overlap never multiplies damage.
 	var exposure := 0.0
 	for pool in rain_pools:
-		if target.global_position.distance_to(pool.point) <= POOL_RADIUS + 10.0:
+		# The lantern's center is safe as soon as it crosses the visible rim.
+		if target.global_position.distance_to(pool.point) <= POOL_RADIUS:
 			exposure = maxf(exposure, minf(step, pool.remaining))
 		pool.remaining -= step
 	rain_pools = rain_pools.filter(func(pool: Dictionary): return pool.remaining > 0.0)
@@ -116,6 +120,13 @@ func take_damage(amount: float, play_hit_sound := true) -> void:
 	if attack == Attack.ARRIVAL: return
 	var was_alive := health > 0.0
 	super.take_damage(amount, play_hit_sound)
+	if not enraged and health > 0.0 and health <= max_health * 0.5:
+		enraged = true
+		# Never shorten an active warning or move its mark.
+		if attack == Attack.RECOVERY:
+			remaining = minf(remaining, ENRAGED_RECOVERY)
+		get_parent().clearing.weather.strike(position.x / get_viewport_rect().size.x)
+		keeper.queue_redraw()
 	if was_alive and health <= 0.0:
 		defeated.emit()
 	if health <= 0.0:
@@ -123,7 +134,7 @@ func take_damage(amount: float, play_hit_sound := true) -> void:
 
 
 func _draw() -> void:
-	var pale := Color("#a6ebee")
+	var pale := HEALTH.RAINKEEPER_ENRAGED if enraged else Color("#a6ebee")
 	var strong: bool = get_node("/root/DisplaySettings").strong_danger_cues
 	for pool in rain_pools:
 		var point := to_local(pool.point)

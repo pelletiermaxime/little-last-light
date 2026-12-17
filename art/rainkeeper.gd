@@ -74,4 +74,10 @@ func _draw() -> void:
 	var eyes := center + gaze * Vector2(3.0, 2.0)
 	_part(EYES, eyes, 0, Vector2(1, 0.86 + 0.24 * charge), light * (1.0 + charge * 0.28))
 	var crown := center + Vector2(gaze.x, -20.0 - 3.5 * lift + breath * 0.65)
-	_part(CROWN, crown, drift * 0.05, Vector2.ONE * 0.92, 1.0 + 0.38 * charge * light)
+	if boss.enraged:
+		draw_set_transform(crown, 0)
+		for i: int in boss.ENRAGED_STRIKES:
+			var angle := -PI / 2 + (i - 2) * 0.49
+			var point := Vector2.from_angle(angle) * (22.0 + charge * 3.0)
+			draw_texture_rect_region(ATLAS, Rect2(point - Vector2(3, 5), Vector2(6, 10)), DROP, Color(1.8, 0.65, 1.5))
+	_part(CROWN, crown, drift * 0.05, Vector2.ONE * (1.12 if boss.enraged else 0.92), 1.0 + 0.38 * charge * light)

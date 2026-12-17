@@ -32,17 +32,27 @@ func _find_target() -> Node2D:
 func _furthest_enemy() -> Node2D:
 	var furthest: Node2D = null
 	var furthest_distance_squared: float = -1.0
+	var priority_boss: Node2D = null
+	var boss_distance_squared := -1.0
 	var range_squared := attack_range * attack_range
 	for node in get_tree().get_nodes_in_group("enemies"):
 		var enemy := node as Node2D
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health <= 0.0:
 			continue
 		var distance_squared := global_position.distance_squared_to(enemy.global_position)
+		if distance_squared > range_squared:
+			continue
+		if precision_bonus > 0.0 and enemy.is_in_group("bosses"):
+			if enemy.arrival_remaining > 0.0 or not enemy.is_visible_in_tree():
+				continue
+			if distance_squared >= FAR_RANGE * FAR_RANGE and distance_squared > boss_distance_squared:
+				priority_boss = enemy
+				boss_distance_squared = distance_squared
 		# Strict comparison preserves tree order for equal-distance targets.
-		if distance_squared <= range_squared and distance_squared > furthest_distance_squared:
+		if distance_squared > furthest_distance_squared:
 			furthest = enemy
 			furthest_distance_squared = distance_squared
-	return furthest
+	return priority_boss if priority_boss else furthest
 
 
 func _attack(delta: float) -> void:

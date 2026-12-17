@@ -9,14 +9,14 @@ const COLORS := [
 	Color("#56e8d0"), Color("#ff903a"), Color("#57afff"), Color("#ff8ad2"),
 ]
 const DURATIONS := {
-	Kind.OVERCHARGE: 8.0, Kind.TWIN: 15.0, Kind.THUNDER: 10.0, Kind.FIREFLIES: 12.0,
+	Kind.OVERCHARGE: 8.0, Kind.TWIN: 10.0, Kind.THUNDER: 10.0, Kind.FIREFLIES: 12.0,
 	Kind.AFTERGLOW: 12.0, Kind.WILDFIRE: 12.0, Kind.GUARDIAN: 18.0, Kind.BLACK_HOLE: 10.0,
 }
 const HINTS := [
 	"Double your energy generation for 12 seconds.", "Clear nearby shadows and damage bosses.",
 	"Summon a powerful turret for 15 seconds.", "Freeze all enemies for 5 seconds.",
-	"Double turret speed for 8 seconds.", "A ghost lantern follows and boosts towers for 15 seconds.",
-	"Lightning hits groups of shadows for 10 seconds.", "Three lights circle you and burn shadows for 12 seconds.",
+	"Double turret speed for 8 seconds.", "A ghost lantern boosts towers beyond your reach for 10 seconds.",
+	"Lightning hits groups of shadows for 10 seconds.", "Five lights circle you and burn enemies, even bosses, for 12 seconds.",
 	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
 	"Block the next three hits for up to 18 seconds.", "Pull in Pursuers and crush them at the core for 10 seconds.",
 ]
@@ -24,6 +24,13 @@ const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
 const INK := Color("#090d21")
 const SENTINEL_SCRIPT = preload("res://turrets/sentinel.gd")
+const TURRET := preload("res://turrets/turret.gd")
+const TWIN_SPEED := 320.0
+const TWIN_RETARGET := 0.25
+const FIREFLY_COUNT := 5
+const FIREFLY_RADIUS := 96.0
+const FIREFLY_HIT_RADIUS := 28.0
+const FIREFLY_TICKS_PER_SECOND := 10
 const STILLNESS_DURATION := 5.0
 const FROST_WAVE_TIME := 0.62
 const ENEMY := preload("res://enemies/enemy.gd")
@@ -69,11 +76,17 @@ var forecast: Label
 var event_hint: Label
 var bonuses := {}
 var twin := Vector2.ZERO
+var twin_target := Vector2.ZERO
+var twin_retarget_in := 0.0
+var firefly_start := 0.0
+var firefly_tick := 0
+var firefly_previous_center := Vector2.ZERO
+var firefly_sample_age := 0.0
+var firefly_positions: Dictionary[int, Vector2] = {}
 var vortex := DISK.new()
 var trail: Array[Vector2] = []
 var charges := 0
 var shield_grace := 0.0
-var next_tick := 0.0
 var next_thunder := 0.0
 var rng := RandomNumberGenerator.new()
 @onready var main: Node2D = get_parent()
@@ -138,6 +151,9 @@ func _layout() -> void:
 	var arena := _spawn_rect()
 	pickup_position = pickup_position.clamp(arena.position, arena.end)
 	vortex.position = vortex.position.clamp(arena.position, arena.end)
+	if bonuses.has(Kind.TWIN):
+		twin = twin.clamp(Vector2.ZERO, size)
+		twin_retarget_in = 0.0
 	if is_instance_valid(sentinel):
 		sentinel.position = sentinel.position.clamp(arena.position, arena.end)
 	queue_redraw()
@@ -161,10 +177,10 @@ func reset() -> void:
 	remaining = 0.0
 	kindling_remaining = 0.0
 	bonuses.clear()
+	firefly_positions.clear()
 	trail.clear()
 	charges = 0
 	shield_grace = 0
-	next_tick = 0
 	notice_remaining = 0.0
 	next_spawn = FIRST_SPAWN
 	explained_kinds.clear()
@@ -191,6 +207,8 @@ func _process(delta: float) -> void:
 	var had_visuals := active or not bonuses.is_empty()
 	if not bonuses.is_empty():
 		_update_bonuses(delta)
+		if main.phase != main.Phase.RUNNING:
+			return # A Firefly can end the run by defeating the Snuffer.
 	if stillness_remaining > 0.0:
 		stillness_remaining = maxf(0.0, stillness_remaining - delta)
 		if stillness_remaining == 0.0:
@@ -276,7 +294,14 @@ func _collect() -> void:
 	else:
 		bonuses[kind] = DURATIONS[kind]
 		match kind:
-			Kind.TWIN: twin = pickup_position
+			Kind.TWIN:
+				twin = pickup_position
+				twin_retarget_in = 0.0
+			Kind.FIREFLIES:
+				firefly_start = main.lantern.elapsed
+				firefly_previous_center = main.lantern.position
+				firefly_tick = 0
+				_sample_firefly_targets(get_tree().get_nodes_in_group("enemies"), 0.0)
 			Kind.THUNDER: next_thunder = 0
 			Kind.GUARDIAN: charges = 3
 			Kind.BLACK_HOLE: vortex.position = pickup_position
@@ -296,7 +321,7 @@ func grant_overcharge() -> void:
 
 
 func block_hit() -> bool:
-	if shield_grace > 0:
+	if not is_zero_approx(shield_grace):
 		return true
 	if charges <= 0:
 		return false
@@ -309,21 +334,127 @@ func block_hit() -> bool:
 	return true
 
 
-func _orbit(index: int) -> Vector2:
-	return main.lantern.position + Vector2.from_angle(main.lantern.elapsed * 3 + index * TAU / 3) * 64
+func _orbit(index: int, time: float = main.lantern.elapsed, center: Vector2 = main.lantern.position) -> Vector2:
+	return center + Vector2.from_angle(time * 3.0 + index * TAU / FIREFLY_COUNT) * FIREFLY_RADIUS
+
+
+func _sample_firefly_targets(enemies: Array[Node], age: float) -> void:
+	firefly_sample_age = age
+	firefly_positions.clear()
+	for enemy in enemies:
+		firefly_positions[enemy.get_instance_id()] = enemy.position
+
+
+func _advance_fireflies(delta: float) -> void:
+	# Sample the orbit at exact tenths of a second, including the last tick
+	# on expiry. A late frame must neither shift the orbit nor lose a hit.
+	var duration: float = DURATIONS[Kind.FIREFLIES]
+	var age: float = duration - bonuses[Kind.FIREFLIES]
+	var due := floori(minf(age + delta, duration) * FIREFLY_TICKS_PER_SECOND + 0.000001)
+	var center: Vector2 = main.lantern.position
+	var previous := firefly_previous_center
+	firefly_previous_center = center
+	if firefly_tick >= due:
+		return
+	# Only scan the swarm on hit frames. Interpolate moving targets between
+	# samples instead of applying every overdue tick at their final position.
+	var enemies := get_tree().get_nodes_in_group("enemies")
+	while firefly_tick < due:
+		firefly_tick += 1
+		var time := float(firefly_tick) / FIREFLY_TICKS_PER_SECOND
+		var origin := previous.lerp(center, clampf((time - age) / delta, 0.0, 1.0))
+		var weight := clampf((time - firefly_sample_age) / (age + delta - firefly_sample_age), 0.0, 1.0)
+		_hit_with_fireflies(firefly_start + time, origin, enemies, weight)
+		if main.phase != main.Phase.RUNNING:
+			return
+	if firefly_tick == duration * FIREFLY_TICKS_PER_SECOND:
+		# Avoid an extra frame on the HUD from fractional time left over.
+		bonuses[Kind.FIREFLIES] = 0.0
+	else:
+		_sample_firefly_targets(enemies, age + delta)
+
+
+func _hit_with_fireflies(time: float, center: Vector2, enemies: Array[Node], weight: float) -> void:
+	var lights: Array[Vector2] = []
+	for i in FIREFLY_COUNT:
+		lights.append(_orbit(i, time, center))
+	# Firstlight starts at 1. Fireflies start at 3 and share its Damage upgrades.
+	var damage: float = main.turret_damage() + 2.0
+	for enemy in enemies:
+		if enemy.is_queued_for_deletion():
+			continue
+		var previous: Vector2 = firefly_positions.get(enemy.get_instance_id(), enemy.position)
+		var point := previous.lerp(enemy.position, weight)
+		for light in lights:
+			if point.distance_squared_to(light) < FIREFLY_HIT_RADIUS * FIREFLY_HIT_RADIUS:
+				enemy.take_damage(damage)
+				if main.phase != main.Phase.RUNNING:
+					return
+				break
+
+
+func _best_twin_position() -> Vector2:
+	var towers: Array[Vector2] = []
+	for tower in get_tree().get_nodes_in_group("turrets"):
+		if tower.can_receive_boost() and not tower.in_boost_range() and tower.afterglow <= 0.0:
+			towers.append(tower.global_position)
+	if towers.is_empty():
+		return twin
+
+	# A group can fit between towers even when no tower covers the others.
+	# Check both intersections of each pair of boost circles, just inside
+	# the radius to keep floating-point rounding from dropping edge towers.
+	const RADIUS := TURRET.BOOST_RADIUS
+	var candidates: Array[Vector2] = [twin]
+	for i in towers.size():
+		candidates.append(towers[i])
+		for j in i:
+			var half := (towers[i] - towers[j]) * 0.5
+			if half.length_squared() > RADIUS * RADIUS:
+				continue
+			var midpoint := towers[j] + half
+			var height := sqrt(maxf(0.0, (RADIUS - 0.001) ** 2 - half.length_squared()))
+			var offset := half.orthogonal().normalized() * height
+			candidates.append(midpoint + offset)
+			candidates.append(midpoint - offset)
+
+	var best := twin
+	var most := 0
+	var size := get_viewport_rect().size
+	for candidate in candidates:
+		var point := candidate.clamp(Vector2.ZERO, size)
+		var count := 0
+		for tower in towers:
+			if point.distance_squared_to(tower) <= RADIUS * RADIUS:
+				count += 1
+		if count > most or (count == most and twin.distance_squared_to(point) < twin.distance_squared_to(best)):
+			best = point
+			most = count
+	return best
 
 
 func _update_bonuses(delta: float) -> void:
+	if bonuses.has(Kind.FIREFLIES) and delta > 0.0:
+		_advance_fireflies(delta)
+		if main.phase != main.Phase.RUNNING:
+			return
+	if bonuses.has(Kind.WILDFIRE) or bonuses.has(Kind.BLACK_HOLE):
+		var burns := _area_ticks(Kind.WILDFIRE, delta)
+		var pulls := _area_ticks(Kind.BLACK_HOLE, delta)
+		for i in maxi(burns, pulls):
+			_tick_area_effects(i < burns, i < pulls)
 	shield_grace = maxf(0.0, shield_grace - delta)
 	for effect in bonuses.keys():
 		bonuses[effect] -= delta
-		if bonuses[effect] <= 0:
+		if bonuses[effect] <= 0.000001:
 			bonuses.erase(effect)
 			_set_timer(effect, 0)
 			if effect == Kind.GUARDIAN:
 				charges = 0
 			if effect == Kind.WILDFIRE:
 				trail.clear()
+			if effect == Kind.FIREFLIES:
+				firefly_positions.clear()
 			if effect == Kind.BLACK_HOLE:
 				vortex.hide()
 	if bonuses.has(Kind.BLACK_HOLE):
@@ -332,24 +463,30 @@ func _update_bonuses(delta: float) -> void:
 		var age: float = duration - bonuses[Kind.BLACK_HOLE]
 		vortex.pose(DISK_RADIUS, age, duration - DISK.FADE, fmod(age / 1.25, 1.0), get_node("/root/DisplaySettings").reduce_effects)
 	if bonuses.has(Kind.TWIN):
-		twin = twin.lerp(main.lantern.position, 1.0 - exp(-1.35 * delta))
+		twin_retarget_in -= delta
+		if twin_retarget_in <= 0.000001:
+			twin_target = _best_twin_position()
+			twin_retarget_in = TWIN_RETARGET
+		twin = twin.move_toward(twin_target, TWIN_SPEED * delta)
 	if bonuses.has(Kind.THUNDER):
 		next_thunder -= delta
 		if next_thunder <= 0:
 			main.night.strike()
 			next_thunder = 1.2
-	next_tick -= delta
-	if next_tick > 0:
-		return
-	next_tick = 0.1
-	if bonuses.has(Kind.WILDFIRE):
+
+
+func _area_ticks(effect: Kind, delta: float) -> int:
+	# Count tenths crossed on each pickup's own clock, starting on the first
+	# frame and excluding expiry. A late frame can cross several tenths.
+	var left: float = bonuses.get(effect, 0.0)
+	return floori(left * 10 + 0.000001) - floori(maxf(0.0, left - delta) * 10 + 0.000001)
+
+
+func _tick_area_effects(burning: bool, pulling: bool) -> void:
+	if burning:
 		trail.append(main.lantern.position)
 		if trail.size() > 17:
 			trail.pop_front()
-	var orbiting := bonuses.has(Kind.FIREFLIES)
-	var pulling := bonuses.has(Kind.BLACK_HOLE)
-	if not pulling and not orbiting and trail.is_empty():
-		return
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.is_queued_for_deletion() or enemy.is_in_group("bosses"):
 			continue
@@ -358,11 +495,8 @@ func _update_bonuses(delta: float) -> void:
 			enemy.position = point.move_toward(vortex.position, 16)
 			if enemy.position.distance_squared_to(vortex.position) <= CORE_RADIUS * CORE_RADIUS:
 				enemy.take_damage(CORE_DAMAGE, false)
-		if orbiting:
-			for i in 3:
-				if point.distance_squared_to(_orbit(i)) < 28 * 28:
-					enemy.take_damage(5)
-					break
+		if not burning:
+			continue
 		for ember in trail:
 			if point.distance_squared_to(ember) < 23 * 23:
 				enemy.take_damage(1)
@@ -375,7 +509,7 @@ func _draw_bonuses() -> void:
 		draw_texture_rect(GLOW, Rect2(twin - Vector2(44,44), Vector2(88,88)), false, COLORS[Kind.TWIN])
 		draw_texture_rect(preload("res://art/lantern.svg"), Rect2(twin - Vector2(13,13), Vector2(26,26)), false, Color("#ffb4efca"))
 	if bonuses.has(Kind.FIREFLIES):
-		for i in 3:
+		for i in FIREFLY_COUNT:
 			var p := _orbit(i)
 			draw_texture_rect(GLOW, Rect2(p - Vector2(21,21), Vector2(42,42)), false, COLORS[Kind.FIREFLIES])
 			draw_circle(p, 4, Color("#feffba"), true, -1, true)

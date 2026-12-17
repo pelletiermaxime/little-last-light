@@ -62,7 +62,7 @@ func current_energy_rate() -> float:
 
 
 func take_projectile_damage(amount: float) -> void:
-	if not running or health <= 0.0 or amount <= 0.0 or projectile_grace_remaining > 0.0:
+	if not running or health <= 0.0 or amount <= 0.0 or not is_zero_approx(projectile_grace_remaining):
 		return
 	# Overlapping droplets cost one hit, with time to move out of the pattern.
 	projectile_grace_remaining = 0.35

@@ -37,7 +37,7 @@ chapter('m25', 'No Two Nights Alike', 'Essential', '#a2d9ae',
       ]],
       ['pickups', 'Temporary powerups', [
         'Overcharge doubles turret fire rate. Afterglow keeps a boost active after you leave.',
-        'Twin Flame follows you and boosts towers. Fireflies orbit the lantern and hurt nearby shadows.',
+        'Twin Flame seeks out the largest group of unboosted towers and boosts them for up to 10 seconds. Five Fireflies orbit the lantern for 12 seconds, damaging enemies and bosses. Damage upgrades strengthen each hit.',
         'Thunderstorm strikes random enemies. Wildfire leaves burning embers in your wake.',
         'Guardian blocks the next few hits. Black Hole pulls nearby enemies together.'
       ]],

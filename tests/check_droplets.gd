@@ -106,7 +106,9 @@ func check() -> void:
 		droplet._process(1.0)
 		assert(droplet.is_queued_for_deletion())
 	assert(scene.lantern.health == 73, "Crossing hits once; overlapping bullets share grace")
-	scene.lantern._process(0.36)
+	# The 350 ms protection ends exactly after 21 frames at 60 FPS.
+	for frame in 21:
+		scene.lantern._process(1.0 / 60.0)
 	scene.lantern.take_projectile_damage(12)
 	assert(scene.lantern.health == 61)
 	var harmless = DROPLET.new()
