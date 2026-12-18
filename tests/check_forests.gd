@@ -116,8 +116,8 @@ func _check() -> void:
 	build.begin_placement("pulse")
 	assert(build.try_place(Vector2(145,145)))
 	assert(game.banked_energy == 300 and forest.lifetime == 10000)
-	# Exercise future layout switching independently of the public preview gate.
-	game.PROGRESS_STORE.switch_layout(game, "grove")
+	assert(game.select_forest("grove"))
+	assert(not game.clearing.visible and game.grove_background.visible)
 	assert(get_node_count_in_group("turrets") == 1 and get_first_node_in_group("turrets").turret_type == "damage")
 	assert(build.tower_credit() == 0 and build.turret_cost() == 60 and game.damage_level == 1)
 	assert(game.defense_investment() == 360 and game.banked_energy == 300 and game.best_time == 0)

@@ -1,5 +1,7 @@
 extends Node2D
 
+signal killed(enemy: Node2D)
+
 var assist_movement_factor := 1.0
 
 const CONTACT_DISTANCE: float = 20.0
@@ -21,6 +23,13 @@ const Rime := preload("res://art/rime.gd")
 @export_range(0.0, 1.0) var slow_susceptibility: float = 1.0
 
 var eclipse_grace := 0.0
+var black_hole: Node2D
+var captured := false:
+	set(value):
+		if captured != value:
+			captured = value
+			modulate = Color(0.59, 0.49, 0.79, 0.62) if captured else Color.WHITE
+var release_grace := 0.0
 var slow_remaining: float = 0.0
 var slow_factor: float = 1.0
 var brittle := false
@@ -70,6 +79,10 @@ func _process(delta: float) -> void:
 	_consume_slow(delta)
 	if delta > slowed_step:
 		_move(delta - slowed_step, 1.0)
+	if release_grace > 0:
+		release_grace = maxf(0.0, release_grace - delta)
+		if release_grace <= 0.000001:
+			captured = false
 
 
 func apply_slow(factor: float, duration: float) -> void:
@@ -136,6 +149,10 @@ func _consume_slow(delta: float) -> float:
 	return movement_time * assist_movement_factor
 
 
+func update_capture() -> void:
+	captured = position.distance_squared_to(black_hole.vortex.position) <= black_hole.DISK_RADIUS ** 2
+
+
 func _move(delta: float, movement_factor: float) -> void:
 	if not is_instance_valid(target) or is_queued_for_deletion():
 		return
@@ -145,7 +162,10 @@ func _move(delta: float, movement_factor: float) -> void:
 	# Contact damage scales with time, so frame rate does not change its strength.
 	# Movement can stop a fraction of a pixel outside the intended distance.
 	if distance <= contact_distance + CONTACT_TOLERANCE:
-		target.take_damage(contact_damage_per_second * delta)
+		if black_hole:
+			update_capture()
+		if not captured:
+			target.take_damage(contact_damage_per_second * delta)
 		return
 	if speed <= 0.0:
 		return
@@ -163,9 +183,11 @@ func _move(delta: float, movement_factor: float) -> void:
 	if distance <= contact_distance + movement.length() + CONTACT_TOLERANCE:
 		fraction = _first_contact_fraction(movement)
 	global_position += movement * fraction
+	if black_hole:
+		update_capture()
 	# Only the part of the frame spent touching the lantern deals damage.
 	# A curved approach may miss it entirely, even when it is very close.
-	if fraction < 1.0:
+	if fraction < 1.0 and not captured:
 		target.take_damage(contact_damage_per_second * delta * (1.0 - fraction))
 
 
@@ -222,6 +244,7 @@ func take_damage(amount: float, play_hit_sound := true) -> void:
 	if effects:
 		effects.on_damage(self, play_hit_sound)
 	if health <= 0.0:
+		killed.emit(self)
 		queue_free()
 		return
 	queue_redraw()

@@ -16,7 +16,7 @@ const EFFECTS := {
 	K.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
 	K.WILDFIRE: "Leave a burning trail for shadows to cross.",
 	K.GUARDIAN: "Each of three shields blocks a hit and protects you for half a second.",
-	K.BLACK_HOLE: "Pull in Pursuers and damage them at the core. Chargers and bosses ignore it.",
+	K.BLACK_HOLE: "Forms in 1s. Pursuers inside can't hurt you and take damage at the core.",
 }
 var progress := STYLE.label("", 16, MENU.GOLD)
 var grid := GridContainer.new()

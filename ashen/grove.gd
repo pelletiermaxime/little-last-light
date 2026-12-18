@@ -1,8 +1,8 @@
 extends Node2D
 
 const GLOW := preload("res://art/glow.svg")
-const FOREST := preload("res://tests/ashen/grove.png")
-const SNAG := preload("res://tests/ashen/snag.svg")
+const FOREST := preload("res://ashen/grove.png")
+const SNAG := preload("res://ashen/snag.svg")
 var paint := ShaderMaterial.new()
 var ground := Sprite2D.new()
 var rumble := AudioStreamPlayer.new()
@@ -17,7 +17,7 @@ var side := 1.0
 
 func _ready() -> void:
 	z_index = -9
-	paint.shader = preload("res://tests/ashen/grove.gdshader")
+	paint.shader = preload("res://ashen/grove.gdshader")
 	paint.set_shader_parameter("smoke", preload("res://art/canopy_noise.tres"))
 	ground.centered = false
 	ground.material = paint

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t8ll2fe73muo"
-path="res://.godot/imported/giant.svg-778bd00f5de8a2515da49597ca8dbad2.ctex"
+uid="uid://tan48gn70xod"
+path="res://.godot/imported/cinder.svg-3028456fb17708cd8e45d09641a8dc95.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/ashen/giant.svg"
-dest_files=["res://.godot/imported/giant.svg-778bd00f5de8a2515da49597ca8dbad2.ctex"]
+source_file="res://ashen/cinder.svg"
+dest_files=["res://.godot/imported/cinder.svg-3028456fb17708cd8e45d09641a8dc95.ctex"]
 
 [params]
 

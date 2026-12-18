@@ -15,6 +15,15 @@ const ENEMIES := {
 	"charger": ["Charger", Color("#ffbc78"),
 		"It spreads its wings and tracks your lantern before rushing in a straight line.",
 		"When the dotted line turns solid, step sideways."],
+	"cinder": ["Cinder", Color("#ff9859"),
+		"It breaks into two faster sparks when it dies.",
+		"Lead the pack into splash damage to catch both sparks."],
+	"burrower": ["Burrower", Color("#61ffd1"),
+		"It tunnels under your lantern, then dives again if you get away.",
+		"Wait for the claws to lock on, then change direction."],
+	"giant": ["Charred Giant", Color("#ffbb72"),
+		"Its armor blunts small hits. A heavy fist cracks the ground.",
+		"Use a Watchlight. Cross the cracks after the molten edge passes."],
 }
 const BOSSES := {
 	"drencher": ["The Drencher", Color("#81ddf9"),
@@ -26,6 +35,9 @@ const BOSSES := {
 	"snuffer": ["The Snuffer", Color("#dfb2ff"),
 		"It alternates between aimed volleys and expanding rings of droplets.",
 		"Move across the volleys, then slip through a gap in the ring."],
+	"smolder": ["The Smoldering One", Color("#ff9757"),
+		"It sweeps around your lantern, leaving a trail of spreading fire.",
+		"Escape through the gap before the arc closes in. It gets tighter at half health."],
 }
 
 # The Codex can foreshadow rewards before their towers are buildable.
@@ -59,8 +71,8 @@ const EVENTS := {
 		"Stay inside its circle to earn 4 extra energy per second."],
 	E.STAR: ["Shooting Star", Color("#ffbe88"), "A star falls into the forest and quickly fades.",
 		"Reach it after it lands to double turret speed for 8 seconds."],
-	E.SPIRIT: ["Wandering Spirit", NIGHT.MINT, "Some Pursuers turn to chase a passing spirit.",
-		"Protect it until it crosses the clearing to earn 60 energy."],
+	E.SPIRIT: ["Wandering Spirit", NIGHT.MINT, "Protect the spirit until it crosses. Earn 60 energy.",
+		"It follows you for 60s, healing 3% of max HP every 5s."],
 	E.ECLIPSE: ["Lunar Eclipse", Color("#bcacff"), "Passive energy doubles as the clearing darkens.",
 		"Pursuers appear 40% more often. Stay close to your turrets."],
 	E.BLOOD: ["Blood Moon", Color("#ff887e"), "The forest turns red and twice as many Pursuers appear.",
@@ -99,8 +111,8 @@ func _ready() -> void:
 	add_child(tabs)
 	add_child(pages)
 	_add_section("Powerups", powerups)
-	_add_section("Enemies", _entries(ENEMIES))
-	_add_section("Bosses", _entries(BOSSES))
+	_add_section("Enemies", _entries(ENEMIES, "encountered", 88))
+	_add_section("Bosses", _entries(BOSSES, "encountered", 108))
 	var events := {}
 	for kind in EVENTS:
 		events[NIGHT.event_key(kind)] = EVENTS[kind]

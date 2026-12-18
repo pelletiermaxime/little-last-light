@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://vc8kptxh2y0e"
-path="res://.godot/imported/burrower.svg-6a53e30f0d2695a348ffe0ee2866ceaa.ctex"
+uid="uid://cchhdxqqjkecs"
+path="res://.godot/imported/claw.svg-d4c54a2925a76d68d1bf410c8654c7c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/ashen/burrower.svg"
-dest_files=["res://.godot/imported/burrower.svg-6a53e30f0d2695a348ffe0ee2866ceaa.ctex"]
+source_file="res://ashen/claw.svg"
+dest_files=["res://.godot/imported/claw.svg-d4c54a2925a76d68d1bf410c8654c7c8.ctex"]
 
 [params]
 

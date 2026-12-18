@@ -54,5 +54,7 @@ void fragment() {
 	light += (violet * glow(disk, 0.044) + lilac * glow(disk, 0.017)
 		+ pearl * glow(disk, 0.007)) * falloff * flow;
 	float alpha = max(max(light.r, light.b), max(inside, veil * 0.78));
-	COLOR = vec4(light / max(0.001, min(1.0, alpha)), min(1.0, alpha) * (1.0 - closing));
+	// Fade beyond the ring before the sprite's straight edges at r = 1.15.
+	float halo = 1.0 - smoothstep(1.0, 1.14, r);
+	COLOR = vec4(light / max(0.001, min(1.0, alpha)), min(1.0, alpha) * (1.0 - closing) * halo);
 }

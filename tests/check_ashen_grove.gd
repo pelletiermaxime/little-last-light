@@ -48,7 +48,7 @@ func _check() -> void:
 		return
 	var lamp = game.lantern
 	_expect(waiting and lamp.elapsed == 0 and lamp.health == 100, "Wait for player")
-	_expect(game.forests.unlocked("grove") and not game.forests.available("grove"), "Campaign stays locked")
+	_expect(game.forests.unlocked("grove") and game.forests.available("grove"), "Campaign opens at the gate")
 	_expect(game.profile_path.begins_with("user://grove-demo-"), "Isolated profile")
 	_expect(is_equal_approx(lamp.base_energy_rate(), 3.6), "High earns ×1.5")
 	_expect(get_node_count_in_group("turrets") == 4, "Starter layout")

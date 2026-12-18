@@ -18,7 +18,7 @@ const HINTS := [
 	"Double turret speed for 8 seconds.", "A ghost lantern boosts towers beyond your reach for 10 seconds.",
 	"Lightning hits groups of shadows for 10 seconds.", "Five lights circle you and burn enemies, even bosses, for 12 seconds.",
 	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
-	"Block the next three hits for up to 18 seconds.", "Pull in Pursuers and crush them at the core for 10 seconds.",
+	"Block the next three hits for up to 18 seconds.", "After 1s, pull in Pursuers for 10s. Darkened Pursuers can't hurt you.",
 ]
 const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
@@ -36,6 +36,8 @@ const FROST_WAVE_TIME := 0.62
 const ENEMY := preload("res://enemies/enemy.gd")
 const DISK := preload("res://art/eclipse.gd")
 const DISK_RADIUS := 70.0
+const FORMATION := 1.0
+const RELEASE_GRACE := 0.5
 const PULL_RADIUS := 230.0
 const CORE_RADIUS := 34.0
 const CORE_DAMAGE := 0.25
@@ -73,6 +75,7 @@ var description: Label
 var timers := VBoxContainer.new()
 var timer_labels: Dictionary = {}
 var forecast: Label
+var spirit_timer: Label
 var event_hint: Label
 var bonuses := {}
 var twin := Vector2.ZERO
@@ -114,6 +117,9 @@ func _ready() -> void:
 	forecast = _label(14, Color("#b7d5eb"))
 	forecast.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	timers.add_child(forecast)
+	spirit_timer = _label(14, main.night.MINT)
+	spirit_timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timers.add_child(spirit_timer)
 	event_hint = _label(16, Color("#ffda83"))
 	layer.add_child(event_hint)
 	for effect in [Kind.KINDLING, Kind.STILLNESS, Kind.SENTINEL] + DURATIONS.keys():
@@ -167,6 +173,8 @@ func _spawn_rect() -> Rect2:
 
 
 func reset() -> void:
+	if bonuses.has(Kind.BLACK_HOLE):
+		_release_vortex(0.0)
 	_clear_sentinel()
 	stillness_remaining = 0.0
 	_thaw_enemies()
@@ -189,6 +197,7 @@ func reset() -> void:
 		status.hide()
 		description.hide()
 		timers.hide()
+		spirit_timer.hide()
 		event_hint.hide()
 		for label in timer_labels.values():
 			label.hide()
@@ -304,7 +313,11 @@ func _collect() -> void:
 				_sample_firefly_targets(get_tree().get_nodes_in_group("enemies"), 0.0)
 			Kind.THUNDER: next_thunder = 0
 			Kind.GUARDIAN: charges = 3
-			Kind.BLACK_HOLE: vortex.position = pickup_position
+			Kind.BLACK_HOLE:
+				if vortex.visible:
+					_release_vortex(RELEASE_GRACE)
+				bonuses[kind] += FORMATION
+				vortex.position = pickup_position
 			Kind.WILDFIRE: trail.clear()
 
 
@@ -439,10 +452,13 @@ func _update_bonuses(delta: float) -> void:
 		if main.phase != main.Phase.RUNNING:
 			return
 	if bonuses.has(Kind.WILDFIRE) or bonuses.has(Kind.BLACK_HOLE):
-		var burns := _area_ticks(Kind.WILDFIRE, delta)
-		var pulls := _area_ticks(Kind.BLACK_HOLE, delta)
+		var burns := _ticks_left(Kind.WILDFIRE) - _ticks_left(Kind.WILDFIRE, delta)
+		var first := _ticks_left(Kind.BLACK_HOLE)
+		var pulls := first - _ticks_left(Kind.BLACK_HOLE, delta)
 		for i in maxi(burns, pulls):
-			_tick_area_effects(i < burns, i < pulls)
+			# Sample each tenth at its midpoint, even across a long frame.
+			var age: float = DURATIONS[Kind.BLACK_HOLE] - (first - i - 0.5) * 0.1
+			_tick_area_effects(i < burns, smoothstep(0.0, 1.0, age) if i < pulls else 0.0)
 	shield_grace = maxf(0.0, shield_grace - delta)
 	for effect in bonuses.keys():
 		bonuses[effect] -= delta
@@ -456,12 +472,14 @@ func _update_bonuses(delta: float) -> void:
 			if effect == Kind.FIREFLIES:
 				firefly_positions.clear()
 			if effect == Kind.BLACK_HOLE:
+				_release_vortex(RELEASE_GRACE)
 				vortex.hide()
 	if bonuses.has(Kind.BLACK_HOLE):
 		# Keep the inward sweeps going for the full pickup, independent of Eclipse's three pulses.
-		var duration: float = DURATIONS[Kind.BLACK_HOLE]
+		var duration: float = DURATIONS[Kind.BLACK_HOLE] + FORMATION
 		var age: float = duration - bonuses[Kind.BLACK_HOLE]
-		vortex.pose(DISK_RADIUS, age, duration - DISK.FADE, fmod(age / 1.25, 1.0), get_node("/root/DisplaySettings").reduce_effects)
+		var radius := lerpf(9, DISK_RADIUS, smoothstep(0.0, FORMATION, age))
+		vortex.pose(radius, age, duration - DISK.FADE, fmod(age / 1.25, 1.0), get_node("/root/DisplaySettings").reduce_effects)
 	if bonuses.has(Kind.TWIN):
 		twin_retarget_in -= delta
 		if twin_retarget_in <= 0.000001:
@@ -475,14 +493,22 @@ func _update_bonuses(delta: float) -> void:
 			next_thunder = 1.2
 
 
-func _area_ticks(effect: Kind, delta: float) -> int:
-	# Count tenths crossed on each pickup's own clock, starting on the first
-	# frame and excluding expiry. A late frame can cross several tenths.
+func _ticks_left(effect: Kind, delta := 0.0) -> int:
+	# The formation second never consumes a pull or adds extra damage ticks.
 	var left: float = bonuses.get(effect, 0.0)
-	return floori(left * 10 + 0.000001) - floori(maxf(0.0, left - delta) * 10 + 0.000001)
+	return floori(clampf(left - delta, 0.0, DURATIONS[effect]) * 10 + 0.000001)
 
 
-func _tick_area_effects(burning: bool, pulling: bool) -> void:
+func _release_vortex(grace: float) -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.get_script() == ENEMY and enemy.black_hole == self:
+			enemy.update_capture()
+			enemy.black_hole = null
+			enemy.release_grace = grace if enemy.captured else 0.0
+			enemy.captured = enemy.release_grace > 0
+
+
+func _tick_area_effects(burning: bool, pull: float) -> void:
 	if burning:
 		trail.append(main.lantern.position)
 		if trail.size() > 17:
@@ -491,9 +517,12 @@ func _tick_area_effects(burning: bool, pulling: bool) -> void:
 		if enemy.is_queued_for_deletion() or enemy.is_in_group("bosses"):
 			continue
 		var point: Vector2 = enemy.position
-		if pulling and enemy.get_script() == ENEMY and not enemy.frozen and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
-			enemy.position = point.move_toward(vortex.position, 16)
-			if enemy.position.distance_squared_to(vortex.position) <= CORE_RADIUS * CORE_RADIUS:
+		if pull > 0 and enemy.get_script() == ENEMY and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
+			if not enemy.frozen:
+				enemy.position = point.move_toward(vortex.position, 16 * pull)
+			enemy.black_hole = self
+			enemy.update_capture()
+			if not enemy.frozen and enemy.position.distance_squared_to(vortex.position) <= CORE_RADIUS * CORE_RADIUS:
 				enemy.take_damage(CORE_DAMAGE, false)
 		if not burning:
 			continue
@@ -505,6 +534,16 @@ func _tick_area_effects(burning: bool, pulling: bool) -> void:
 
 func _draw_bonuses() -> void:
 	var lamp: Vector2 = main.lantern.position
+	if bonuses.has(Kind.BLACK_HOLE):
+		var forming: float = bonuses[Kind.BLACK_HOLE] - DURATIONS[Kind.BLACK_HOLE]
+		if forming <= 0:
+			draw_arc(vortex.position, DISK_RADIUS, 0, TAU, 72, Color("#d9b7ffbf"), 1.6, true)
+		elif not get_node("/root/DisplaySettings").reduce_effects:
+			for i in 24:
+				var t := fmod(forming / FORMATION + i * 0.37, 1.0)
+				var ray := Vector2.from_angle(i * 2.4 + t * 1.8)
+				var p := vortex.position + ray * (9 + t * DISK_RADIUS)
+				draw_line(p, p + (ray + ray.orthogonal()) * 4, Color(DISK.PEARL, sin(t * PI)), 1.7, true)
 	if bonuses.has(Kind.TWIN):
 		draw_texture_rect(GLOW, Rect2(twin - Vector2(44,44), Vector2(88,88)), false, COLORS[Kind.TWIN])
 		draw_texture_rect(preload("res://art/lantern.svg"), Rect2(twin - Vector2(13,13), Vector2(26,26)), false, Color("#ffb4efca"))
@@ -582,6 +621,9 @@ func _set_timer(effect: Kind, seconds: int) -> void:
 	label.set_meta("seconds", seconds)
 	label.visible = seconds > 0
 	if label.visible:
+		if effect == Kind.BLACK_HOLE and seconds > DURATIONS[effect]:
+			label.text = "Black Hole · forming"
+			return
 		var name_text: String = NAMES[effect] + (" · energy ×2" if effect == Kind.KINDLING else "")
 		label.text = "%s · %ds" % [name_text, seconds]
 
@@ -591,6 +633,9 @@ func _refresh_status() -> void:
 	forecast.visible = night.sky >= 0
 	if forecast.visible:
 		forecast.text = night.NAMES[night.sky]
+	spirit_timer.visible = night.companion_left > 0
+	if spirit_timer.visible:
+		spirit_timer.text = "Healing spirit · %ds" % ceili(night.companion_left)
 	event_hint.visible = night.event != night.Event.NONE
 	if event_hint.visible:
 		event_hint.text = night.HINTS[night.event]
@@ -600,7 +645,7 @@ func _refresh_status() -> void:
 	_set_timer(Kind.SENTINEL, ceili(sentinel.remaining) if has_sentinel else 0)
 	for effect in bonuses:
 		_set_timer(effect, ceili(bonuses[effect]))
-	timers.visible = forecast.visible or has_sentinel or kindling_remaining > 0 or stillness_remaining > 0 or not bonuses.is_empty()
+	timers.visible = forecast.visible or spirit_timer.visible or has_sentinel or kindling_remaining > 0 or stillness_remaining > 0 or not bonuses.is_empty()
 	if active and not explained_kinds.has(kind):
 		explained_kinds[kind] = true
 		explain_current = true

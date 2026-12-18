@@ -61,6 +61,12 @@ func _check_veteran() -> void:
 	assert(player._overwhelmed(player.home) and not player.threats.is_empty())
 	game.pickups._thaw_enemies()
 	game.pickups.stillness_remaining = 0.0
+	for i in 4:
+		pack[i].captured = true
+	player._scan(player.home)
+	assert(not player._overwhelmed(player.home) and player.threats.is_empty())
+	for i in 4:
+		pack[i].captured = false
 	player.escaping = true
 	assert(player._overwhelmed(player.home + Vector2(-190, 0)))
 	for enemy in pack:

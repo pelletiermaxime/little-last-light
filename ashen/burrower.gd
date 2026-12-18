@@ -1,10 +1,10 @@
-extends "res://tests/ashen/grove_enemy.gd"
+extends "res://ashen/grove_enemy.gd"
 
 signal dive
 
 const WINDUP := 0.6
-const SHELL := preload("res://tests/ashen/burrower.svg")
-const CLAW := preload("res://tests/ashen/claw.svg")
+const SHELL := preload("res://ashen/burrower.svg")
+const CLAW := preload("res://ashen/claw.svg")
 const RECOVERY := 0.65
 var age := 0.0
 var chase := 0.0

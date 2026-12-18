@@ -56,7 +56,7 @@ func check() -> void:
 	press(JOY_BUTTON_DPAD_RIGHT)
 	expect_focus(prep.forest_map.buttons.grove, "Right inspects the Ashen Grove")
 	press(JOY_BUTTON_A)
-	assert(prep.forest_map.travel.disabled and prep.forest_map.travel.text == "Coming soon")
+	assert(prep.forest_map.travel.disabled and prep.forest_map.travel.text == "Locked")
 	press(JOY_BUTTON_DPAD_DOWN)
 	expect_focus(prep.forest_map.back, "Preview has a way back without travelling")
 	press(JOY_BUTTON_B)

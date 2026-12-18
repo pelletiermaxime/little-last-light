@@ -12,6 +12,7 @@ const NIGHT := preload("res://game/forest_night.gd")
 const ART := preload("res://turrets/turret_art.gd")
 const TILE := ART.Tile
 
+var figure: Node2D
 var entry: String
 var color: Color
 var tinted_lock := false
@@ -32,6 +33,15 @@ func _init(key: String, tint: Color) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 
+func _ready() -> void:
+	if entry == "smolder":
+		figure = preload("res://ashen/smolder_art.gd").new()
+		figure.portrait = true
+	if figure:
+		figure.hide()
+		add_child(figure)
+
+
 func pose(time := 0.0, loaded := 1.0, burst := 0.0, angle := -PI / 6) -> void:
 	clock = time
 	charge = loaded
@@ -41,6 +51,8 @@ func pose(time := 0.0, loaded := 1.0, burst := 0.0, angle := -PI / 6) -> void:
 
 
 func _draw() -> void:
+	if figure:
+		figure.visible = revealed
 	var center := size * 0.5
 	if revealed and entry.begins_with("forecast."):
 		var sky: int = NIGHT.Skies[entry.get_slice(".", 1)]
@@ -106,6 +118,19 @@ func _draw() -> void:
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2.ONE * (46 + 34 * charge))
 			var pearl := Vector2(0, lerpf(10, -9, charge) + sin(clock * 3.6))
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), pearl, Vector2.ONE * (94 + 52 * charge + 30 * flash))
+		"smolder":
+			if figure:
+				figure.position = center
+				figure.scale = Vector2.ONE * radius / 76
+		"cinder", "burrower":
+			var texture := preload("res://ashen/cinder.svg") if entry == "cinder" else preload("res://ashen/burrower.svg")
+			_part(texture, Rect2(Vector2.ZERO, texture.get_size()), Vector2.ZERO, Vector2(100, 82), PI / 2)
+		"giant":
+			const GIANT := preload("res://ashen/giant.gd")
+			_part(GIANT.ATLAS, Rect2(320, 0, 320, 320), Vector2(0, 12), Vector2(85, 85))
+			for side in [-1, 1]:
+				_part(GIANT.ATLAS, Rect2(640, 0, 320, 320), Vector2(side * 28, -3), Vector2(-65 * side, 65))
+			_part(GIANT.ATLAS, Rect2(640, 320, 320, 320), Vector2(0, -15), Vector2(92, 92))
 		"pursuer":
 			_part(ENEMY.PURSUER_ATLAS, ENEMY.BODY_REGIONS[2], Vector2.ZERO, Vector2(96, 84), PI / 2)
 		"charger":

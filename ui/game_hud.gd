@@ -310,6 +310,9 @@ func refresh() -> void:
 	if main.boss_reward_earned and lantern.elapsed < main.boss_reward_notice_until:
 		schedule_text.text = "Drencher defeated · +%d energy" % int(main.boss_reward_amount)
 	threat.text = "New enemies: %d hits" % ceili(main.encounters.current_enemy_health() * main.night.health_factor) if running else ""
+	if main.forests.current == main.forests.GROVE:
+		schedule_text.text = "Ashen Grove"
+		threat.text = "Keep moving on High" if running and lantern.brightness == 2 else ""
 	brightness_indicator.level = lantern.brightness
 	brightness_indicator.text = "%s · +%.1f/s" % [lantern.BRIGHTNESS_NAMES[lantern.brightness], lantern.current_energy_rate()]
 	if not running:

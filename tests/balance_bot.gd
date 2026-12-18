@@ -241,7 +241,7 @@ func _overwhelmed(here: Vector2) -> bool:
 	var protected: bool = pickups.charges >= 2 or pickups.shield_grace > HORIZON
 	var hold_extra := 2 if protected else 0
 	for enemy in game.get_tree().get_nodes_in_group("enemies"):
-		if enemy.is_in_group("bosses") or enemy.is_queued_for_deletion():
+		if enemy.is_in_group("bosses") or enemy.is_queued_for_deletion() or enemy.captured:
 			continue
 		if enemy.position.distance_squared_to(here) <= 120 * 120:
 			close += 1
@@ -266,10 +266,8 @@ func _strafe(lamp: Node2D, here: Vector2, center: Vector2) -> void:
 	# orbit also brings the fireflies and lantern back through the defense.
 	var pivot := center
 	var radius := 185.0
-	var circling_core := false
 	if motion == "veteran":
 		if pickup.bonuses.has(K.BLACK_HOLE) and lamp.health > lamp.max_health * 0.4 and here.distance_to(pickup.vortex.position) <= 310:
-			circling_core = true
 			pivot = pickup.vortex.position
 			radius = 135.0
 		elif pickup.bonuses.has(K.WILDFIRE):
@@ -290,6 +288,8 @@ func _strafe(lamp: Node2D, here: Vector2, center: Vector2) -> void:
 	var velocities: Array[Vector2] = []
 	threats.clear()
 	for enemy in game.get_tree().get_nodes_in_group("enemies"):
+		if motion == "veteran" and enemy.captured:
+			continue
 		var p: Vector2 = enemy.position - here
 		if enemy is CHARGER:
 			if enemy.state == CHARGER.State.CHARGING or (enemy.state == CHARGER.State.WARNING and enemy.state_remaining < 0.26):
@@ -309,8 +309,6 @@ func _strafe(lamp: Node2D, here: Vector2, center: Vector2) -> void:
 		if not box.has_point(here + dir * 74):
 			continue
 		var score: float = dir.dot(aim) * 3.0 + dir.dot(lamp.touch_direction)
-		if circling_core:
-			score -= maxf(0, 90 - (here + dir * 74).distance_to(pivot)) * 0.08
 		# Closest approach along the whole step, including fast crossing charges.
 		for j in threats.size():
 			var p := Vector2(threats[j].x, threats[j].y)
@@ -376,7 +374,7 @@ func _scan(here: Vector2) -> void:
 					refresh_boosts.append(tower.position)
 	for enemy in tree.get_nodes_in_group("enemies"):
 		# Frozen bodies are safe to cross. Existing pools and shots still hurt.
-		if frozen and enemy.frozen and not enemy is KEEPER:
+		if (veteran and enemy.captured) or (frozen and enemy.frozen and not enemy is KEEPER):
 			continue
 		if enemy is KEEPER:
 			if not frozen and enemy.attack == KEEPER.Attack.WARNING:

@@ -5,6 +5,9 @@ signal lamp_hit(hp: float)
 
 
 func _move(delta: float, factor: float) -> void:
+	if target != get_parent().lantern:
+		super._move(delta, factor)
+		return
 	var before: float = target.health
 	super._move(delta, factor)
 	if target.health < before:

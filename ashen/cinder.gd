@@ -1,8 +1,8 @@
-extends "res://tests/ashen/grove_enemy.gd"
+extends "res://ashen/grove_enemy.gd"
 
 signal split(point: Vector2, direction: Vector2)
 
-const SHELL := preload("res://tests/ashen/cinder.svg")
+const SHELL := preload("res://ashen/cinder.svg")
 const GLOW := preload("res://art/glow.svg")
 var fragment := false
 var tail := Sprite2D.new()
@@ -17,6 +17,7 @@ func _ready() -> void:
 	tail.texture = GLOW
 	tail.show_behind_parent = true
 	tail.modulate = Color(1.0, 0.18, 0.04, 0.85)
+	_update_tail()
 	body.add_child(tail)
 
 
@@ -24,7 +25,11 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if frozen or freeze_left > 0.0 or is_queued_for_deletion():
 		return
-	var beat := sin(target.elapsed * 19.0 + get_instance_id() % 33)
+	_update_tail()
+
+
+func _update_tail() -> void:
+	var beat := sin(get_parent().lantern.elapsed * 19.0 + get_instance_id() % 33)
 	tail.position.x = (-14.0 + 3.0 * beat) * (0.6 if fragment else 1.0)
 	tail.scale = Vector2(0.24 + 0.05 * beat, 0.13) * (0.6 if fragment else 1.0)
 

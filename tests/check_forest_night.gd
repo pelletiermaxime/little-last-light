@@ -91,8 +91,15 @@ func check() -> void:
 	night.start_event(NIGHT.Event.SPIRIT)
 	assert(is_equal_approx(lamp.current_energy_rate(), 0.6))
 	assert(enemy.target == night.spirit)
+	before = lamp.energy
+	night.spirit.take_damage(60)
 	night._advance_event(17)
-	assert(enemy.target == lamp and lamp.energy > 60)
+	assert(night.companion_left == 0 and lamp.energy == before and enemy.target == lamp)
+	night.start_event(NIGHT.Event.SPIRIT)
+	night.spirit.take_damage(59)
+	night._advance_event(17)
+	assert(enemy.target == lamp and is_equal_approx(lamp.energy - before, 60))
+	check_companion(night)
 	night.begin(NIGHT.Skies.METEORS)
 	night.start_event(NIGHT.Event.STAR)
 	lamp.position = night.point
@@ -139,16 +146,42 @@ func check() -> void:
 	lamp.take_damage(4)
 	assert(lamp.health == lamp.max_health - 4)
 	collect(K.BLACK_HOLE)
-	assert(pickups.timer_labels[K.BLACK_HOLE].text == "Black Hole · 10s")
+	assert(pickups.timer_labels[K.BLACK_HOLE].text == "Black Hole · forming")
 	enemy.position = lamp.position + Vector2(220, 0)
-	pickups._process(9.5)
+	pickups._process(1.0)
+	assert(pickups.timer_labels[K.BLACK_HOLE].text == "Black Hole · 10s")
+	assert(enemy.position.distance_to(lamp.position) == 220)
+	pickups._process(1.0)
+	assert(is_equal_approx(enemy.position.distance_to(lamp.position), 140))
+	pickups._process(8.5)
 	assert(pickups.vortex.visible and pickups.vortex.position == lamp.position)
 	assert(enemy.position.distance_to(lamp.position) < 220)
+	var center: Vector2 = lamp.position
+	var hp: float = lamp.health
+	enemy.position = center + Vector2.RIGHT * 70
+	lamp.position = enemy.position
+	enemy._process(0.1)
+	assert(enemy.captured and enemy.modulate.a < 1 and lamp.health == hp)
+	enemy.position.x += 1
+	enemy._process(0.1)
+	assert(not enemy.captured and enemy.modulate == Color.WHITE and lamp.health < hp)
+	lamp.position = center
+	hp = lamp.health
+	enemy.position = center + Vector2.RIGHT * 35
+	enemy.heading = Vector2.LEFT
+	enemy._process(0.3)
+	assert(enemy.captured and lamp.health == hp, "Swept contact is harmless inside the ring")
+	enemy.position = center
 	var pulled: Vector2 = enemy.position
 	pickups._process(0.5)
 	assert(not pickups.bonuses.has(K.BLACK_HOLE) and not pickups.vortex.visible)
 	assert(enemy.position == pulled)
+	enemy._process(0.5)
+	assert(lamp.health == hp and not enemy.captured)
+	enemy._process(0.1)
+	assert(lamp.health < hp, "The half-second escape window ends")
 	collect(K.BLACK_HOLE)
+	pickups._process(2.0)
 	var trapped = game.encounters.ENEMY_SCENE.instantiate()
 	game.add_child(trapped)
 	trapped.position = lamp.position + Vector2(51, 0)
@@ -161,7 +194,7 @@ func check() -> void:
 	assert(trapped.health == 0.75)
 	trapped.queue_free()
 	pickups.reset()
-	assert(not pickups.vortex.visible)
+	assert(not pickups.vortex.visible and not enemy.captured and enemy.modulate == Color.WHITE)
 	enemy.health = 82
 	collect(K.FIREFLIES)
 	enemy.position = pickups._orbit(4, lamp.elapsed + 0.1, lamp.position)
@@ -207,6 +240,40 @@ func check() -> void:
 	quit()
 
 
+func check_companion(night) -> void:
+	pickups._refresh_status()
+	assert(night.companion_left == 60 and pickups.spirit_timer.text == "Healing spirit · 60s")
+	lamp.position = Vector2(300, 300)
+	var distance: float = night.companion_position.distance_to(lamp.position)
+	lamp.health = lamp.max_health - 0.1
+	paused = true
+	night._process(6)
+	assert(night.companion_left == 60 and lamp.health < lamp.max_health)
+	paused = false
+	night.start_event(NIGHT.Event.ECLIPSE)
+	night._process(4.9)
+	assert(lamp.health < lamp.max_health and night.companion_position.distance_to(lamp.position) < distance)
+	night._process(0.1)
+	assert(lamp.health == lamp.max_health and night.heal_flash > 0)
+	lamp.health = 1
+	night._process(55.1)
+	assert(is_equal_approx(lamp.health, 1 + lamp.max_health * 0.33))
+	pickups._refresh_status()
+	assert(night.companion_left == 0 and not pickups.spirit_timer.visible)
+	for fps in [30, 60, 200]:
+		lamp.health = 1
+		night.start_event(NIGHT.Event.SPIRIT)
+		night._advance_event(17)
+		for frame in 60 * fps:
+			night._advance_companion(1.0 / fps)
+		assert(night.companion_left == 0 and is_equal_approx(lamp.health, 1 + lamp.max_health * 0.36))
+	lamp.health = lamp.max_health
+	night.start_event(NIGHT.Event.SPIRIT)
+	night._advance_event(17)
+	night.reset()
+	assert(night.companion_left == 0 and night.heal_flash == 0)
+
+
 func check_area_damage(enemy) -> void:
 	for fps in [60, 200]:
 		pickups.reset()
@@ -217,12 +284,12 @@ func check_area_damage(enemy) -> void:
 			pickups._update_bonuses(1.0 / fps)
 		assert(enemy.health == 80.0 and pickups.trail.is_empty(), "Wildfire burns 120 times")
 		collect(K.BLACK_HOLE)
-		for i in fps * 10:
+		for i in fps * 11:
 			pickups._update_bonuses(1.0 / fps)
 		assert(enemy.health == 55.0, "Black Hole hits the core 100 times")
 	# A late frame can span ticks from two independently collected effects.
 	collect(K.BLACK_HOLE)
-	pickups._update_bonuses(0.05)
+	pickups._update_bonuses(1.05)
 	collect(K.WILDFIRE)
 	pickups._update_bonuses(0.27)
 	assert(enemy.health == 51.0, "Four pulls and three burns")

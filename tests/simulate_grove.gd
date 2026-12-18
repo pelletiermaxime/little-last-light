@@ -137,7 +137,7 @@ func _build() -> bool:
 	game.forests.lifetime = cfg.lifetime
 	game.set_process(false)
 	game.PROGRESS_STORE.switch_layout(game, "grove")
-	heat = preload("res://tests/ashen/fissure.gd").new()
+	heat = preload("res://ashen/fissure.gd").new()
 	heat.lamp_hit.connect(_record.bind("heat"))
 	game.add_child(heat)
 	agent.heat = heat

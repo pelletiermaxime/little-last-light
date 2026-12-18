@@ -107,25 +107,31 @@ func show_results() -> void:
 	var hud = main.get_node("GameHUD")
 	var run: Dictionary = main.last_run
 	var won: bool = run.victory
+	var grove_complete: bool = run.get("grove_complete", false)
 	var defeat: bool = not won and not run.voluntary
 	forest.configure(false, won, defeat)
 	crest.motif = crest.Motif.DAWN if won else (crest.Motif.EMBER if defeat else crest.Motif.MOON)
 	crest.queue_redraw()
 	rule.queue_redraw()
 	title.text = "Dawn has come" if won else ("The light went out" if defeat else "Run ended")
+	if grove_complete:
+		title.text = "The fire fades"
 	MENU.heading(title, 40 if won else 36, MENU.PALE if won else Color("#d6edff"))
 	MENU.action(continue_button, MENU.GOLD if won else MENU.ICE)
 	var record: Label = summary_page.get_node("Record")
 	record.text = "The Snuffer defeated" if won else ""
 	if run.new_best:
 		record.text = "The Snuffer defeated  ·  New fastest clear!" if won else "New personal best!"
+	if grove_complete:
+		record.text = "The Smoldering One defeated"
 	record.visible = not record.text.is_empty()
 	var caption := "Clear time" if won else ("Run time" if run.voluntary or run.duration > main.night_duration() else "Time survived")
 	stats.update_values(hud.format_time(run.duration), run.energy, caption)
 	var bonus: Label = summary_page.get_node("Bonus")
 	var rewards: Array[String] = []
 	if run.boss_bonus > 0:
-		rewards.append("Includes %d energy from the Drencher" % int(run.boss_bonus))
+		var boss := "Smoldering One" if grove_complete else "Drencher"
+		rewards.append("Includes %d energy from the %s" % [int(run.boss_bonus), boss])
 	if not main.earned_towers.is_empty():
 		var names: Array = main.earned_towers.map(func(kind): return kind.capitalize())
 		rewards.append(" & ".join(names) + " unlocked  ·  Codex / Towers")

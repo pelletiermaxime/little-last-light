@@ -9,6 +9,9 @@ const GOLD := Color("#ffda72")
 const MINT := Color("#91fff0")
 const SWARM_RADIUS := 74.0
 const EVENT_SECONDS := [0, 14, 10, 30, 17, 20]
+const COMPANION_SECONDS := 60.0
+const HEAL_INTERVAL := 5.0
+const HEAL_FRACTION := 0.03
 
 
 static func forecast_key(kind: int) -> String:
@@ -37,6 +40,9 @@ var point := Vector2.ZERO
 var destination := Vector2.ZERO
 var reverse := false
 var spirit := Spirit.new()
+var companion_left := 0.0
+var companion_position := Vector2.ZERO
+var heal_flash := 0.0
 var bolt := PackedVector2Array()
 var flash := 0.0
 var income: float:
@@ -75,6 +81,8 @@ func reset() -> void:
 	next_event = INF
 	next_bolt = INF
 	flash = 0.0
+	companion_left = 0.0
+	heal_flash = 0.0
 	set_process(false)
 	queue_redraw()
 
@@ -83,11 +91,15 @@ func _process(delta: float) -> void:
 	if get_tree().paused or game.phase != game.Phase.RUNNING:
 		return
 	var t: float = game.encounter_time()
-	var redraw := flash > 0 or event != Event.NONE
+	var redraw := flash > 0 or event != Event.NONE or companion_left > 0 or heal_flash > 0
 	flash = maxf(0, flash - delta)
+	heal_flash = maxf(0, heal_flash - delta)
+	# A rescued spirit stays through other events and boss arrivals.
+	if companion_left > 0:
+		_advance_companion(delta)
 	if redraw:
 		queue_redraw()
-	if sky < 0 and flash <= 0:
+	if sky < 0 and flash <= 0 and companion_left <= 0 and heal_flash <= 0:
 		set_process(false)
 		return
 	if event == Event.NONE and t < next_event and game.lantern.elapsed < next_bolt:
@@ -144,7 +156,7 @@ func start_event(kind: Event) -> void:
 
 
 func _follow_spirit(enemy: Node) -> void:
-	if enemy.get_script() == preload("res://enemies/enemy.gd"):
+	if enemy.get_script() in [preload("res://enemies/enemy.gd"), preload("res://ashen/cinder.gd")]:
 		if followers % 3 == 0:
 			enemy.target = spirit
 		followers += 1
@@ -172,6 +184,9 @@ func _advance_event(delta: float) -> void:
 			_finish_event()
 		elif event_left <= 0:
 			game.lantern.energy += 60.0 * game.forests.rate()
+			companion_position = point
+			companion_left = COMPANION_SECONDS
+			set_process(true)
 			get_node("/root/GameAudio").play(&"upgrade")
 	elif event == Event.SWARM:
 		game.lantern.energy += swarm_rate * delta
@@ -182,6 +197,21 @@ func _advance_event(delta: float) -> void:
 			_finish_event()
 	if event_left <= 0:
 		_finish_event()
+
+
+func _advance_companion(delta: float) -> void:
+	var lamp = game.lantern
+	var offset := Vector2(38 if lamp.position.x < 68 else -38, 38 if lamp.position.y < 68 else -38)
+	companion_position = companion_position.lerp(lamp.position + offset, 1.0 - exp(-10.0 * delta))
+	# Count every interval crossed, including the last pulse at expiry.
+	var previous := ceili((companion_left - 0.000001) / HEAL_INTERVAL)
+	companion_left = maxf(0, companion_left - delta)
+	if companion_left < 0.000001:
+		companion_left = 0.0
+	var pulses := previous - ceili((companion_left - 0.000001) / HEAL_INTERVAL)
+	if pulses > 0 and lamp.health > 0 and lamp.health < lamp.max_health:
+		lamp.health = minf(lamp.max_health, lamp.health + pulses * HEAL_FRACTION * lamp.max_health)
+		heal_flash = 0.65
 
 
 func strike() -> void:
@@ -211,9 +241,18 @@ func _draw() -> void:
 			draw_polyline(bolt, Color("#84a7ff66"), flash * 17, true)
 			draw_polyline(bolt, Color("#e8faff"), flash * 5, true)
 		draw_arc(impact, 88.0 * (1 - flash), 0, TAU, 32, Color(MINT, flash), 2, true)
-	if event == Event.NONE:
-		return
 	var t: float = 0.0 if reduced else game.lantern.elapsed
+	if companion_left > 0:
+		_draw_spirit(companion_position + Vector2(0, 3 * sin(t * 3)), t, 0.72)
+	if heal_flash > 0:
+		var lamp: Vector2 = game.lantern.position
+		var fade := heal_flash / 0.65
+		var plus := lamp + Vector2(0, -29 if lamp.y > 55 else 29)
+		if not reduced:
+			draw_arc(lamp, 20 + 21 * (1 - fade), 0, TAU, 40, Color(MINT, fade * 0.8), 2, true)
+			plus.y -= 12 * (1 - fade)
+		for axis in [Vector2.UP, Vector2.RIGHT]:
+			draw_line(plus - axis * 5, plus + axis * 5, Color(MINT, fade), 3, true)
 	match event:
 		Event.ECLIPSE, Event.BLOOD:
 			var tint := Color("#a71325") if event == Event.BLOOD else Color("#070322")
@@ -236,10 +275,15 @@ func _draw() -> void:
 				var v := Vector2.from_angle(i * PI/2)
 				draw_colored_polygon(PackedVector2Array([p + v * 22, p + v.orthogonal()*6, p - v.orthogonal()*6]), Color("#fffbd1"))
 		Event.SPIRIT:
-			draw_texture_rect(GLOW, Rect2(point - Vector2(48,48), Vector2(96,96)), false, MINT)
-			for side in [-1, 1]:
-				draw_set_transform(point, side * (0.88 + 0.25*sin(t*6)), Vector2(0.5, 1))
-				draw_circle(Vector2(0,-12), 13, MINT, true, -1, true)
-			draw_set_transform(Vector2.ZERO)
-			draw_circle(point, 7, Color.WHITE, true, -1, true)
+			_draw_spirit(point, t, 1.0)
 			draw_arc(point, 26, -PI/2, -PI/2 + TAU * spirit.hp/60.0, 44, MINT, 2, true)
+
+
+func _draw_spirit(at: Vector2, t: float, factor: float) -> void:
+	var half_size := Vector2(48, 48) * factor
+	draw_texture_rect(GLOW, Rect2(at - half_size, half_size * 2), false, MINT)
+	for side in [-1, 1]:
+		draw_set_transform(at, side * (0.88 + 0.25 * sin(t * 6)), Vector2(0.5, 1) * factor)
+		draw_circle(Vector2(0, -12), 13, MINT, true, -1, true)
+	draw_set_transform(Vector2.ZERO)
+	draw_circle(at, 7 * factor, Color.WHITE, true, -1, true)

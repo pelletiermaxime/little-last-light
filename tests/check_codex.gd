@@ -123,7 +123,7 @@ func check() -> void:
 			await process_frame
 		assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
 	for key in codex.rows:
-		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse"]))
+		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse", "cinder", "burrower", "giant", "smolder"]))
 	game.unlocked_towers.assign(game.BOSS_TOWERS)
 	codex.refresh(game, false)
 	for i in 6:

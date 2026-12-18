@@ -43,6 +43,11 @@ func refresh() -> void:
 	_mix_wind()
 	if brightness == -1:
 		forest.reset()
+		var game = lantern.get_parent()
+		wind.pitch_scale = 1.0
+		if game.forests.current == game.forests.GROVE:
+			forest.wait = INF
+			wind.pitch_scale = 0.73
 	if brightness != lantern.brightness:
 		brightness = lantern.brightness
 		crackle_left = 0.0

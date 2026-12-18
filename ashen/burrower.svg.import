@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cxdkr6muw64gw"
-path="res://.godot/imported/snag.svg-92da400eca364b770f0d34886e3d4b45.ctex"
+uid="uid://vc8kptxh2y0e"
+path="res://.godot/imported/burrower.svg-55566a02e8678c5b755035001cb17582.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/ashen/snag.svg"
-dest_files=["res://.godot/imported/snag.svg-92da400eca364b770f0d34886e3d4b45.ctex"]
+source_file="res://ashen/burrower.svg"
+dest_files=["res://.godot/imported/burrower.svg-55566a02e8678c5b755035001cb17582.ctex"]
 
 [params]
 

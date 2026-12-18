@@ -87,6 +87,8 @@ var damage_taken_factor := 1.0
 # Energy and upgrades carry between runs, so eligibility belongs to the save.
 var assisted_progress := false
 var run_assisted := false
+var grove_background: Node2D
+var grove_outro := 0.0
 
 
 func set_assist(kind: String, enabled: bool) -> bool:
@@ -144,6 +146,7 @@ func _ready() -> void:
 	add_child(pickups)
 	add_child(night)
 	load_progress()
+	_sync_forest()
 	configure_lantern()
 	for turret in get_tree().get_nodes_in_group("turrets"):
 		configure_turret(turret)
@@ -421,11 +424,23 @@ func start_tonight() -> void:
 	start_run($PreparationUI.forecast.selected)
 
 
+func _sync_forest() -> void:
+	var in_grove := forests.current == forests.GROVE
+	clearing.visible = not in_grove
+	clearing.process_mode = Node.PROCESS_MODE_DISABLED if in_grove else Node.PROCESS_MODE_INHERIT
+	if in_grove:
+		grove_background = preload("res://ashen/grove.gd").new()
+		add_child(grove_background)
+	elif is_instance_valid(grove_background):
+		grove_background.free()
+
+
 func select_forest(id: String) -> bool:
 	if phase != Phase.PREPARATION or $BuildController.placing or not forests.available(id):
 		return false
 	if id != forests.current:
 		PROGRESS_STORE.switch_layout(self, id)
+		_sync_forest()
 		_set_turrets_active(false)
 		save_progress()
 		$BuildController._update_interface()
@@ -456,6 +471,10 @@ func start_run(sky := -1) -> void:
 	lantern.projectile_grace_remaining = 0.0
 	lantern._center_in_viewport()
 	encounters.reset()
+	if is_instance_valid(grove_background):
+		var fissure := preload("res://ashen/fissure.gd").new()
+		add_child(fissure)
+		fissure.add_to_group("hazards")
 	boss_reward_earned = false
 	earned_towers.clear()
 	boss_reward_amount = 0.0
@@ -478,6 +497,13 @@ func _on_lantern_died() -> void:
 func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	if phase != Phase.RUNNING:
 		return
+	var grove_complete := grove_outro > 0
+	if grove_complete:
+		grove_outro = 0.0
+		voluntary = true
+		lantern.set_process(true)
+		lantern.set_physics_process(true)
+		pickups.set_process(true)
 	phase = Phase.RESULTS
 	$TouchLayer/TouchControls.reset()
 	get_tree().paused = false
@@ -490,6 +516,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	var eligible := leaderboard_eligible() and not run_assisted
 	var new_clear: bool = eligible and victory and (previous_clear == 0.0 or lantern.elapsed < previous_clear)
 	last_run = {"duration": lantern.elapsed, "survival": survival, "victory": victory, "energy": lantern.energy, "new_best": new_clear if victory else survival > best_time, "voluntary": voluntary}
+	last_run.grove_complete = grove_complete
 	last_run.boss_bonus = boss_reward_amount
 	last_run.defense = defense
 	last_run.assisted = not eligible
@@ -513,6 +540,8 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	summary = "%s · %ds survived · +%d energy\nImprove your layout and try again. Best: %ds" % [result, int(lantern.elapsed), int(lantern.energy), int(best_time)]
 	if victory:
 		summary = "Dawn has come · cleared in %ds · +%d energy" % [int(lantern.elapsed), int(lantern.energy)]
+	if grove_complete:
+		summary = "The Smoldering One defeated · +%d energy" % int(lantern.energy)
 	forests.finish(lantern.energy, victory)
 	banked_energy += lantern.energy
 	lantern.energy = 0.0
@@ -561,9 +590,11 @@ func _run_turret_layout() -> Dictionary:
 	}
 
 
-func _clear_enemies() -> void:
+func _clear_enemies(survivors: Array = []) -> void:
 	$CombatEffects.reset()
 	for hazard in get_tree().get_nodes_in_group("hazards"):
+		if hazard in survivors:
+			continue
 		hazard.process_mode = Node.PROCESS_MODE_DISABLED
 		hazard.remove_from_group("hazards")
 		hazard.remove_from_group("enemy_projectiles")
@@ -588,11 +619,18 @@ func _set_turrets_active(active: bool) -> void:
 func _process(delta: float) -> void:
 	if phase != Phase.RUNNING:
 		return
+	if grove_outro > 0:
+		if grove_outro <= delta:
+			end_run(true)
+		else:
+			grove_outro -= delta
+		return
 	autosave_elapsed += delta
 	if autosave_elapsed >= 5.0:
 		autosave_elapsed = 0.0
 		save_progress()
-	clearing.set_night(encounter_time(), night_scale())
+	if forests.current == forests.WOODS:
+		clearing.set_night(encounter_time(), night_scale())
 	encounters.update(delta)
 
 
@@ -615,6 +653,32 @@ func _unlock_tower(kind: String, boss: Node2D) -> void:
 	var reward := preload("res://ui/tower_unlock.gd").new()
 	add_child(reward)
 	reward.begin(self, kind, boss.global_position if boss else lantern.position + Vector2(0, -100))
+
+
+func _on_smolder_defeated(boss: Node2D) -> void:
+	if phase != Phase.RUNNING or lantern.health <= 0 or boss_reward_earned:
+		return
+	boss_reward_earned = true
+	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
+	lantern.energy += boss_reward_amount
+	# This chapter ends at the first boss. Reserve dawn and its seal for the full forest.
+	grove_outro = 2.4
+	lantern.set_process(false)
+	lantern.set_physics_process(false)
+	pickups.set_process(false)
+	# A pickup or turret can deliver the final hit during its own update.
+	_finish_grove_combat.call_deferred()
+	_clear_enemies([boss, boss.trail])
+	night.reset()
+	save_progress()
+	$GameHUD.refresh()
+	get_node("/root/GameAudio").play(&"collapse")
+
+
+func _finish_grove_combat() -> void:
+	if grove_outro > 0:
+		pickups.reset()
+		_set_turrets_active(false)
 
 
 func _on_drencher_defeated(boss: Node2D = null) -> void:

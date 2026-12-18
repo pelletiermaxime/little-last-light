@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cchhdxqqjkecs"
-path="res://.godot/imported/claw.svg-5b30ca93795980ed228d1a1cfe643ac3.ctex"
+uid="uid://t8ll2fe73muo"
+path="res://.godot/imported/giant.svg-ce9d1da4abf91fa05131bc646404e638.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://tests/ashen/claw.svg"
-dest_files=["res://.godot/imported/claw.svg-5b30ca93795980ed228d1a1cfe643ac3.ctex"]
+source_file="res://ashen/giant.svg"
+dest_files=["res://.godot/imported/giant.svg-ce9d1da4abf91fa05131bc646404e638.ctex"]
 
 [params]
 

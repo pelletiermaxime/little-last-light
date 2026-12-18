@@ -28,6 +28,14 @@ func check() -> void:
 	expect(audio.players.size() == audio.SOUNDS.size(), "All menu, night and forest sounds loaded")
 	expect(&"stormglass" in audio.LOCAL and audio.players.has(&"stormglass"), "Stormglass uses a local combat sound")
 	expect(&"tide" in audio.LOCAL and audio.players.has(&"tide"), "Tidecaller plays a local combat sound")
+	expect(audio.play(&"tide"), "The first wave plays")
+	var wave = audio.players[&"tide"]
+	expect(is_equal_approx(wave.pitch_scale, 1.0), "Tidecaller keeps a steady pitch")
+	audio._process(wave.stream.get_length() - 0.01)
+	expect(not audio.play(&"tide"), "A second tower cannot cut the wave short")
+	audio._process(0.1)
+	expect(audio.play(&"tide"), "A new wave can play after the wash fades")
+	audio.stop_combat()
 	for player in audio.players.values():
 		expect(player.stream.get_length() > 0 and not player.stream.loop, "Cue is a finite one-shot")
 	var rain_stream = audio.players[&"rain"].stream
@@ -69,7 +77,7 @@ func check() -> void:
 	var loud: float = audio.players[&"watchlight"].volume_db
 	expect(audio.active.size() == audio.MAX_VOICES, "Saturated mix reaches voice limit")
 	expect(not audio.play(&"owl"), "Forest sounds never displace combat")
-	for cue in [&"track", &"lock", &"rain_warning", &"rain", &"damage"]:
+	for cue in audio.WARNINGS:
 		expect(audio.play(cue), "Warnings take priority over a full swarm")
 		expect(audio.active.size() == audio.MAX_VOICES, "Warnings replace less important voices")
 	for cue in audio.WARNINGS:
@@ -116,11 +124,13 @@ func check() -> void:
 	charger.target = scene.lantern
 	charger.position = scene.lantern.position + Vector2.RIGHT * 100
 	scene.add_child(charger)
+	heard.clear()
 	charger._process(0.49)
-	expect(heard.has(&"track") and not heard.has(&"lock"), "Tracking is distinct from locked aim")
+	expect(heard == [&"track"], "The Charger opens its wings once while tracking")
+	heard.clear()
 	charger._process(0.02)
 	charger._process(0.08)
-	expect(heard.count(&"lock") == 1, "One lock warning at the 0.4-second boundary")
+	expect(heard.is_empty(), "Locking aim is silent")
 	var rain = scene.encounters.RAINKEEPER_SCRIPT.new()
 	rain.target = scene.lantern
 	scene.add_child(rain)
@@ -177,7 +187,7 @@ func check_forest(scene, audio) -> void:
 	forest.advance(forest.gust_duration * 0.8)
 	expect(gust.position.x > center, "Gust crosses the clearing")
 	var gain: float = gust.volume_db
-	audio.play(&"lock")
+	audio.play(&"track")
 	expect(is_equal_approx(gust.volume_db, gain), "Active forest sound stays steady under warnings")
 	audio.set_mix(&"ambience", 0.0)
 	expect(not audio.active.has(&"gust") and not forest.play_event(&"owl", 0.7), "Ambience mute stops and blocks forest sounds")

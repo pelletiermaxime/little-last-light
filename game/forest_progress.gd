@@ -1,9 +1,10 @@
 extends RefCounted
 
 const WOODS := "woods"
+const GROVE := "grove"
 const REGIONS := {
 	"woods": {"title":"Weeping Woods", "gate":0, "rate":1.0, "trophy":"Moonrise", "playable":true},
-	"grove": {"title":"Ashen Grove", "gate":10000, "rate":1.5, "trophy":"Emberfall", "playable":false},
+	"grove": {"title":"Ashen Grove", "gate":10000, "rate":1.5, "trophy":"Emberfall", "playable":true},
 	"wilds": {"title":"Silent Wilds", "gate":40000, "rate":2.0, "trophy":"Aurora", "playable":false},
 }
 

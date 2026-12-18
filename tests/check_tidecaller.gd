@@ -101,6 +101,12 @@ func _check() -> void:
 	boss.position = tide.position + Vector2(175, 0)
 	var before: Vector2 = boss.position
 	var start: Vector2 = shadow.position
+	var audio = root.get_node("GameAudio")
+	audio.muted = false
+	audio.volume = 0.5
+	audio.mix[&"effects"] = 1.0
+	var heard: Array[StringName] = []
+	audio.cue_played.connect(func(cue): heard.append(cue))
 	for i in 14:
 		tide._process(1.0/30)
 	assert(tide.boosted and is_equal_approx(shadow.health, 98.5))
@@ -110,6 +116,7 @@ func _check() -> void:
 	for i in 6:
 		tide._process(1.0/30)
 	assert(shadow.health < 98.5 and tide.performance.hits > hits)
+	assert(heard.count(&"tide") == 1 and not heard.has(&"hit"))
 	boss.take_damage(9999)
 	assert(game.unlocked_towers.size() == 1 and not game.has_node("TidecallerUnlock"))
 	_check_overlaps(tide, shadow)

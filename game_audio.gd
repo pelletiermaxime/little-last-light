@@ -20,7 +20,7 @@ const SOUNDS := {
 	&"watchlight": [preload("res://audio/night/watchlight.ogg"), -14.0, 0.23],
 	&"coal": [preload("res://audio/night/coal.ogg"), -14.0, 0.22],
 	&"burst": [preload("res://audio/night/burst.ogg"), -13.0, 0.20],
-	&"tide": [preload("res://audio/night/tide.ogg"), -14.0, 0.36],
+	&"tide": [preload("res://audio/night/tide.ogg"), -23.0, 0.88],
 	&"eclipse_cast": [preload("res://audio/night/eclipse_cast.ogg"), -18.0, 0.55],
 	&"eclipse_pull": [preload("res://audio/night/eclipse_pull.ogg"), -18.0, 0.78],
 	&"stormglass": [preload("res://audio/night/stormglass.ogg"), -17.0, 1.5],
@@ -36,7 +36,6 @@ const SOUNDS := {
 	&"flare": [preload("res://audio/night/flare.ogg"), -10.0, 0.32],
 	&"stillness": [preload("res://audio/night/stillness.ogg"), -13.0, 0.35],
 	&"track": [preload("res://audio/night/track.ogg"), -14.0, 0.13],
-	&"lock": [preload("res://audio/night/lock.ogg"), -10.0, 0.09],
 	&"rain_warning": [preload("res://audio/night/rain_warning.ogg"), -12.0, 0.12],
 	&"drencher": [preload("res://audio/night/drencher.ogg"), -10.0, 1.00],
 	&"rainkeeper": [preload("res://audio/night/rainkeeper.ogg"), -10.0, 1.00],
@@ -58,10 +57,10 @@ const SOUNDS := {
 const MAX_VOICES := 12
 const INTERFACE := [&"navigate", &"confirm", &"back", &"place", &"upgrade"]
 const MUSIC := [&"drencher", &"rainkeeper", &"snuffer", &"dawn"]
-const WARNINGS := [&"track", &"lock", &"rain_warning", &"rain", &"damage"]
+const WARNINGS := [&"track", &"rain_warning", &"rain", &"damage"]
 const LOCAL := [&"shot", &"pulse", &"charge", &"watchlight", &"coal", &"burst", &"tide", &"eclipse_cast", &"eclipse_pull", &"stormglass", &"storm_cast", &"storm_arc", &"storm_jump", &"bolt", &"hit", &"pop"]
 const FOREST := [&"owl", &"reply", &"crickets", &"leaves", &"gust", &"branch", &"twig", &"drip"]
-const POSITIONAL := LOCAL + FOREST + [&"track", &"lock", &"rain_warning", &"rain", &"pickup", &"lightning"]
+const POSITIONAL := LOCAL + FOREST + [&"track", &"rain_warning", &"rain", &"pickup", &"lightning"]
 const DEFAULT_MIX := {&"effects": 1.0, &"music": 1.0, &"ambience": 1.0, &"interface": 1.0}
 const AMBIENCE_GAIN := 0.85
 var mix := DEFAULT_MIX.duplicate()
@@ -192,7 +191,7 @@ func play(cue: StringName, point := Vector2.INF, pitch := 1.0) -> bool:
 	if cue == &"lightning":
 		player.pitch_scale = rng.randf_range(0.97, 1.06)
 	else:
-		player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL else pitch
+		player.pitch_scale = rng.randf_range(0.955, 1.045) if cue in LOCAL and cue != &"tide" else pitch
 	if AudioServer.get_driver_name() != "Dummy":
 		player.play()
 	if SOUNDS[cue][2] > 0.0:

@@ -1,11 +1,11 @@
-extends "res://tests/ashen/grove_enemy.gd"
+extends "res://ashen/grove_enemy.gd"
 
-const ATLAS := preload("res://tests/ashen/giant.svg")
+const ATLAS := preload("res://ashen/giant.svg")
 const GLOW := preload("res://art/glow.svg")
-const STEP := preload("res://tests/ashen/tread.ogg")
-const FRACTURE := preload("res://tests/ashen/fracture.ogg")
-const FALL := preload("res://tests/ashen/rockfall.ogg")
-const SLAM := preload("res://tests/ashen/fracture.gd")
+const STEP := preload("res://ashen/tread.ogg")
+const FRACTURE := preload("res://ashen/fracture.ogg")
+const FALL := preload("res://ashen/rockfall.ogg")
+const SLAM := preload("res://ashen/fracture.gd")
 const WINDUP := 1.4
 const RECOVERY := 0.85
 const ARMOR := 2.5

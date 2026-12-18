@@ -5,9 +5,9 @@ extends SceneTree
 # Add -- --burrower to practice dodging a persistent hunter with one starter.
 # Add -- --hammer to dodge each Living Hammer pattern in turn.
 # F5 resets the encounter. The campaign and leaderboard are never used.
-const CINDER := preload("res://tests/ashen/cinder.gd")
-const TUNNEL := preload("res://tests/ashen/tunnel.gd")
-const GIANT := preload("res://tests/ashen/giant.gd")
+const CINDER := preload("res://ashen/cinder.gd")
+const TUNNEL := preload("res://ashen/tunnel.gd")
+const GIANT := preload("res://ashen/giant.gd")
 const DURATION := 90.0
 var game
 var grove
@@ -58,9 +58,9 @@ func _launch() -> void:
 		_arrival_defense()
 	else:
 		_showcase_defense()
-	grove = preload("res://tests/ashen/grove.gd").new()
+	grove = preload("res://ashen/grove.gd").new()
 	game.add_child(grove)
-	heat = preload("res://tests/ashen/fissure.gd").new()
+	heat = preload("res://ashen/fissure.gd").new()
 	game.add_child(heat)
 	var hud := game.get_node("GameHUD") as CanvasLayer
 	hud.schedule_text.hide()

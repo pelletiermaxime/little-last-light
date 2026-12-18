@@ -17,6 +17,8 @@ var hold := 0.0
 
 
 static func color_for(boss: Node) -> Color:
+	if boss.has_method("boss_color"):
+		return boss.boss_color()
 	if boss.is_in_group("final_bosses"):
 		return DESPERATE if boss.desperate else SNUFFER
 	if boss.is_in_group("rainkeepers"):

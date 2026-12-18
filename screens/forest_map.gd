@@ -6,7 +6,7 @@ const CANVAS := Vector2(1152, 648)
 const TINT := MENU.FOREST_COLORS
 const HINT := {
 	"woods":"Survive the rain and outlast the Snuffer.",
-	"grove":"A forest of falling ash and burning roots.",
+	"grove":"Survive until 5:00 and defeat the Smoldering One.",
 	"wilds":"Keep the flame alive on the frozen lake.",
 }
 

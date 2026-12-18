@@ -32,11 +32,13 @@ var final_boss_spawned: bool = false
 # Overridden only by isolated encounter launchers; normal runs use 15:00.
 var final_boss_time: float = FINAL_BOSS_TIME
 var rainkeeper_spawned := false
+var grove := preload("res://ashen/encounters.gd").new()
 var shadows := SHADOW_TIMELINE.new()
 var next_charger_time: float = FIRST_CHARGER_TIME
 
 
 func reset() -> void:
+	grove.reset()
 	spawn_progress = 0.0
 	boss_spawned = false
 	final_boss_spawned = false
@@ -47,6 +49,9 @@ func reset() -> void:
 
 func update(delta: float) -> void:
 	if game.phase != game.Phase.RUNNING:
+		return
+	if game.forests.current == game.forests.GROVE:
+		grove.update(game, delta)
 		return
 	update_final_encounter()
 	update_rainkeeper_encounter()

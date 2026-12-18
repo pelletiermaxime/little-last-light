@@ -12,7 +12,7 @@ const {values,positionals}=parseArgs({allowPositionals:true,options:{
 const sets = Number(positionals[0] ?? 6), jobs = Number(positionals[1] ?? 4);
 const start = Number(values.seed ?? 47500), fps = Number(values.fps ?? 30);
 const markers = !!values.markers;
-const kinds = values.kinds?.split(',') ?? (markers ? ['FIREFLIES','WILDFIRE'] : undefined);
+const kinds = values.kinds?.split(',') ?? (markers ? ['FIREFLIES','WILDFIRE','BLACK_HOLE'] : undefined);
 if (kinds && (new Set(kinds).size!==kinds.length || kinds.some(k=>!k))) throw Error('Expected unique pickup keys');
 if (!Number.isSafeInteger(start) || start<0 || ![30,60].includes(fps)) throw Error('Invalid seed or fps');
 if (![sets,jobs].every(n=>Number.isInteger(n) && n>0) || jobs>16) throw Error('Expected positive integers and at most 16 jobs');

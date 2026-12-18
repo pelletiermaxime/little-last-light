@@ -167,7 +167,8 @@ func _process(delta: float) -> void:
 
 func _hit(enemy: Node2D, amount: float) -> void:
 	var before: float = enemy.health
-	enemy.take_damage(amount * (1.35 if enemy.brittle else 1.0), turret_type != "stormglass")
+	var play_hit_sound := turret_type != "stormglass" and turret_type != "tidecaller"
+	enemy.take_damage(amount * (1.35 if enemy.brittle else 1.0), play_hit_sound)
 	record_hit(before - enemy.health)
 
 

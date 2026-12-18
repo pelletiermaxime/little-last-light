@@ -2,12 +2,12 @@ extends Node2D
 
 signal breached(repeat: bool, hp: float)
 
-const BURROWER := preload("res://tests/ashen/burrower.gd")
+const BURROWER := preload("res://ashen/burrower.gd")
 const GLOW := preload("res://art/glow.svg")
-const CLAW := preload("res://tests/ashen/claw.svg")
-const DIG := preload("res://tests/ashen/dig.ogg")
-const HEAVE := preload("res://tests/ashen/heave.ogg")
-const BREACH := preload("res://tests/ashen/breach.ogg")
+const CLAW := preload("res://ashen/claw.svg")
+const DIG := preload("res://ashen/dig.ogg")
+const HEAVE := preload("res://ashen/heave.ogg")
+const BREACH := preload("res://ashen/breach.ogg")
 const SPEED := 305.0
 const LOCK_DISTANCE := 74.0
 const WARNING := 1.05
@@ -132,6 +132,7 @@ func _breach() -> void:
 	if not repeat:
 		enemy = BURROWER.new()
 		enemy.target = lamp
+		enemy.assist_movement_factor = get_parent().enemy_movement_multiplier()
 		enemy.dive.connect(_dive)
 	enemy.position = mark
 	enemy.heading = mark.direction_to(lamp.position) if mark != lamp.position else heading

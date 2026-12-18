@@ -65,6 +65,35 @@ function sparks(at, duration, count, gain) {
   }
 }
 
+// A small shore break. The low wash carries through the wave's 0.44 s
+// travel, then the finer bubbles linger as the water draws back.
+function tide() {
+  seed = 4721
+  sound('tide', 0.86, () => {
+    // Overlapping, quickly damped bubbles blend into foam without distinct drips.
+    for (let i = 0; i < 1350; i++) {
+      const t = 0.8 * (1 + random()) / 2
+      const hz = (270 + 530 * t) * 2 ** (1.3 * (1 + random()))
+      tone(t, 0.012 + 18 / hz, hz, 0.1 + 0.07 * random(), hz * 1.12, 0.001)
+    }
+    let wash = 0, low = 0, foam = 0
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate
+      const swell = Math.sin(Math.PI / 2 * Math.min(1, t / 0.14, (0.86 - t) / 0.48)) ** 2
+      wash += 0.084 * (random() - wash)
+      low += 0.025 * (wash - low)
+      foam += 0.38 * (random() - foam)
+      const crest = Math.sin(Math.PI * Math.min(1, t / 0.68)) ** 2
+      samples[i] = swell * ((wash - low) * (2.2 - 1.9 * t) +
+        (samples[i] + 0.17 * foam) * (0.38 + 0.62 * crest))
+    }
+  }, 0.05)
+}
+if (process.argv.includes('--tide')) {
+  tide()
+  process.exit(0)
+}
+
 // A breath in as the eye opens, then a low, bending resonance at the vortex.
 // Keep an independent seed so rendering Eclipse never changes other clips.
 function eclipse() {
@@ -317,3 +346,4 @@ stormClip('storm_arc', 'fork', 'atrim=end=0.091,afade=t=out:st=0.066:d=0.024')
 stormClip('storm_jump', 'fork', 'atrim=start=0.088:end=0.177,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=0.058:d=0.03')
 lightning()
 eclipse()
+tide()

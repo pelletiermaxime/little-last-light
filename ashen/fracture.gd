@@ -4,7 +4,7 @@ extends Node2D
 signal lamp_hit(hp: float)
 
 const GLOW := preload("res://art/glow.svg")
-const IMPACT := preload("res://tests/ashen/rockfall.ogg")
+const IMPACT := preload("res://ashen/rockfall.ogg")
 const SPEED := 340.0
 const LENGTH := 650.0
 const RADIUS := 14.0
