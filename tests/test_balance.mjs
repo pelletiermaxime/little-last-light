@@ -63,7 +63,7 @@ test('seeded campaigns use real prices and keep starting funds out of lifetime e
   assert.equal(intro[0].outcome,'limit');
   assert.ok(Math.abs(intro[0].energy - 1.2*intro[0].seconds)<0.001);
   assert.equal(intro[1].balance,intro[0].energy);
-  const flags=['--budget','60','--seed','42','--limit','35'];
+  const flags=['--budget','60','--seed','44','--limit','35'];
   const runs=await simulate(...flags);
   assert.deepEqual(runs[0].purchases,['pulse tower']);
   assert.equal(runs[0].balance,0);
@@ -86,7 +86,7 @@ test('each formation can fill every tower slot using real placement rules', asyn
   assert.deepEqual(campaigns.map(c=>c.config.layout),[...layouts,...layouts,...layouts]);
   assert.deepEqual([...new Set(campaigns.map(c=>c.runs[0].pulse))],['Deep Freeze','Brittle','Frostbite']);
   for (const c of campaigns) {
-    assert.equal(c.runs[0].levels.energy,15);
+    assert.equal(c.runs[0].levels.energy,10);
     assert.equal(c.runs[0].levels.splash,5);
     assert.equal(Object.values(c.runs[0].towers).reduce((n,row)=>n+row.count,0),36);
   }

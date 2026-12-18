@@ -23,7 +23,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Defeat the Smoldering One to unlock Cindercoil in both forests. It wakes with a sleepy rumble, sweeps through packs and sets shadows on fire. Upgrade its reach with Longcoil, widen and extend its trail with Inferno, or leave fire patches where burning enemies fall with Wildfire.
 - Inspect forests on the refuge map, preview the Silent Wilds and defeat the Snuffer to earn the Moonrise seal. Spending energy never delays a reveal.
 - Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
-- Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.
+- Choose one of three nightly offers from six forecasts at the refuge. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing. Escort spirits for healing in Spirit Mist or brave recurring eclipses for double passive energy under a Veiled Moon.
 - Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars and survive eclipses and blood moons without pausing the night.
 - Escort a wandering spirit across the clearing to earn 60 energy in Weeping Woods. It follows your lantern for a minute and restores 3% of your maximum HP every 5 seconds.
 - New temporary pickups let you speed up turrets, extend their boosts, call lightning, leave burning trails or shield the lantern. For 10 seconds, Twin Flame seeks out the largest group of unboosted towers and boosts them with pink beams.
@@ -45,7 +45,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Frost traces the edges of slowed enemies. A shell of ice forms around frozen enemies. Both effects keep each enemy’s original colors visible.
 - Watch Firstlight’s barrel extend, Frostbell’s crystal rise and the Ember Pot’s flame grow as they reload.
 - Damage and fire rate upgrades now start at 360 and 300 energy. The first three slow upgrades together cost 200 energy. Lantern health starts at 100.
-- Energy gain now has 15 levels. Later levels give smaller bonuses and the final level brings passive income and boss rewards to triple their base value.
+- Energy gain has 10 levels. The first five add 25% of base income each and the next five add 10% each. At maximum, passive income and boss rewards reach 2.75× their base values. Alpha saves get energy back for retired levels.
 - The 1.0 desktop alpha saves progress locally across alpha updates and keeps Free Edition saves separate. Online score submissions are disabled during the alpha.
 
 ### Fixed

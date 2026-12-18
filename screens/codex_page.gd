@@ -77,19 +77,23 @@ const EVENTS := {
 	E.SPIRIT: ["Wandering Spirit", NIGHT.MINT, "Protect the spirit until it crosses. Earn 60 energy.",
 		"It follows you for 60s, healing 3% of max HP every 5s."],
 	E.ECLIPSE: ["Lunar Eclipse", Color("#bcacff"), "Passive energy doubles as the clearing darkens.",
-		"Pursuers appear 40% more often. Stay close to your turrets."],
+		"Pursuers or Cinder packs appear 40% more often."],
 	E.BLOOD: ["Blood Moon", Color("#ff887e"), "The forest turns red and twice as many Pursuers appear.",
 		"Lower your lantern’s brightness to thin the crowd."],
 }
 const FORECASTS := {
 	S.MOON: ["Earn 25% more passive energy throughout the night.",
-		"Pursuers and Chargers have 15% more health."],
+		"Pursuers, Chargers, Cinders and fragments gain 15% HP."],
 	S.STORM: ["Lightning strikes groups of shadows every 10 to 16 seconds.",
 		"Each bolt deals 18 damage. Bosses are immune."],
 	S.FIREFLIES: ["Powerups appear 25% more often. Firefly swarms are more common.",
 		"Follow the moving circle to gather extra energy."],
 	S.METEORS: ["Shooting stars fall earlier and more often.",
 		"Watch where they land and move there before they fade."],
+	S.SPIRIT_MIST: ["A wandering spirit leads the night and returns regularly.",
+		"Keep it safe for 17s to earn energy and a healing companion."],
+	S.VEILED_MOON: ["Lunar eclipses start early and return throughout the night.",
+		"For 30s, earn double passive energy as more shadows arrive."],
 }
 
 var tabs := GridContainer.new()
@@ -123,7 +127,7 @@ func _ready() -> void:
 	var forecasts := {}
 	for sky in FORECASTS:
 		forecasts[NIGHT.forecast_key(sky)] = [NIGHT.NAMES[sky], FORECAST.SKY[sky]] + FORECASTS[sky]
-	_add_section("Forecasts", _entries(forecasts, "played", 105))
+	_add_section("Forecasts", _entries(forecasts, "played", 70))
 	_add_section("Towers", _entries(TOWERS, "unlocked", 52))
 	select(0)
 

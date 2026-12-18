@@ -29,7 +29,7 @@ if (args.help) {
   --layout rings  rings | fortress | spread | clusters | beginner | all
   --watch         open the interactive Godot spectator window instead of running a batch
   --compare       open four bots on a shared clock. Add --plan all to compare spending, U to see upgrades
-  --sky rotate    rotate | neutral | moon | storm | fireflies | meteors
+  --sky rotate    rotate | neutral | moon | storm | fireflies | meteors | mist | veiled
   --light medium  low | medium | high (greedy, experienced, adaptive and veteran adjust during play)
   --limit 1080    stop an unfinished night after this many simulated seconds
   --fps 30        fixed simulation rate (15, 30 or 60)
@@ -69,7 +69,7 @@ const light = args.light ?? 'medium';
 const base = {
   nights:integer('nights',12,1,1000), budget:integer('budget',0,0,1000000),
   light:args.light === undefined ? 1 : choice('light',['low','medium','high']),
-  sky:choice('sky',['rotate','neutral','moon','storm','fireflies','meteors'])-2,
+  sky:choice('sky',['rotate','neutral','moon','storm','fireflies','meteors','mist','veiled'])-2,
   limit:integer('limit',1080,1,3600), fps:integer('fps',30,15,60),
 };
 if (![15,30,60].includes(base.fps)) throw Error('Use --fps 15, 30 or 60');

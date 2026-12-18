@@ -3,12 +3,14 @@ extends VBoxContainer
 const NIGHT := preload("res://game/forest_night.gd")
 const MENU := preload("res://ui/night_menu.gd")
 const WOODS := preload("res://art/refuge.png")
-const SKY := [Color("#b6ecff"), Color("#bba9ff"), Color("#c7ef83"), Color("#ffbe88")]
+const SKY := [Color("#b6ecff"), Color("#bba9ff"), Color("#c7ef83"), Color("#ffbe88"), NIGHT.MINT, Color("#e1afff")]
 const EFFECTS := [
 	"+25% passive energy · Shadows gain 15% HP",
 	"Lightning strikes groups of shadows",
 	"Powerups appear 25% more often",
 	"Catch falling stars for a burst of power",
+	"Escort wandering spirits for healing and energy",
+	"Recurring eclipses · Double energy and more shadows for 30s",
 ]
 
 var row := HBoxContainer.new()
@@ -57,7 +59,7 @@ func roll() -> void:
 	var pool := NIGHT.Skies.values()
 	pool.shuffle()
 	# At least one new landscape on each return, even with a small pool.
-	if pool.back() not in offers and not offers.is_empty():
+	if pool.slice(0, 3).all(func(id): return id in offers):
 		pool.push_front(pool.pop_back())
 	offers = pool.slice(0, 3)
 	for i in 3:
@@ -146,3 +148,18 @@ static func draw_sky(button: CanvasItem, scene: Rect2, sky: int, t := 0.0) -> vo
 				var pt := scene.position + scene.size * Vector2(0.51 + j * 0.16 - p * 0.38, 0.33 + p * 0.58)
 				button.draw_line(pt, pt + Vector2(20, -15), Color(tint, sin(p * PI)), 2, true)
 				MENU.diamond(button, pt, 3.2, MENU.PALE)
+		NIGHT.Skies.SPIRIT_MIST:
+			for j in 3:
+				var pt := mid + Vector2((j - 1) * 24, 5 * sin(t * 1.6 + j * 2))
+				var scale := 1.0 if j == 1 else 0.6
+				var halo := Vector2(26, 26) * scale
+				button.draw_texture_rect(MENU.GLOW, Rect2(pt - halo, halo * 2), false, tint)
+				for side in [-1, 1]:
+					var wing := Vector2(side * 8, -7 + 2 * sin(t * 5)) * scale
+					button.draw_line(pt, pt + wing, tint, 5 * scale, true)
+				button.draw_circle(pt, 4 * scale, Color.WHITE, true, -1, true)
+		NIGHT.Skies.VEILED_MOON:
+			button.draw_texture_rect(MENU.GLOW, Rect2(mid - Vector2(34,34), Vector2(68,68)), false, tint)
+			button.draw_circle(mid, 12, tint, true, -1, true)
+			button.draw_circle(mid + Vector2(1.6 * cos(t), -1), 11, Color("#100c24"), true, -1, true)
+			MENU.diamond(button, mid + Vector2.from_angle(1.6 + 0.6 * sin(t)) * 12, 2.6, Color.WHITE)

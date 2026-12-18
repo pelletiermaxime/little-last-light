@@ -57,6 +57,26 @@ func check() -> void:
 		picker.roll()
 	game.start_run(NIGHT.Skies.MOON)
 	assert(is_equal_approx(lamp.current_energy_rate(), 0.75))
+	for sky in [NIGHT.Skies.SPIRIT_MIST, NIGHT.Skies.VEILED_MOON]:
+		night.begin(sky)
+		var featured := NIGHT.Event.SPIRIT if sky == NIGHT.Skies.SPIRIT_MIST else NIGHT.Event.ECLIPSE
+		assert(night.next_event >= 25 and night.next_event <= 35)
+		for i in 3:
+			lamp.elapsed = night.next_event + 0.01
+			night._process(0.01)
+			assert(night.event != NIGHT.Event.NONE)
+			if i != 1:
+				assert(night.event == featured)
+				if featured == NIGHT.Event.ECLIPSE:
+					assert(night.income == 2 and night.pressure == 1.4)
+			night._finish_event()
+		lamp.elapsed = 300
+		night.next_event = 299
+		night._process(0.01)
+		assert(night.event == NIGHT.Event.NONE)
+	lamp.elapsed = 0
+	night.begin(NIGHT.Skies.MOON)
+	assert(not night.featured_next)
 	game.encounters._spawn_enemy()
 	var enemy = get_first_node_in_group("enemies")
 	assert(is_equal_approx(enemy.health, 1.15))

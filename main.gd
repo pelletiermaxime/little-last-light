@@ -350,7 +350,7 @@ func upgrade_levels() -> Dictionary:
 
 func energy_bonus(level: int) -> int:
 	# Keep the first five levels, then taper the marginal return.
-	return 25 * mini(level, 5) + 10 * clampi(level - 5, 0, 5) + 5 * maxi(level - 10, 0)
+	return 25 * mini(level, 5) + 10 * clampi(level - 5, 0, 5)
 
 
 func energy_multiplier() -> float:
@@ -362,7 +362,7 @@ func proximity_multiplier(extra := 0) -> float:
 
 
 func upgrade_cap(kind: String) -> int:
-	return 15 if kind == "energy" else MAX_UPGRADE_LEVEL
+	return 10 if kind == "energy" else MAX_UPGRADE_LEVEL
 
 
 func _price(kind: String, level: int) -> float:

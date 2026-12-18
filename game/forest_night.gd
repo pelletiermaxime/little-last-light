@@ -1,8 +1,8 @@
 extends Node2D
 
-enum Skies { MOON, STORM, FIREFLIES, METEORS }
+enum Skies { MOON, STORM, FIREFLIES, METEORS, SPIRIT_MIST, VEILED_MOON }
 enum Event { NONE, SWARM, STAR, ECLIPSE, SPIRIT, BLOOD }
-const NAMES := ["Full Moon", "Thunderstorm", "Firefly Season", "Meteor Shower"]
+const NAMES := ["Full Moon", "Thunderstorm", "Firefly Season", "Meteor Shower", "Spirit Mist", "Veiled Moon"]
 const HINTS := ["", "Follow the fireflies for energy", "Catch the falling star", "Eclipse · double energy, more shadows", "Guard the wandering spirit", "Blood Moon · a swarm approaches"]
 const GLOW := preload("res://art/glow.svg")
 const GOLD := Color("#ffda72")
@@ -31,6 +31,7 @@ class Spirit extends Node2D:
 var sky := -1
 var event := Event.NONE
 var next_event := INF
+var featured_next := false
 var next_bolt := INF
 var blood_moon := false
 var followers := 0
@@ -71,7 +72,11 @@ func begin(forecast: int) -> void:
 		game.encounters.seen[forecast_key(sky)] = true
 	next_bolt = 9.0
 	blood_moon = randf() < 0.05
-	next_event = randf_range(42, 82) if sky != Skies.METEORS else randf_range(16, 31)
+	if sky in [Skies.SPIRIT_MIST, Skies.VEILED_MOON]:
+		featured_next = true
+		next_event = randf_range(25, 35)
+	else:
+		next_event = randf_range(42, 82) if sky != Skies.METEORS else randf_range(16, 31)
 	set_process(true)
 
 
@@ -79,6 +84,7 @@ func reset() -> void:
 	_finish_event()
 	sky = -1
 	next_event = INF
+	featured_next = false
 	next_bolt = INF
 	flash = 0.0
 	companion_left = 0.0
@@ -121,7 +127,9 @@ func _process(delta: float) -> void:
 		_advance_event(delta)
 	elif t >= next_event and (t < 230 or (t > 375 and t < 530) or (t > 665 and t < 715)):
 		var roll := randf()
-		if sky == Skies.METEORS and (t < 40 or roll < 0.7):
+		if featured_next:
+			start_event(Event.SPIRIT if sky == Skies.SPIRIT_MIST else Event.ECLIPSE)
+		elif sky == Skies.METEORS and (t < 40 or roll < 0.7):
 			start_event(Event.STAR)
 		elif blood_moon:
 			blood_moon = false
@@ -130,7 +138,12 @@ func _process(delta: float) -> void:
 			start_event(Event.SWARM)
 		else:
 			start_event(randi_range(Event.SWARM, Event.SPIRIT) as Event)
-		next_event = t + (randf_range(52, 82) if sky == Skies.METEORS else randf_range(145, 210))
+		if sky in [Skies.SPIRIT_MIST, Skies.VEILED_MOON]:
+			# Alternate guaranteed encounters with normal rolls, outside boss windows.
+			featured_next = not featured_next
+			next_event = t + randf_range(86, 95)
+		else:
+			next_event = t + (randf_range(52, 82) if sky == Skies.METEORS else randf_range(145, 210))
 
 
 func start_event(kind: Event) -> void:

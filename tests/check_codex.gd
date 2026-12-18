@@ -112,12 +112,12 @@ func check() -> void:
 			game.night.start_event(kind)
 		game.end_run(true)
 		game.continue_to_preparation()
-	assert(game.encounters.seen.size() == 14)
+	assert(game.encounters.seen.size() == 10 + NIGHT.Skies.size())
 	prep.codex_button.pressed.emit()
 	assert(codex.sections.back().progress.text == "5 / 8 unlocked")
 	assert(codex.rows.stormglass.unknown.text == "Defeat the Rainkeeper")
 	assert(codex.rows.eclipse.unknown.text == "Defeat the Snuffer")
-	for tab in [2, 5]:
+	for tab in [2, 4, 5]:
 		codex.select(tab)
 		for i in 6:
 			await process_frame

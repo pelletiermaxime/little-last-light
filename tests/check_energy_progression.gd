@@ -57,24 +57,24 @@ func check() -> void:
 	scene = game()
 	expect(scene.energy_level == 1 and is_equal_approx(scene.banked_energy, 2315.0), "Income level and reward survive reopening")
 	scene.banked_energy = 40000.0
-	for cost in [200, 350, 550, 800, 1100, 1450, 1850, 2300, 2800, 3350, 3950, 4600, 5300, 6050]:
+	for cost in [200, 350, 550, 800, 1100, 1450, 1850, 2300, 2800]:
 		expect(scene.upgrade_cost("energy") == cost and scene.buy_upgrade("energy"), "Remaining income prices follow the new curve")
-	expect(scene.energy_multiplier() == 3.0 and not scene.buy_upgrade("energy"), "Income upgrade caps at fifteen levels and 3x passive earnings")
-	expect(scene.defense_investment() == 34750, "Investment sums the fifteen actual prices")
+	expect(scene.energy_multiplier() == 2.75 and not scene.buy_upgrade("energy"), "Income caps at ten levels and 2.75x passive earnings")
+	expect(scene.defense_investment() == 11500, "Investment sums the ten actual prices")
 	scene.free()
 	await process_frame
 	scene = game()
-	expect(scene.energy_level == 15 and scene.save_is_readable, "Maximum income survives reopening")
+	expect(scene.energy_level == 10 and scene.save_is_readable, "Maximum income survives reopening")
 	scene.start_run()
 	scene._set_turrets_active(false)
 	expect(not scene.boss_reward_earned, "New runs can earn a new boss reward")
 	scene.lantern.brightness = 0
 	scene.lantern._process(10.0)
-	expect(is_equal_approx(scene.lantern.energy, 18.0), "Maximum energy upgrade multiplies low-brightness income")
+	expect(is_equal_approx(scene.lantern.energy, 16.5), "Maximum energy upgrade multiplies low-brightness income")
 	scene.encounters._spawn_boss()
 	scene.end_run(true)
-	expect(scene.last_run.boss_bonus == 0.0 and is_equal_approx(scene.last_run.energy, 18.0), "Ending a run with a living boss never grants its reward")
-	for level in range(16):
+	expect(scene.last_run.boss_bonus == 0.0 and is_equal_approx(scene.last_run.energy, 16.5), "Ending a run with a living boss never grants its reward")
+	for level in range(11):
 		scene.continue_to_preparation()
 		scene.energy_level = level
 		scene.start_run()
@@ -84,13 +84,29 @@ func check() -> void:
 		var next_boss = get_nodes_in_group("bosses")[0]
 		next_boss.take_damage(10000.0)
 		next_boss.take_damage(10000.0)
-		var expected: float = [300, 375, 450, 525, 600, 675, 705, 735, 765, 795, 825, 840, 855, 870, 885, 900][level]
+		var expected: float = [300, 375, 450, 525, 600, 675, 705, 735, 765, 795, 825][level]
 		expect(is_equal_approx(scene.lantern.energy, expected) and is_equal_approx(scene.boss_reward_amount, expected), "Boss reward scales once at energy level %d" % level)
 		scene.end_run(true)
 		expect(is_equal_approx(scene.last_run.boss_bonus, expected), "Results retain the scaled reward at level %d" % level)
 	scene.free()
 	await process_frame
 	# Older profiles default to no income upgrade; invalid levels remain rejected.
+	for rank in [11, 15]:
+		var old := saved.duplicate(true)
+		old.upgrades.energy = rank
+		old.assists.cheap_upgrades = rank == 11
+		var refund := 1675 if rank == 11 else 23250
+		var legacy := FileAccess.open(path, FileAccess.WRITE)
+		legacy.store_string(JSON.stringify(old))
+		legacy.close()
+		scene = game()
+		expect(scene.save_is_readable and scene.energy_level == 10, "Retired ranks load at the new cap")
+		expect(scene.forests.lifetime == old.lifetime_energy and scene.banked_energy == old.energy + refund, "Refund only retired ranks without increasing lifetime income")
+		scene.save_progress()
+		scene.free()
+		scene = game()
+		expect(scene.banked_energy == old.energy + refund, "Saving and reopening cannot duplicate the refund")
+		scene.free()
 	saved.upgrades.erase("energy")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(saved))

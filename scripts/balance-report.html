@@ -152,7 +152,7 @@ function compare(){
 function inspect(){
   const c=filtered.filter(c=>group(c)===pick)[$('detail').selectedIndex],rs=c.runs,last=rs.at(-1);
   $('title').textContent=pick;
-  const cfg=c.config,sky=['rotate','neutral','moon','storm','fireflies','meteors'][cfg.sky+2];
+  const cfg=c.config,sky=['rotate','neutral','moon','storm','fireflies','meteors','mist','veiled'][cfg.sky+2];
   $('command').parentElement.hidden=!!cfg.pulseCost;
   $('command').textContent=`node scripts/balance.mjs --watch --motion ${cfg.motion} --layout ${layout(c)} --plan ${cfg.plan} --pulse ${cfg.pulse||'freeze'} --seed ${cfg.seed} --budget ${cfg.budget} --nights ${cfg.nights} --light ${active.light} --sky ${sky} --fps ${cfg.fps} --limit ${cfg.limit} --ember ${cfg.ember||100}`;
   $('strategy').textContent=cfg.plan.startsWith('hybrid')

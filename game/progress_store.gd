@@ -157,7 +157,11 @@ static func load_progress(game: Node2D) -> void:
 	game.damage_level = int(upgrades.get("damage", 0))
 	game.fire_rate_level = int(upgrades.get("fire_rate", 0))
 	game.health_level = int(upgrades.get("health", 0))
-	game.energy_level = int(upgrades.get("energy", 0))
+	# Retire alpha ranks 11–15. Refund to the bank without earning forest progress.
+	var saved_income := int(upgrades.get("energy", 0))
+	game.energy_level = mini(saved_income, game.upgrade_cap("energy"))
+	for level in range(game.energy_level, saved_income):
+		game.banked_energy += game._price("energy", level) * (0.5 if game.assists.cheap_upgrades else 1.0)
 	game.proximity_level = int(upgrades.get("proximity", 0))
 	game.splash_level = int(upgrades.get("splash", 0))
 	for kind in game.specialist_levels:
@@ -244,7 +248,8 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 		var level = upgrades.get(kind, 0)
 		if not _is_finite_number(level):
 			return false
-		if level < 0 or level > game.upgrade_cap(kind) or level != floor(level):
+		var saved_cap: int = 15 if kind == "energy" else game.upgrade_cap(kind)
+		if level < 0 or level > saved_cap or level != floor(level):
 			return false
 		if kind in game.tide_levels and level > 0 and "tidecaller" not in unlocked:
 			return false
