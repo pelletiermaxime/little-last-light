@@ -13,8 +13,10 @@ func _until(condition: Callable) -> void:
 
 
 func _check() -> void:
+	# Start the forecast rotation on Full Moon even when more skies are added.
+	var first_seed := 2500 - 2500 % NIGHT.Skies.size()
 	config = {"watch":true, "compare":true, "fps":30, "nights":2, "motion":"experienced",
-		"plan":"damage", "layout":"clusters", "budget":1200, "seed":2500,
+		"plan":"damage", "layout":"clusters", "budget":1200, "seed":first_seed,
 		"sky":-2, "limit":48, "light":1}
 	var full := "--full-night" in OS.get_cmdline_user_args()
 	if full:
