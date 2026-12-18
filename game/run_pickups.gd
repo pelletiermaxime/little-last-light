@@ -18,7 +18,7 @@ const HINTS := [
 	"Double turret speed for 8 seconds.", "A ghost lantern boosts towers beyond your reach for 10 seconds.",
 	"Lightning hits groups of shadows for 10 seconds.", "Five lights circle you and burn enemies, even bosses, for 12 seconds.",
 	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
-	"Block the next three hits for up to 18 seconds.", "After 1s, pull in Pursuers for 10s. Darkened Pursuers can't hurt you.",
+	"Block the next three hits for up to 18 seconds.", "After 1s, pull for 10s. Darkened enemies can't hurt you.",
 ]
 const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
@@ -34,6 +34,9 @@ const FIREFLY_TICKS_PER_SECOND := 10
 const STILLNESS_DURATION := 5.0
 const FROST_WAVE_TIME := 0.62
 const ENEMY := preload("res://enemies/enemy.gd")
+const CINDER := preload("res://ashen/cinder.gd")
+const BURROWER := preload("res://ashen/burrower.gd")
+const CHARGER := preload("res://enemies/charger.gd")
 const DISK := preload("res://art/eclipse.gd")
 const DISK_RADIUS := 70.0
 const FORMATION := 1.0
@@ -173,8 +176,8 @@ func _spawn_rect() -> Rect2:
 
 
 func reset() -> void:
-	if bonuses.has(Kind.BLACK_HOLE):
-		_release_vortex(0.0)
+	# A reset can also land in the grace window after the vortex closed.
+	_release_vortex(0.0)
 	_clear_sentinel()
 	stillness_remaining = 0.0
 	_thaw_enemies()
@@ -501,11 +504,24 @@ func _ticks_left(effect: Kind, delta := 0.0) -> int:
 
 func _release_vortex(grace: float) -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if enemy.get_script() == ENEMY and enemy.black_hole == self:
+		if not enemy is ENEMY:
+			continue
+		if enemy.black_hole == self:
 			enemy.update_capture()
 			enemy.black_hole = null
 			enemy.release_grace = grace if enemy.captured else 0.0
 			enemy.captured = enemy.release_grace > 0
+		elif grace == 0 and enemy.release_grace > 0:
+			enemy.release_grace = 0.0
+			enemy.captured = false
+
+
+func _pull_strength(enemy: Node2D) -> float:
+	if enemy is CINDER:
+		return 2.0 if enemy.fragment else 1.0
+	if enemy is CHARGER or enemy is BURROWER:
+		return 0.5
+	return 1.0 if enemy.get_script() == ENEMY else 0.0
 
 
 func _tick_area_effects(burning: bool, pull: float) -> void:
@@ -517,9 +533,11 @@ func _tick_area_effects(burning: bool, pull: float) -> void:
 		if enemy.is_queued_for_deletion() or enemy.is_in_group("bosses"):
 			continue
 		var point: Vector2 = enemy.position
-		if pull > 0 and enemy.get_script() == ENEMY and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
+		var strength := _pull_strength(enemy) if pull > 0 else 0.0
+		if strength > 0 and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
 			if not enemy.frozen:
-				enemy.position = point.move_toward(vortex.position, 16 * pull)
+				enemy.position = point.move_toward(vortex.position, 16 * pull * strength)
+			enemy.release_grace = 0.0
 			enemy.black_hole = self
 			enemy.update_capture()
 			if not enemy.frozen and enemy.position.distance_squared_to(vortex.position) <= CORE_RADIUS * CORE_RADIUS:

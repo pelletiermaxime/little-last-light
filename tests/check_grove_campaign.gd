@@ -106,7 +106,7 @@ func _check() -> void:
 	assert(game.save_is_readable and game.forests.current == "grove" and game.grove_background.visible)
 	assert(game.unlocked_towers == ["cindercoil"] and game.coil_levels.values().count(1) == 3)
 	var tower = get_nodes_in_group("turrets")[1]
-	assert(tower is COIL and tower.wildfire == 24 and tower.attack_range == 348 and tower.inferno == 1)
+	assert(tower is COIL and tower.wildfire == 1 and tower.attack_range == 348 and tower.inferno == 1)
 	assert(game.PROGRESS_STORE.valid_run_layout(game._run_turret_layout()))
 	prep = game.get_node("PreparationUI")
 	game.banked_energy = 8000
@@ -179,6 +179,9 @@ func _full_night() -> void:
 
 
 func _check_wildfire(tower: COIL) -> void:
+	for rank in range(6):
+		assert(COIL.spread_radius(rank) == [0, 40, 48, 56, 64, 72][rank])
+		assert(COIL.spread_count(rank) == [0, 1, 1, 2, 2, 3][rank])
 	var fire := COIL.Wake.new()
 	fire.tower = tower
 	fire.dps = 2.0
@@ -191,12 +194,38 @@ func _check_wildfire(tower: COIL) -> void:
 	fire._burn(0.1, 0)
 	foe.position.x += 100
 	foe.take_damage(1)
-	assert(fire.patches == [foe.position] and is_equal_approx(fire.lifetime, 3.3))
-	var neighbor := preload("res://enemies/enemy.gd").new()
-	neighbor.position = foe.position + Vector2(23, 0)
-	neighbor.target = game.lantern
-	game.add_child(neighbor)
+	assert(is_equal_approx(fire.lifetime, 3.3))
+	var neighbor := _neighbor(foe.position + Vector2(40, 0))
+	var outside := _neighbor(foe.position + Vector2(41, 0))
 	fire._burn(0.1, 0)
-	assert(is_equal_approx(neighbor.health, 0.8) and fire.burning.is_empty())
-	fire._process(1.6)
-	assert(fire.patches.is_empty() and is_equal_approx(neighbor.health, 0.8))
+	assert(fire.secondary.has(neighbor.get_instance_id()) and fire.secondary.size() == 1)
+	neighbor.position.x += 120
+	for i in 11:
+		fire._burn(0.1, 0)
+	assert(is_equal_approx(neighbor.health, 1) and outside.health == 3 and fire.burning.is_empty())
+	# A real Cinder splits only after emitting killed. Both fragments should ignite.
+	tower.wildfire = 3
+	fire.dps = 20
+	var cinder := preload("res://ashen/cinder.gd").new()
+	cinder.position = Vector2(100, 120)
+	cinder.heading = Vector2.RIGHT
+	cinder.target = game.lantern
+	cinder.split.connect(game.encounters.grove._split.bind(game))
+	game.add_child(cinder)
+	var untouched := _neighbor(cinder.position + Vector2(45, 0))
+	fire._burn(0.1, 0)
+	assert(fire.secondary.size() == 2)
+	for id in fire.secondary:
+		assert(instance_from_id(id).fragment)
+	fire.points.clear()
+	fire._burn(0.1, 0)
+	assert(fire.burning.is_empty() and fire.deaths.is_empty() and untouched.health == 3)
+
+
+func _neighbor(point: Vector2) -> Node2D:
+	var enemy := preload("res://enemies/enemy.gd").new()
+	enemy.position = point
+	enemy.max_health = 3
+	enemy.target = game.lantern
+	game.add_child(enemy)
+	return enemy

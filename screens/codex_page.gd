@@ -52,7 +52,7 @@ const TOWERS := {
 		"Buy one level of each slow upgrade to choose a special effect."],
 	"sniper": ["Watchlight", Color("#a8d4ff"),
 		"Hits the farthest enemy for triple the base damage of a Firstlight shot.",
-		"One level of Far sight gives bosses priority from 240 to max range."],
+		"Far sight prioritizes bosses at 240+ and adds 5% damage per level."],
 	"ember": ["Ember Pot", Color("#ffa670"),
 		"Lobs a coal at the largest group, favoring closer groups in a tie.",
 		"Use a Frostbell to keep the group together until impact."],
@@ -67,7 +67,7 @@ const TOWERS := {
 		"Pair it with Ember Pot or Stormglass. Stay close for faster reloads."],
 	"cindercoil": ["Cindercoil", Color("#ffac64"),
 		"Sweeps through a pack. Its trail ignites shadows for another second.",
-		"Pull enemies into the flames with Eclipse. Wildfire rewards kills."],
+		"Wildfire spreads a dying foe’s flames to as many as three others."],
 }
 const EVENTS := {
 	E.SWARM: ["Firefly Swarm", NIGHT.GOLD, "A golden swarm drifts across the clearing.",

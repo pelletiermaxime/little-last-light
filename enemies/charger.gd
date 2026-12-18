@@ -32,6 +32,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_advance_charge(delta)
+	if black_hole:
+		update_capture()
+	_update_release(delta)
+
+
+func _advance_charge(delta: float) -> void:
 	if not is_instance_valid(target) or delta <= 0.0 or is_queued_for_deletion():
 		return
 	if freeze_left > 0:
@@ -75,7 +82,10 @@ func _process(delta: float) -> void:
 				# A charge hits once and stops. Recovery gives the player space.
 				state = State.RECOVERY
 				state_remaining = recovery_duration
-				target.take_damage(charge_damage)
+				if black_hole:
+					update_capture()
+				if not captured:
+					target.take_damage(charge_damage)
 				queue_redraw()
 				return
 		remaining -= step

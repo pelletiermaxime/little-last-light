@@ -7,7 +7,7 @@ const RELOAD := 6.0
 const REACH := 330.0
 var pet: PET
 var inferno := 0
-var wildfire := 0.0
+var wildfire := 0
 var longcoil := 0
 @onready var audio := get_node("/root/GameAudio")
 var path := Curve2D.new()
@@ -141,6 +141,20 @@ static func trail_lifetime(level: int) -> float:
 	return 3.0 + level * 0.3
 
 
+static func spread_radius(level: int) -> float:
+	return 32.0 + 8.0 * level if level > 0 else 0.0
+
+
+static func spread_count(level: int) -> int:
+	return ceili(level * 0.5)
+
+
+static func draw_spark(canvas: CanvasItem, origin: Vector2, target: Vector2, progress: float) -> void:
+	var point := origin.lerp(target, progress) + Vector2.UP * 12 * sin(progress * PI)
+	canvas.draw_texture_rect(Wake.GLOW, Rect2(point - Vector2(13, 13), Vector2(26, 26)), false, Color("#ff7726"))
+	canvas.draw_circle(point, 2.2, Color("#fff3b3"), true, -1, true)
+
+
 class Wake extends "res://hazards/fire_path.gd":
 	const BURN_TICKS := 10
 	var tower: Node2D
@@ -148,9 +162,8 @@ class Wake extends "res://hazards/fire_path.gd":
 	var tick := 0.0
 	var finished := false
 	var burning: Dictionary[int, int] = {}
-	const PATCH_LIFE := 1.5
-	var patches: Array[Vector2] = []
-	var expiry: Array[float] = []
+	var deaths: Array[Vector2] = []
+	var secondary: Dictionary[int, Vector2] = {}
 	var embers := Node2D.new()
 	var flames := Node2D.new()
 
@@ -172,10 +185,7 @@ class Wake extends "res://hazards/fire_path.gd":
 		return lerpf(8, 18 + tower.inferno * 2, smoothstep(0, 0.8, age)) * (1.0 - smoothstep(lifetime - 0.7, lifetime, age))
 
 	func _burn(delta: float, _near: float) -> void:
-		while not expiry.is_empty() and expiry.front() <= clock:
-			patches.pop_front()
-			expiry.pop_front()
-		if not is_instance_valid(tower) or (finished and points.is_empty() and burning.is_empty() and patches.is_empty()):
+		if not is_instance_valid(tower) or (finished and points.is_empty() and burning.is_empty() and deaths.is_empty()):
 			queue_free()
 			return
 		tick += delta
@@ -189,11 +199,12 @@ class Wake extends "res://hazards/fire_path.gd":
 				# One tick per enemy. Re-entering the trail refreshes the burn.
 				var left: int = BURN_TICKS if _touches(enemy) else burning.get(id, 0) - 1
 				if left == BURN_TICKS and tower.wildfire > 0:
+					secondary.erase(id)
 					# Register before damage so even a lethal first tick counts.
 					burning[id] = left
 					if not enemy.killed.is_connected(_wildfire):
 						enemy.killed.connect(_wildfire)
-				if left < 0 and not _in_patch(enemy.position):
+				if left < 0:
 					continue
 				var before: float = enemy.health
 				enemy.take_damage(dps * 0.1, false)
@@ -201,28 +212,35 @@ class Wake extends "res://hazards/fire_path.gd":
 				if left > 0 and enemy.health > 0:
 					remaining[id] = left
 			burning = remaining
+			for id in secondary.keys():
+				if not burning.has(id):
+					secondary.erase(id)
+			# Cinders spawn their fragments after killed is emitted. Resolve after
+			# the damage pass so they can catch sparks regardless of tree order.
+			for point in deaths:
+				_spread(point)
+			deaths.clear()
 		flames.queue_redraw()
 		embers.queue_redraw()
 
 	func _wildfire(enemy: Node2D) -> void:
-		if not burning.has(enemy.get_instance_id()) or is_queued_for_deletion():
-			return
-		# Patches hurt passing enemies without starting another chain of ignitions.
-		if patches.size() < 12 and not _in_patch(enemy.position):
-			patches.append(enemy.position)
-			expiry.append(clock + PATCH_LIFE)
+		var id := enemy.get_instance_id()
+		if burning.has(id) and not secondary.has(id) and not is_queued_for_deletion():
+			deaths.append(enemy.global_position)
 
-	func _in_patch(point: Vector2) -> bool:
-		for center in patches:
-			if point.distance_squared_to(center) <= tower.wildfire * tower.wildfire:
-				return true
-		return false
-
-	func _draw() -> void:
-		super._draw()
-		for i in patches.size():
-			var r: float = tower.wildfire * smoothstep(0, 0.4, expiry[i] - clock)
-			draw_texture_rect(GLOW, Rect2(patches[i] - Vector2(1.8, 3) * r, Vector2(3.6, 4.8) * r), false)
+	func _spread(origin: Vector2) -> void:
+		var radius_sq: float = tower.spread_radius(tower.wildfire) ** 2
+		var nearby: Array[Node2D] = []
+		for enemy in get_tree().get_nodes_in_group("enemies"):
+			if enemy.is_queued_for_deletion() or burning.has(enemy.get_instance_id()):
+				continue
+			if origin.distance_squared_to(enemy.global_position) <= radius_sq:
+				nearby.append(enemy)
+		nearby.sort_custom(func(a, b): return origin.distance_squared_to(a.global_position) < origin.distance_squared_to(b.global_position))
+		for i in mini(nearby.size(), tower.spread_count(tower.wildfire)):
+			var id := nearby[i].get_instance_id()
+			burning[id] = BURN_TICKS
+			secondary[id] = origin
 
 	func _touches(enemy: Node2D) -> bool:
 		for i in points.size():
@@ -240,6 +258,11 @@ class Wake extends "res://hazards/fire_path.gd":
 			var wind := (back + Vector2.UP * 0.62).normalized()
 			var size := clampf(enemy.rime_radius / 19.0, 0.63, 1.4)
 			var root := enemy.global_position + back * 10 * size
+			if not draw_flames and not display.reduce_effects and secondary.has(id):
+				var progress := ((BURN_TICKS - burning[id]) * 0.1 + tick) / 0.18
+				if progress < 1:
+					embers.draw_set_transform(Vector2.ZERO)
+					tower.draw_spark(embers, secondary[id], enemy.global_position, progress)
 			var t := 0.0 if display.reduce_effects else clock
 			var heat := smoothstep(0, 4, burning[id] - tick * 10)
 			var phase := float(id % 19)

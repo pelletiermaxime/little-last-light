@@ -30,7 +30,7 @@ const ITEMS := {
 	"event_horizon": ["Event Horizon", "Catch shadows farther from the black hole.", "%.0f"],
 	"longcoil": ["Longcoil", "Reach farther and sweep a wider arc.", "%.0f px"],
 	"inferno": ["Inferno", "Leave a wider trail that burns longer.", "%.1fs"],
-	"wildfire": ["Wildfire", "Burning foes leave a fire patch when they die.", "%.0f px"],
+	"wildfire": ["Wildfire", "Foes killed while burning spread fire for 1s. Sparks jump only once.", "%.0f px"],
 	"singularity": ["Singularity", "Keep the black hole active longer.", "%.2fs"],
 	"conduction": ["Conduction", "Let each strike jump to one more shadow.", "%.0f jumps"],
 	"downpour": ["Downpour", "Widen each cloud’s reach to catch more shadows.", "%.0f"],
@@ -179,6 +179,9 @@ func value(kind: String, extra := 0) -> float:
 
 
 func _stat(kind: String, extra := 0) -> String:
+	if kind == "wildfire":
+		var count: int = game.CINDERCOIL.spread_count(game.coil_levels.wildfire + extra)
+		return "%d × %d px" % [count, value(kind, extra)] if count else "Off"
 	return ITEMS[kind][2] % value(kind, extra)
 
 

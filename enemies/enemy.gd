@@ -79,6 +79,10 @@ func _process(delta: float) -> void:
 	_consume_slow(delta)
 	if delta > slowed_step:
 		_move(delta - slowed_step, 1.0)
+	_update_release(delta)
+
+
+func _update_release(delta: float) -> void:
 	if release_grace > 0:
 		release_grace = maxf(0.0, release_grace - delta)
 		if release_grace <= 0.000001:

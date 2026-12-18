@@ -213,6 +213,7 @@ func check() -> void:
 	pickups._process(0.2)
 	assert(trapped.health == 0.75)
 	trapped.queue_free()
+	check_vortex_targets()
 	pickups.reset()
 	assert(not pickups.vortex.visible and not enemy.captured and enemy.modulate == Color.WHITE)
 	enemy.health = 82
@@ -258,6 +259,36 @@ func check() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://night-check-%d.json" % OS.get_process_id()))
 	print("PASS: forecasts, navigation, effects, events, pickups, pause, final hush and reset")
 	quit()
+
+
+func check_vortex_targets() -> void:
+	var cinder := preload("res://ashen/cinder.gd").new()
+	var fragment := preload("res://ashen/cinder.gd").new()
+	fragment.fragment = true
+	var burrower := preload("res://ashen/burrower.gd").new()
+	var charger := preload("res://enemies/charger.gd").new()
+	var giant := preload("res://ashen/giant.gd").new()
+	var targets := [cinder, fragment, burrower, charger, giant]
+	for target in targets:
+		target.target = lamp
+		target.position = lamp.position + Vector2(72, 0)
+		game.add_child(target)
+	pickups._tick_area_effects(false, 1.0)
+	for i in targets.size():
+		assert(targets[i].position.x == lamp.position.x + [56, 40, 64, 64, 72][i])
+		assert(targets[i].captured == (targets[i] != giant))
+	charger.position = lamp.position
+	charger.state = charger.State.CHARGING
+	charger.state_remaining = 0.5
+	var before: float = lamp.health
+	charger._process(0.1)
+	assert(charger.state == charger.State.RECOVERY and lamp.health == before)
+	pickups._release_vortex(0.5)
+	for target in targets:
+		assert(target.black_hole == null)
+		target._process(0.5)
+		assert(not target.captured)
+		target.queue_free()
 
 
 func check_companion(night) -> void:

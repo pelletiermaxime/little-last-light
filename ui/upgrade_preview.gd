@@ -28,6 +28,7 @@ var font := ThemeDB.fallback_font
 var frame := MENU.box(Color.TRANSPARENT, Color("#38516a"))
 const ECLIPSE := preload("res://turrets/eclipse.gd")
 const COIL := preload("res://turrets/cindercoil.gd")
+const SPARK_OFFSETS := [Vector2(36, 0), Vector2(32, -44), Vector2(47, 49)]
 var pet := COIL.PET.new()
 var ribbon := Node2D.new()
 var route := Curve2D.new()
@@ -339,6 +340,19 @@ func _coil(t: float, extra: int) -> void:
 		pet.sleeping(charge)
 	var death := smoothstep(1.12, 1.65, t)
 	_shadow(TOWER_POSITION + _coil_point(0.5) + Vector2(38 * death, 0), 1 - death, 1 - smoothstep(1.65, 2.1, t) if t > 1.12 else 0)
+	if kind == "wildfire":
+		var level_now: int = game.coil_levels.wildfire + extra
+		var origin := TOWER_POSITION + _coil_point(0.5) + Vector2(38, 0)
+		var age := 0.24 if display.reduce_effects else t - 1.65
+		var reach := COIL.spread_radius(level_now)
+		if age >= 0 and reach > 0:
+			draw_arc(origin, reach, 0, TAU, 48, Color(tint, 0.36), 1.5, true)
+		for i in 3:
+			var point: Vector2 = origin + SPARK_OFFSETS[i]
+			var hit := i < COIL.spread_count(level_now) and age >= 0
+			_shadow(point, 1.0 - 0.7 * smoothstep(0.18, 1.18, age) if hit else 1.0, 0)
+			if hit and age < 0.25:
+				COIL.draw_spark(self, origin, point, age / 0.25)
 
 
 func _coil_point(progress: float) -> Vector2:
@@ -351,7 +365,6 @@ func _draw_ribbon() -> void:
 	var t := 1.95 if display.reduce_effects else fmod(clock, pass_duration)
 	var extra := int(not capped and (display.reduce_effects or clock >= pass_duration))
 	var inferno: int = game.coil_levels.inferno + (extra if kind == "inferno" else 0)
-	var radius: float = game.coil_stat("wildfire", extra if kind == "wildfire" else 0)
 	for i in range(3, 49):
 		var u := i / 56.0
 		var age := t - COIL.WINDUP - u * COIL.FLIGHT
@@ -360,8 +373,9 @@ func _draw_ribbon() -> void:
 		var life := COIL.trail_lifetime(inferno) * 0.55
 		var width := (10 + inferno * 1.35) * (1 - smoothstep(life - 0.4, life, age))
 		_flame(_coil_point(u), width)
-	if t > 1.65 and radius > 0:
-		_flame(_coil_point(0.5) + Vector2(38, 0), radius * 0.46 * (1 - smoothstep(2.75, 3.15, t)))
+	if kind == "wildfire" and t > 1.9:
+		for i in COIL.spread_count(game.coil_levels.wildfire + extra):
+			_flame(_coil_point(0.5) + Vector2(38, 0) + SPARK_OFFSETS[i], 13 * (1 - smoothstep(2.6, 2.9, t)))
 
 
 func _flame(point: Vector2, radius: float) -> void:

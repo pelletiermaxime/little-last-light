@@ -235,7 +235,7 @@ func configure_turret(turret: Node2D) -> void:
 	elif turret.turret_type == "cindercoil":
 		turret.longcoil = coil_levels.longcoil
 		turret.inferno = coil_levels.inferno
-		turret.wildfire = coil_stat("wildfire")
+		turret.wildfire = coil_levels.wildfire
 		turret.fire_interval = CINDERCOIL.RELOAD / fire_rate_multiplier()
 		turret.attack_range = coil_stat("longcoil")
 	elif turret.turret_type == "eclipse":
@@ -251,7 +251,7 @@ func specialist_stat(kind: String, extra := 0) -> float:
 	match kind:
 		"reach": return 220 + 12 * level
 		"long_lens": return 360 + 20 * level
-		"quickfire", "reload": return 0.05 * level
+		"quickfire", "reload", "far_sight": return 0.05 * level
 		"lob": return 0.45 - 0.04 * level
 		_: return 0.10 * level
 
@@ -277,7 +277,7 @@ func coil_stat(kind: String, extra := 0) -> float:
 	match kind:
 		"longcoil": return CINDERCOIL.REACH + 18 * level
 		"inferno": return CINDERCOIL.trail_lifetime(level)
-		_: return 0 if level == 0 else 18 + 6 * level
+		_: return CINDERCOIL.spread_radius(level)
 
 
 func eclipse_stat(kind: String, extra := 0) -> float:
