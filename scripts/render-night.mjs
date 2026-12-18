@@ -94,6 +94,36 @@ if (process.argv.includes('--tide')) {
   process.exit(0)
 }
 
+// A little two-breath purr. Irregular pulses excite a warm hollow wooden body.
+function cindercoil() {
+  seed = 2611
+  sound('coil_rumble', 0.74, () => {
+    for (const [start, duration, gain, pitch] of [[0, 0.41, 0.9, 104], [0.18, 0.51, 0.64, 90]]) {
+      let voice = 0, throat = 0, breath = 0
+      layer(start, duration, gain, 0.083, (t, u) => {
+        voice += tau / rate * (pitch + 26 * Math.sin(5.2 * u) - 18 * u + 2.5 * Math.sin(97 * t))
+        throat += tau / rate * (24 + 4.8 * Math.sin(6 * u))
+        breath += 0.071 * (random() - breath)
+        const pulse = 0.62 + 0.38 * Math.sin(throat + 0.35 * Math.sin(voice))
+        return pulse * (0.56 * Math.sin(voice) + 0.27 * Math.sin(2 * voice) +
+          0.14 * Math.sin(3 * voice) + 0.6 * breath)
+      })
+    }
+    air(0.06, 0.54, 0.13, 0.045, 0.1)
+  }, 0.08)
+  sound('coil_sweep', 1.16, () => {
+    air(0, 0.86, 0.8, 0.039, 0.19)
+    air(0.06, 0.78, 0.23, 0.22, 0.13)
+    tone(0.08, 0.41, 123, 0.13, 48, 0.12)
+    air(0.29, 0.84, 0.34, 0.063, 0.17)
+    sparks(0.16, 0.83, 27, 0.064)
+  }, 0.1)
+}
+if (process.argv.includes('--cindercoil')) {
+  cindercoil()
+  process.exit(0)
+}
+
 // A breath in as the eye opens, then a low, bending resonance at the vortex.
 // Keep an independent seed so rendering Eclipse never changes other clips.
 function eclipse() {
@@ -346,4 +376,5 @@ stormClip('storm_arc', 'fork', 'atrim=end=0.091,afade=t=out:st=0.066:d=0.024')
 stormClip('storm_jump', 'fork', 'atrim=start=0.088:end=0.177,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,afade=t=out:st=0.058:d=0.03')
 lightning()
 eclipse()
+cindercoil()
 tide()

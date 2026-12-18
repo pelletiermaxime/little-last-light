@@ -18,12 +18,15 @@ const STORMGLASS = preload("res://turrets/stormglass.gd")
 const STORMGLASS_SCENE = preload("res://turrets/stormglass.tscn")
 const ECLIPSE := preload("res://turrets/eclipse.gd")
 const ECLIPSE_SCENE := preload("res://turrets/eclipse.tscn")
-const BOSS_TOWERS := ["tidecaller", "stormglass", "eclipse"]
+const CINDERCOIL := preload("res://turrets/cindercoil.gd")
+const CINDERCOIL_SCENE := preload("res://turrets/cindercoil.tscn")
+const BOSS_TOWERS := ["tidecaller", "stormglass", "eclipse", "cindercoil"]
 const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
 	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80,
 	"undertow": 80, "high_tide": 100, "rising_waters": 60,
 	"conduction": 120, "downpour": 80, "thunderhead": 100,
 	"gravity": 80, "event_horizon": 100, "singularity": 120,
+	"longcoil": 80, "inferno": 100, "wildfire": 120,
 	"reach": 80, "quickfire": 120, "close_guard": 100,
 	"long_lens": 80, "reload": 120, "far_sight": 100, "lob": 60, "hot_core": 100}
 const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
@@ -60,6 +63,7 @@ var unlocked_towers: Array[String] = []
 var earned_towers: Array[String] = []
 var tide_levels := {"undertow": 0, "high_tide": 0, "rising_waters": 0}
 var storm_levels := {"conduction": 0, "downpour": 0, "thunderhead": 0}
+var coil_levels := {"longcoil": 0, "inferno": 0, "wildfire": 0}
 var eclipse_levels := {"gravity": 0, "event_horizon": 0, "singularity": 0}
 var pulse_effect := "freeze"
 var boss_reward_earned: bool = false
@@ -228,6 +232,12 @@ func configure_turret(turret: Node2D) -> void:
 		turret.jumps = int(storm_stat("conduction"))
 		turret.radius = storm_stat("downpour")
 		turret.duration = storm_stat("thunderhead")
+	elif turret.turret_type == "cindercoil":
+		turret.longcoil = coil_levels.longcoil
+		turret.inferno = coil_levels.inferno
+		turret.wildfire = coil_stat("wildfire")
+		turret.fire_interval = CINDERCOIL.RELOAD / fire_rate_multiplier()
+		turret.attack_range = coil_stat("longcoil")
 	elif turret.turret_type == "eclipse":
 		turret.damage = 0.0
 		turret.fire_interval = ECLIPSE.RELOAD / fire_rate_multiplier()
@@ -262,6 +272,14 @@ func storm_stat(kind: String, extra := 0) -> float:
 		_: return STORMGLASS.BASE_LIFE + STORMGLASS.BOLT_INTERVAL * level
 
 
+func coil_stat(kind: String, extra := 0) -> float:
+	var level: int = coil_levels[kind] + extra
+	match kind:
+		"longcoil": return CINDERCOIL.REACH + 18 * level
+		"inferno": return CINDERCOIL.trail_lifetime(level)
+		_: return 0 if level == 0 else 18 + 6 * level
+
+
 func eclipse_stat(kind: String, extra := 0) -> float:
 	var level: int = eclipse_levels[kind] + extra
 	match kind:
@@ -277,6 +295,7 @@ func turret_scene(kind: String) -> PackedScene:
 		"ember": return EMBER_TURRET_SCENE
 		"tidecaller": return TIDECALLER_SCENE
 		"stormglass": return STORMGLASS_SCENE
+		"cindercoil": return CINDERCOIL_SCENE
 		"eclipse": return ECLIPSE_SCENE
 		_: return TURRET_SCENE
 
@@ -324,6 +343,8 @@ func upgrade_levels() -> Dictionary:
 		levels.merge(storm_levels)
 	if "eclipse" in unlocked_towers:
 		levels.merge(eclipse_levels)
+	if "cindercoil" in unlocked_towers:
+		levels.merge(coil_levels)
 	return levels
 
 
@@ -393,6 +414,8 @@ func buy_upgrade(kind: String) -> bool:
 		tide_levels[kind] += 1
 	elif kind in storm_levels:
 		storm_levels[kind] += 1
+	elif kind in coil_levels:
+		coil_levels[kind] += 1
 	elif kind in eclipse_levels:
 		eclipse_levels[kind] += 1
 	elif kind in specialist_levels:
@@ -662,7 +685,8 @@ func _on_smolder_defeated(boss: Node2D) -> void:
 	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
 	lantern.energy += boss_reward_amount
 	# This chapter ends at the first boss. Reserve dawn and its seal for the full forest.
-	grove_outro = 2.4
+	grove_outro = 2.4 if "cindercoil" in unlocked_towers else 6.5
+	_unlock_tower("cindercoil", boss)
 	lantern.set_process(false)
 	lantern.set_physics_process(false)
 	pickups.set_process(false)

@@ -61,6 +61,8 @@ const PAGES := {
 		"coal": ["Ember launch", "An Ember Pot launches a coal toward its target.", "ember"],
 		"burst": ["Ember blast", "The coal lands. Shadows caught in the blast can add hits and deaths.", "ember"],
 		"tide": ["Tidecaller", "A small wave rolls out. Its pools deal damage quietly.", "tidecaller"],
+		"coil_rumble": ["Cindercoil wakes", "A sleepy rumble when the last segment lights up.", "cindercoil"],
+		"coil_sweep": ["Cindercoil leaps", "A gust of embers as the coil unwinds.", "cindercoil"],
 		"eclipse_cast": ["Eclipse opens", "The Snuffer’s eye opens above the tower.", "eclipse"],
 		"eclipse_pull": ["Eclipse pull", "A low pulse from the center of the vortex.", "eclipse"],
 		"bolt": ["Sentinel", "The temporary Sentinel fires at a shadow."],
@@ -126,6 +128,9 @@ const SCENES := {
 	}],
 	"Pulse": [3.0, "Frostbell at its starting speed. One pulse every three seconds.", {
 		"pulse": [0.12],
+	}],
+	"Coil": [2.6, "Cindercoil stirs, then sweeps through the pack.", {
+		"coil_rumble": [0.1], "coil_sweep": [0.1 + preload("res://turrets/cindercoil.gd").WINDUP],
 	}],
 	"Eclipse": [3.5, "The eye opens, then the black hole pulls shadows into orbit.", {
 		"eclipse_cast": [0.2], "eclipse_pull": [0.2 + preload("res://turrets/eclipse.gd").FLIGHT],

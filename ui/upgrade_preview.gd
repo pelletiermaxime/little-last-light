@@ -27,6 +27,10 @@ var face := MENU.serif()
 var font := ThemeDB.fallback_font
 var frame := MENU.box(Color.TRANSPARENT, Color("#38516a"))
 const ECLIPSE := preload("res://turrets/eclipse.gd")
+const COIL := preload("res://turrets/cindercoil.gd")
+var pet := COIL.PET.new()
+var ribbon := Node2D.new()
+var route := Curve2D.new()
 var vortex := ECLIPSE.DISK.new()
 var pack := Node2D.new()
 var pack_points := PackedVector2Array()
@@ -40,6 +44,12 @@ func _ready() -> void:
 	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
 	portrait.revealed = true
+	ribbon.material = ShaderMaterial.new()
+	ribbon.material.shader = preload("res://art/smolder_fire.gdshader")
+	ribbon.material.set_shader_parameter("smoke", preload("res://art/canopy_noise.tres"))
+	ribbon.draw.connect(_draw_ribbon)
+	add_child(ribbon)
+	add_child(pet)
 	add_child(portrait)
 	portrait.add_child(sparks)
 	vortex.material.set_shader_parameter("illustration", 1.0)
@@ -78,6 +88,10 @@ func configure(panel, heading: String, accent: Color, description: String) -> vo
 	if tab_portrait:
 		tab_portrait.pose()
 	tab_portrait = workshop.portraits.get(panel.category)
+	pet.visible = tower == "cindercoil"
+	ribbon.visible = pet.visible
+	if pet.visible:
+		pet.rest()
 	storm_preview.hide()
 	vortex.hide()
 	pack.hide()
@@ -142,6 +156,8 @@ func _draw() -> void:
 		_coal(t, extra)
 	elif workshop.category == "tidecaller":
 		_wave(t, extra)
+	elif workshop.category == "cindercoil":
+		_coil(t, extra)
 	elif workshop.category == "eclipse":
 		_eclipse(t, extra)
 	elif workshop.category == "stormglass":
@@ -292,6 +308,65 @@ func _coal(t: float, extra: int) -> void:
 		var hit := f == 1 and offset.length() <= radius
 		var damage := 0.6 * (1.0 + core if offset.length() <= radius * 0.5 else 1.0)
 		_shadow(point + offset, 1 - damage if hit else 1.0, flash if hit else 0.0)
+
+
+func _coil(t: float, extra: int) -> void:
+	var level: int = game.coil_levels.longcoil + (extra if kind == "longcoil" else 0)
+	route.clear_points()
+	COIL._curve(route, Vector2(250 + level * 14, 0), 1, level)
+	var factor := _scale_factor()
+	pet.position = size / 2 + TOWER_POSITION * factor
+	pet.scale = Vector2.ONE * factor
+	ribbon.position = pet.position
+	ribbon.scale = pet.scale
+	ribbon.material.set_shader_parameter("seconds", t)
+	ribbon.queue_redraw()
+	if display.reduce_effects:
+		t = 1.65
+	var charge := clampf((t - COIL.WINDUP - COIL.FLIGHT) / (HALF - COIL.WINDUP - COIL.FLIGHT), 0, 1)
+	_pose(charge if t > COIL.WINDUP + COIL.FLIGHT else 1.0, 0)
+	if t < COIL.WINDUP:
+		pet.wake(_coil_point(0.04), t / COIL.WINDUP)
+	elif t < COIL.WINDUP + COIL.FLIGHT:
+		var progress := (t - COIL.WINDUP) / COIL.FLIGHT
+		pet.fly(_coil_point(progress), progress)
+		if display.reduce_effects:
+			pet.rest()
+			pet.sleeping(1.0)
+		elif progress > 0.96:
+			pet.fly(Vector2.ZERO, 1)
+	else:
+		pet.sleeping(charge)
+	var death := smoothstep(1.12, 1.65, t)
+	_shadow(TOWER_POSITION + _coil_point(0.5) + Vector2(38 * death, 0), 1 - death, 1 - smoothstep(1.65, 2.1, t) if t > 1.12 else 0)
+
+
+func _coil_point(progress: float) -> Vector2:
+	return route.sample_baked(progress * route.get_baked_length()) * Vector2(1, 0.32)
+
+
+func _draw_ribbon() -> void:
+	if not ribbon.visible or route.point_count == 0:
+		return
+	var t := 1.95 if display.reduce_effects else fmod(clock, pass_duration)
+	var extra := int(not capped and (display.reduce_effects or clock >= pass_duration))
+	var inferno: int = game.coil_levels.inferno + (extra if kind == "inferno" else 0)
+	var radius: float = game.coil_stat("wildfire", extra if kind == "wildfire" else 0)
+	for i in range(3, 49):
+		var u := i / 56.0
+		var age := t - COIL.WINDUP - u * COIL.FLIGHT
+		if age < 0:
+			break
+		var life := COIL.trail_lifetime(inferno) * 0.55
+		var width := (10 + inferno * 1.35) * (1 - smoothstep(life - 0.4, life, age))
+		_flame(_coil_point(u), width)
+	if t > 1.65 and radius > 0:
+		_flame(_coil_point(0.5) + Vector2(38, 0), radius * 0.46 * (1 - smoothstep(2.75, 3.15, t)))
+
+
+func _flame(point: Vector2, radius: float) -> void:
+	if radius > 0.1:
+		ribbon.draw_texture_rect(MENU.GLOW, Rect2(point - Vector2(1.8, 3) * radius, Vector2(3.6, 4.8) * radius), false)
 
 
 func _eclipse(t: float, extra: int) -> void:

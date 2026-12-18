@@ -10,6 +10,7 @@ const GROUPS := {
 	"tidecaller": ["undertow", "high_tide", "rising_waters"],
 	"stormglass": ["conduction", "downpour", "thunderhead"],
 	"eclipse": ["gravity", "event_horizon", "singularity"],
+	"cindercoil": ["longcoil", "inferno", "wildfire"],
 }
 
 

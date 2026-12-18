@@ -28,6 +28,9 @@ const ITEMS := {
 	"rising_waters": ["Rising Waters", "Keep damaging pools on the ground longer.", "%.1fs"],
 	"gravity": ["Gravity", "Pull shadows into orbit faster.", "+%.0f%%"],
 	"event_horizon": ["Event Horizon", "Catch shadows farther from the black hole.", "%.0f"],
+	"longcoil": ["Longcoil", "Reach farther and sweep a wider arc.", "%.0f px"],
+	"inferno": ["Inferno", "Leave a wider trail that burns longer.", "%.1fs"],
+	"wildfire": ["Wildfire", "Burning foes leave a fire patch when they die.", "%.0f px"],
 	"singularity": ["Singularity", "Keep the black hole active longer.", "%.2fs"],
 	"conduction": ["Conduction", "Let each strike jump to one more shadow.", "%.0f jumps"],
 	"downpour": ["Downpour", "Widen each cloud’s reach to catch more shadows.", "%.0f"],
@@ -60,7 +63,7 @@ func setup(owner_ui: CanvasLayer) -> void:
 	game = prep.main
 	add_theme_constant_override("separation", 20)
 	add_child(sidebar)
-	sidebar.add_theme_constant_override("v_separation", 6)
+	sidebar.add_theme_constant_override("v_separation", 3)
 	sidebar.size_flags_vertical = SIZE_SHRINK_BEGIN
 	add_child(details)
 	details.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -167,6 +170,7 @@ func value(kind: String, extra := 0) -> float:
 		"slow_duration": return game.slow_duration(extra)
 		"splash": return game.splash_radius(extra)
 		"undertow", "high_tide", "rising_waters": return game.tide_stat(kind, extra)
+		"longcoil", "inferno", "wildfire": return game.coil_stat(kind, extra)
 		"gravity": return (game.eclipse_stat(kind, extra) - 1.0) * 100
 		"event_horizon", "singularity": return game.eclipse_stat(kind, extra)
 		"conduction", "downpour", "thunderhead": return game.storm_stat(kind, extra)

@@ -117,7 +117,7 @@ func reset_attack() -> void:
 
 
 func can_receive_boost() -> bool:
-	return turret_type in ["damage", "sniper", "ember", "tidecaller", "stormglass", "eclipse"]
+	return turret_type in ["damage", "sniper", "ember", "tidecaller", "stormglass", "eclipse", "cindercoil"]
 
 
 func in_boost_range() -> bool:

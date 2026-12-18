@@ -41,8 +41,8 @@ const BOSSES := {
 }
 
 # The Codex can foreshadow rewards before their towers are buildable.
-const TOWER_BOSSES := {"tidecaller": "drencher", "stormglass": "rainkeeper", "eclipse": "snuffer"}
-const TOWERS_PER_PAGE := 7
+const TOWER_BOSSES := {"tidecaller": "drencher", "stormglass": "rainkeeper", "eclipse": "snuffer", "cindercoil": "smolder"}
+const TOWERS_PER_PAGE := 8
 const TOWERS := {
 	"damage": ["Firstlight", Color("#ffcf73"),
 		"Fires at the nearest shadow.",
@@ -65,6 +65,9 @@ const TOWERS := {
 	"eclipse": ["Eclipse", Color("#c591ff"),
 		"A black hole gathers shadows without hurting them. Bosses are immune.",
 		"Pair it with Ember Pot or Stormglass. Stay close for faster reloads."],
+	"cindercoil": ["Cindercoil", Color("#ffac64"),
+		"Sweeps through a pack. Its trail ignites shadows for another second.",
+		"Pull enemies into the flames with Eclipse. Wildfire rewards kills."],
 }
 const EVENTS := {
 	E.SWARM: ["Firefly Swarm", NIGHT.GOLD, "A golden swarm drifts across the clearing.",
@@ -121,7 +124,7 @@ func _ready() -> void:
 	for sky in FORECASTS:
 		forecasts[NIGHT.forecast_key(sky)] = [NIGHT.NAMES[sky], FORECAST.SKY[sky]] + FORECASTS[sky]
 	_add_section("Forecasts", _entries(forecasts, "played", 105))
-	_add_section("Towers", _entries(TOWERS, "unlocked", 60))
+	_add_section("Towers", _entries(TOWERS, "unlocked", 52))
 	select(0)
 
 

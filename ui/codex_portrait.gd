@@ -34,7 +34,10 @@ func _init(key: String, tint: Color) -> void:
 
 
 func _ready() -> void:
-	if entry == "smolder":
+	if entry == "cindercoil":
+		figure = preload("res://art/cindercoil.gd").new()
+		figure.set_process(false)
+	elif entry == "smolder":
 		figure = preload("res://ashen/smolder_art.gd").new()
 		figure.portrait = true
 	if figure:
@@ -118,10 +121,12 @@ func _draw() -> void:
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2.ONE * (46 + 34 * charge))
 			var pearl := Vector2(0, lerpf(10, -9, charge) + sin(clock * 3.6))
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), pearl, Vector2.ONE * (94 + 52 * charge + 30 * flash))
-		"smolder":
+		"cindercoil", "smolder":
 			if figure:
 				figure.position = center
-				figure.scale = Vector2.ONE * radius / 76
+				figure.scale = Vector2.ONE * radius / (29 if entry == "cindercoil" else 76)
+				if entry == "cindercoil":
+					figure.sleeping(charge)
 		"cinder", "burrower":
 			var texture := preload("res://ashen/cinder.svg") if entry == "cinder" else preload("res://ashen/burrower.svg")
 			_part(texture, Rect2(Vector2.ZERO, texture.get_size()), Vector2.ZERO, Vector2(100, 82), PI / 2)

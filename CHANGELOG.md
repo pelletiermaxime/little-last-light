@@ -20,6 +20,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 - Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
 - Increase the Ember Pot’s blast radius from 65 to 100 across five upgrades.
 - Earn 10,000 lifetime energy to travel to Ashen Grove. Start with a free Firstlight and build a separate layout while keeping your upgrades. Earn 50% more energy, dodge Burrowers and Charred Giants, and watch for splitting Cinders and fissures under your lantern on High. The first chapter ends with the Smoldering One at five minutes.
+- Defeat the Smoldering One to unlock Cindercoil in both forests. It wakes with a sleepy rumble, sweeps through packs and sets shadows on fire. Upgrade its reach with Longcoil, widen and extend its trail with Inferno, or leave fire patches where burning enemies fall with Wildfire.
 - Inspect forests on the refuge map, preview the Silent Wilds and defeat the Snuffer to earn the Moonrise seal. Spending energy never delays a reveal.
 - Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
 - Choose one of three forecasts at the refuge before each run. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing.

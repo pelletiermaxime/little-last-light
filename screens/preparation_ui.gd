@@ -177,7 +177,7 @@ func setup_achievements() -> void:
 func _create_placement_stats() -> void:
 	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button,
 		"ember": build.ember_button, "tidecaller": build.tide_button, "stormglass": build.storm_button,
-		"eclipse": build.eclipse_button}
+		"eclipse": build.eclipse_button, "cindercoil": build.coil_button}
 	for kind in buttons:
 		# Read the scene defaults once, before upgrades or proximity are applied.
 		var turret: Node2D = main.turret_scene(kind).instantiate()
@@ -193,6 +193,9 @@ func _create_placement_stats() -> void:
 		elif kind == "stormglass":
 			text = "3 clouds · %.0f range · %.1fs reload\n%.1fs storms · %d lightning jumps" % [turret.attack_range, turret.fire_interval, turret.duration, turret.jumps]
 			buttons[kind].add_theme_color_override("font_color", Color("#92baff"))
+		elif kind == "cindercoil":
+			text = "%.0f range · %.1fs reload\n3s fire trail · 1s burn" % [turret.attack_range, turret.fire_interval]
+			buttons[kind].add_theme_color_override("font_color", Color("#ffac64"))
 		elif kind == "eclipse":
 			text = "%.0f range · %.2fs reload\nBlack hole lasts %.2fs" % [turret.attack_range, turret.fire_interval, turret.duration]
 			buttons[kind].add_theme_color_override("font_color", Color("#c591ff"))
@@ -370,6 +373,9 @@ func refresh() -> void:
 	build.eclipse_button.visible = placement and "eclipse" in main.unlocked_towers
 	build.eclipse_button.text = "Eclipse · " + cost
 	placement_stats.eclipse.visible = build.eclipse_button.visible
+	build.coil_button.visible = placement and "cindercoil" in main.unlocked_towers
+	build.coil_button.text = "Cindercoil · " + cost
+	placement_stats.cindercoil.visible = build.coil_button.visible
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"

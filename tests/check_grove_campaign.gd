@@ -1,0 +1,202 @@
+extends SceneTree
+
+# Use -- --preview for a disposable refuge after the first Grove boss.
+const COIL := preload("res://turrets/cindercoil.gd")
+var path := "user://grove-check-%s.json" % Crypto.new().generate_random_bytes(8).hex_encode()
+var capture := OS.get_environment("LLL_GROVE_CAPTURE")
+var game
+
+
+func _initialize() -> void:
+	_check.call_deferred()
+
+
+func _load_game() -> void:
+	game = load("res://main.tscn").instantiate()
+	game.save_path = path
+	root.add_child(game)
+	current_scene = game
+	game.get_node("Diagnostics").hide()
+	game.get_node("AchievementToasts").hide()
+
+
+func _shot(label: String) -> void:
+	if capture.is_empty():
+		return
+	for i in 6:
+		await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(capture.path_join(label + ".png"))
+
+
+func _check() -> void:
+	ProjectSettings.set_setting("leaderboard/api_url", "")
+	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
+	await process_frame
+	_load_game()
+	var prep = game.get_node("PreparationUI")
+	var map = prep.forest_map
+	game.forests.lifetime = 9999
+	assert(not game.select_forest("grove") and not game.buy_upgrade("wildfire"))
+	game.forests.finish(1, false)
+	prep.open_view(prep.View.MAP)
+	map.buttons.grove.pressed.emit()
+	assert(not map.travel.disabled)
+	map.travel.pressed.emit()
+	assert(game.forests.current == "grove" and not game.clearing.visible)
+	assert(get_node_count_in_group("turrets") == 1 and game.energy_multiplier() == 1.5)
+	if "--night" in OS.get_cmdline_user_args():
+		await _full_night()
+		return
+	game.start_run()
+	game.lantern.elapsed = 16
+	game.encounters.update(12.1)
+	var director = game.encounters
+	assert(director.seen.has("giant") and director.seen.has("cinder"))
+	var tunnel = get_first_node_in_group("active_tunnels")
+	tunnel.mark = Vector2(50, 100)
+	tunnel._breach()
+	assert(director.seen.has("burrower"))
+	game.lantern.elapsed = 299.9
+	director.update(0.1)
+	assert(not director.boss_spawned)
+	game.lantern.elapsed = 300
+	director.update(0.1)
+	var boss = get_first_node_in_group("bosses")
+	assert(boss.get_script() == preload("res://ashen/smolder.gd") and director.seen.has("smolder"))
+	assert(not director.seen.has("drencher") and not director.seen.has("pursuer"))
+	await _shot("grove")
+	boss._process(boss.ARRIVAL)
+	boss.take_damage(boss.health)
+	var earned: float = game.lantern.energy
+	assert(earned >= 450 and game.earned_towers == ["cindercoil"])
+	assert(get_node_count_in_group("enemies") == 0)
+	if not capture.is_empty():
+		await create_timer(2.9).timeout
+	await _shot("unlock")
+	game._process(7)
+	assert(game.phase == game.Phase.RESULTS and game.last_run.grove_complete)
+	assert(game.banked_energy == earned and not game.last_run.victory)
+	assert(game.forests.cleared.is_empty() and game.leaderboard_profile.pending.is_empty())
+	await _shot("reward")
+	game.continue_to_preparation()
+	await process_frame
+	prep.open_view(prep.View.CODEX)
+	for tab in [1, 2, 5]:
+		prep.codex_page.select(tab)
+		await _shot("codex%d" % tab)
+	assert(prep.codex_page.rows.cindercoil.portrait.revealed)
+	prep.open_view(prep.View.PLACEMENT)
+	var build = game.get_node("BuildController")
+	assert(build.coil_button.is_visible_in_tree())
+	build.coil_button.pressed.emit()
+	assert(build.try_place(game.get_arena_rect().get_center() - Vector2(80, 0)))
+	prep.open_view(prep.View.UPGRADES)
+	var workshop = prep.workshop
+	workshop.tabs.cindercoil.grab_focus()
+	for kind in game.coil_levels:
+		workshop.buttons[kind].grab_focus()
+		assert(workshop.preview.kind == kind and not workshop.buttons[kind].disabled)
+		workshop.buttons[kind].pressed.emit()
+		assert(workshop.preview.rank == 1)
+	assert(is_equal_approx(game.banked_energy, earned - 360))
+	assert(game.save_progress())
+	game.free()
+	await process_frame
+	_load_game()
+	assert(game.save_is_readable and game.forests.current == "grove" and game.grove_background.visible)
+	assert(game.unlocked_towers == ["cindercoil"] and game.coil_levels.values().count(1) == 3)
+	var tower = get_nodes_in_group("turrets")[1]
+	assert(tower is COIL and tower.wildfire == 24 and tower.attack_range == 348 and tower.inferno == 1)
+	assert(game.PROGRESS_STORE.valid_run_layout(game._run_turret_layout()))
+	prep = game.get_node("PreparationUI")
+	game.banked_energy = 8000
+	game.damage_level = 3
+	game.fire_rate_level = 2
+	game.health_level = 5
+	game.configure_lantern()
+	for turret in get_nodes_in_group("turrets"):
+		game.configure_turret(turret)
+	prep.open_view(prep.View.UPGRADES)
+	prep.workshop.tabs.cindercoil.grab_focus()
+	prep.workshop.inspect("wildfire")
+	await process_frame
+	if "--preview" in OS.get_cmdline_user_args():
+		root.title = "Little Last Light · Ashen Grove · Offline playtest"
+		return
+	prep.workshop.preview.clock = 1.18
+	await _shot("workshop")
+	prep.workshop.preview.clock = 1.89
+	await _shot("wildfire")
+	prep.go_back()
+	game.start_run()
+	_check_wildfire(tower)
+	game.end_run(true)
+	game.continue_to_preparation()
+	assert(game.select_forest("woods") and game.clearing.visible)
+	assert(get_node_count_in_group("turrets") == 1 and game.best_time == 0)
+	build = game.get_node("BuildController")
+	build.begin_placement("cindercoil")
+	assert(build.try_place(Vector2(144, 144)))
+	game.start_run()
+	game.lantern.elapsed = 301
+	game.encounters.update(0.1)
+	assert(get_first_node_in_group("bosses").get_script() == game.encounters.BOSS_SCRIPT)
+	game.end_run(true)
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	print("PASS: Grove travel, first chapter, reward, workshop, save, Wildfire and return to Woods")
+	quit()
+
+
+# Optional full-length smoke test with a heavily upgraded mixed defense.
+func _full_night() -> void:
+	seed(623)
+	game.damage_level = 5
+	game.fire_rate_level = 5
+	game.health_level = 5
+	game.proximity_level = 5
+	game.splash_level = 5
+	game.banked_energy = 8000
+	game.configure_lantern()
+	game.configure_turret(get_first_node_in_group("turrets"))
+	var build = game.get_node("BuildController")
+	var center: Vector2 = game.get_arena_rect().get_center()
+	var kinds := ["damage", "sniper", "ember", "pulse", "sniper", "damage", "sniper", "ember", "sniper", "damage"]
+	var points := preload("res://tests/balance_bot.gd").positions("rings", center, 0)
+	for i in range(1, kinds.size()):
+		build.begin_placement(kinds[i])
+		assert(build.try_place(points[i - 1]))
+	game.start_run(game.night.Skies.STORM)
+	while game.lantern.running and game.lantern.elapsed < 420:
+		var aim := center + Vector2.from_angle(game.lantern.elapsed * 2.3) * 84
+		game.lantern.touch_direction = game.lantern.position.direction_to(aim)
+		await process_frame
+	print("Grove run ", game.lantern.elapsed, "s, HP ", game.lantern.health, ", towers ", game.earned_towers)
+	assert(game.last_run.grove_complete and game.earned_towers == ["cindercoil"])
+	game.free()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	quit()
+
+
+func _check_wildfire(tower: COIL) -> void:
+	var fire := COIL.Wake.new()
+	fire.tower = tower
+	fire.dps = 2.0
+	game.add_child(fire)
+	var foe := preload("res://enemies/enemy.gd").new()
+	foe.position = Vector2(100, 120)
+	foe.target = game.lantern
+	game.add_child(foe)
+	fire.leave(foe.position)
+	fire._burn(0.1, 0)
+	foe.position.x += 100
+	foe.take_damage(1)
+	assert(fire.patches == [foe.position] and is_equal_approx(fire.lifetime, 3.3))
+	var neighbor := preload("res://enemies/enemy.gd").new()
+	neighbor.position = foe.position + Vector2(23, 0)
+	neighbor.target = game.lantern
+	game.add_child(neighbor)
+	fire._burn(0.1, 0)
+	assert(is_equal_approx(neighbor.health, 0.8) and fire.burning.is_empty())
+	fire._process(1.6)
+	assert(fire.patches.is_empty() and is_equal_approx(neighbor.health, 0.8))

@@ -9,6 +9,7 @@ const TYPES := {
 	"pulse": ["Frostbell", Color("#81e6c2")],
 	"tidecaller": ["Tidecaller", Color("#52e0ea")],
 	"stormglass": ["Stormglass", Color("#92baff")],
+	"cindercoil": ["Cindercoil", Color("#ffac64")],
 	"eclipse": ["Eclipse", Color("#c591ff")],
 	"sentinel": ["Sentinel", Color("#ffda82")],
 }

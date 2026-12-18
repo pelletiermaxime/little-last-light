@@ -10,6 +10,7 @@ var origin: Vector2
 var age := 0.0
 var title := MENU.serif()
 var arrived := false
+var coil: Node2D
 
 
 func begin(scene: Node2D, tower: String, point: Vector2) -> void:
@@ -17,6 +18,14 @@ func begin(scene: Node2D, tower: String, point: Vector2) -> void:
 	kind = tower
 	if kind == "stormglass":
 		tint = Color("#afceff")
+	elif kind == "cindercoil":
+		tint = Color("#ffac64")
+		coil = preload("res://art/cindercoil.gd").new()
+		coil.position = point
+		coil.scale = Vector2.ONE * 0.82
+		add_child(coil)
+		coil.sleeping(1.0)
+		coil.visible = not get_node("/root/DisplaySettings").reduce_effects
 	origin = point
 	name = kind.capitalize() + "Unlock"
 	z_index = 8
@@ -27,9 +36,12 @@ func _process(delta: float) -> void:
 	if game.phase != game.Phase.RUNNING or kind not in game.earned_towers or age > 6.5:
 		queue_free()
 		return
+	if coil and coil.visible:
+		coil.position = _point(smoothstep(0.35, 2.2, age))
+		coil.visible = age < 2.2
 	if not arrived and age >= 2.2:
 		arrived = true
-		get_node("/root/GameAudio").play(&"drip", game.lantern.position)
+		get_node("/root/GameAudio").play(&"coil_rumble" if coil else &"drip", game.lantern.position)
 	queue_redraw()
 
 
@@ -48,7 +60,7 @@ func _draw() -> void:
 		var rect := Rect2(point - Vector2.ONE * 40, Vector2.ONE * 80)
 		if kind == "stormglass":
 			draw_texture_rect_region(KEEPER.ATLAS, rect, KEEPER.CROWN)
-		else:
+		elif not coil:
 			draw_texture_rect_region(WATER.ATLAS, rect, WATER.region(WATER.Tile.HEART))
 	if age < 2.2:
 		return
