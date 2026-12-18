@@ -1,6 +1,9 @@
 extends SceneTree
 
 # godot --windowed --script tests/playtest_grove.gd
+# Add -- --arrival to play the 10k opening after buying a new defense.
+# Add -- --burrower to practice dodging a persistent hunter with one starter.
+# Add -- --hammer to dodge each Living Hammer pattern in turn.
 # F5 resets the encounter. The campaign and leaderboard are never used.
 const CINDER := preload("res://tests/ashen/cinder.gd")
 const TUNNEL := preload("res://tests/ashen/tunnel.gd")
@@ -10,6 +13,11 @@ var game
 var grove
 var heat
 var title: VBoxContainer
+var arrival := OS.get_cmdline_user_args().has("--arrival")
+var hammer := OS.get_cmdline_user_args().has("--hammer")
+var duelist: GIANT
+var advance_armor := false
+var practice := OS.get_cmdline_user_args().has("--burrower")
 var waiting := true
 var next_pack := 0.0
 var next_tunnel := 0.0
@@ -27,7 +35,7 @@ func _initialize() -> void:
 func _launch() -> void:
 	ProjectSettings.set_setting("leaderboard/api_url", "")
 	ProjectSettings.set_setting("leaderboard/dev_api_url", "")
-	root.title = "Little Last Light   ·   Ashen Grove   ·   Charred Giant   ·   F5 to restart"
+	root.title = "Little Last Light   ·   Ashen Grove   ·   F5 to restart"
 	game = load("res://main.tscn").instantiate()
 	game.save_path = "user://grove-demo-%s.json" % Crypto.new().generate_random_bytes(8).hex_encode()
 	root.add_child(game)
@@ -42,6 +50,56 @@ func _launch() -> void:
 	game.set_process(false)
 	game.forests.lifetime = game.forests.REGIONS.grove.gate
 	game.forests.current = "grove"
+	if hammer:
+		game.health_level = 5
+		game.configure_lantern()
+		get_first_node_in_group("turrets").free()
+	elif arrival or practice:
+		_arrival_defense()
+	else:
+		_showcase_defense()
+	grove = preload("res://tests/ashen/grove.gd").new()
+	game.add_child(grove)
+	heat = preload("res://tests/ashen/fissure.gd").new()
+	game.add_child(heat)
+	var hud := game.get_node("GameHUD") as CanvasLayer
+	hud.schedule_text.hide()
+	hud.threat.hide()
+	_title_card(hud)
+	root.window_input.connect(_input)
+	process_frame.connect(_advance)
+	_begin()
+	if capture:
+		_capture()
+
+
+func _arrival_defense() -> void:
+	# Veteran seed 71100 crossed 10k with 2,833 energy left after Woods investments.
+	game.forests.lifetime = 11983
+	game.health_level = 2
+	game.damage_level = 3
+	game.energy_level = 3
+	game.proximity_level = 2
+	game.fire_rate_level = 2
+	game.splash_level = 3
+	for key in game.slow_levels:
+		game.slow_levels[key] = 3
+	game.configure_lantern()
+	game.configure_turret(get_first_node_in_group("turrets"))
+	game.banked_energy = 2833
+	if practice:
+		return
+	var build = game.get_node("BuildController")
+	var points := preload("res://tests/balance_bot.gd").positions("rings", game.get_arena_rect().get_center(), 0)
+	for i in 12:
+		build.begin_placement(["damage", "ember", "sniper", "pulse"][i % 4])
+		if not build.try_place(points[i]):
+			push_error("Cannot place the arrival defense")
+			quit(1)
+			return
+
+
+func _showcase_defense() -> void:
 	game.health_level = 5
 	game.damage_level = 2
 	game.proximity_level = 2
@@ -58,19 +116,6 @@ func _launch() -> void:
 	for kind in layout:
 		build.begin_placement(kind)
 		build.try_place(center + layout[kind])
-	grove = preload("res://tests/ashen/grove.gd").new()
-	game.add_child(grove)
-	heat = preload("res://tests/ashen/fissure.gd").new()
-	game.add_child(heat)
-	var hud := game.get_node("GameHUD") as CanvasLayer
-	hud.schedule_text.hide()
-	hud.threat.hide()
-	_title_card(hud)
-	root.window_input.connect(_input)
-	process_frame.connect(_advance)
-	_begin()
-	if capture:
-		_capture()
 
 
 func _title_card(hud: CanvasLayer) -> void:
@@ -80,8 +125,16 @@ func _title_card(hud: CanvasLayer) -> void:
 	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	title.offset_top = 85
 	title.add_theme_constant_override("separation", 4)
-	for line in [["A S H E N   G R O V E", 28, "ffdfaa"], ["The Charred Giant   ·   Survive 90 seconds", 15, "ffac76"],
-			["Boost the Watchlight to crack its armor.", 15, "f4e6db"], ["Press Space or Ⓐ to begin", 15, "ffce88"]]:
+	var encounter := "First arrival" if arrival else "The Charred Giant"
+	var hint := "Boost the Watchlight to crack its armor."
+	if practice:
+		encounter = "The Burrower"
+		hint = "Watch the soil. Change direction when the claws lock."
+	if hammer:
+		encounter = "The Living Hammer"
+		hint = "Dodge the molten edge. The cooling rock is safe."
+	for line in [["A S H E N   G R O V E", 28, "ffdfaa"], [encounter + "   ·   Survive 90 seconds", 15, "ffac76"],
+			[hint, 15, "f4e6db"], ["Press Space or Ⓐ to begin", 15, "ffce88"]]:
 		var label := Label.new()
 		label.text = line[0]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,9 +160,13 @@ func _begin() -> void:
 	heat.hide()
 	waiting = true
 	title.show()
-	next_giant = 0.25
-	next_pack = 12.0
-	next_tunnel = 16.0
+	if hammer:
+		game.lantern.position += Vector2(150, 0)
+		duelist = null
+		advance_armor = false
+	next_giant = INF if practice else 0.25
+	next_pack = INF if practice else 12.0
+	next_tunnel = 0.5 if practice else 16.0
 	burrows = 0
 	wave = 0
 
@@ -121,7 +178,7 @@ func _start() -> void:
 	# Don't let the key that dismisses the card also cycle High back to Low.
 	game.lantern.set_process_unhandled_input.call_deferred(true)
 	game.lantern.set_physics_process(true)
-	heat.set_process(true)
+	heat.set_process(not hammer)
 
 
 func _input(event: InputEvent) -> void:
@@ -149,13 +206,16 @@ func _advance() -> void:
 	if time >= DURATION:
 		game.end_run(true)
 		return
+	if hammer:
+		_duel(time)
+		return
 	if time >= next_giant:
 		var arena: Rect2 = game.get_arena_rect()
 		var side := 1 if int(next_giant / 32) % 2 == 0 else -1
 		var offset := Vector2(side * minf(430, arena.size.x * 0.42), -68)
 		_giant(arena.get_center() + offset)
 		next_giant += 32.0
-	if time >= next_tunnel:
+	if time >= next_tunnel and get_node_count_in_group("active_tunnels") < 2:
 		var rect: Rect2 = game.get_arena_rect()
 		var ray := Vector2.from_angle(2.74 + burrows * 2.4)
 		var start := rect.get_center() + ray * minf(530, rect.size.x * 0.46)
@@ -163,7 +223,9 @@ func _advance() -> void:
 			start = rect.get_center() * 2 - start
 		_dig(start.clamp(rect.position, rect.end))
 		burrows += 1
-		next_tunnel += 12.0 if time < 45.0 else 9.0
+		next_tunnel = time + (12.0 if time < 45.0 else 9.0)
+		if practice:
+			next_tunnel = time + 24.0
 	if time < next_pack:
 		return
 	var size: Vector2 = game.get_arena_rect().size
@@ -179,7 +241,31 @@ func _advance() -> void:
 		var point := size * 0.5 + edge + ray * (18.0 + i * 14.0)
 		_spawn(point, point.direction_to(game.lantern.position), false)
 	wave += 1
-	next_pack += [4.1, 3.55, 3.15][strength]
+	# Keep the opening readable, then tighten Cinder packs against a full defense.
+	var intervals := [4.1, 1.9, 1.25] if arrival else [4.1, 3.55, 3.15]
+	next_pack += intervals[strength]
+
+
+# Accelerate only the showcase. Peel one armor layer between consecutive slams.
+func _duel(time: float) -> void:
+	if not is_instance_valid(duelist):
+		if time < next_giant:
+			return
+		var center: Vector2 = game.get_arena_rect().get_center()
+		var sign_x := -1 if game.lantern.position.x >= center.x else 1
+		duelist = _giant(center + Vector2(255 * sign_x, -24))
+		duelist.cooldown = 1.45
+		duelist.interval = 3.8
+		advance_armor = false
+	# Leave enough space for the whole fan to be visible when watching hands-off.
+	duelist.speed = 38.0 if duelist.position.distance_to(game.lantern.position) > 285.0 else 0.0
+	if duelist.recoil > 0:
+		advance_armor = true
+	elif advance_armor and duelist.cooldown < 1.8:
+		advance_armor = false
+		var damage := duelist.max_health * 0.25
+		duelist.take_damage(damage + (GIANT.ARMOR if duelist.stage < 2 else 0.0))
+		next_giant = time + 1.5
 
 
 func _giant(point: Vector2) -> Node2D:
@@ -222,7 +308,10 @@ func _capture() -> void:
 	_shot("start")
 	_start()
 	game.lantern.set_brightness(0)
-	for instant in [1.0, 4.5, 6.5, 8.0, 10.0, 12.5]:
+	var moments := [1.0, 4.5, 6.5, 8.0, 10.0, 12.5]
+	if hammer:
+		moments = [1.1, 2.75, 3.26, 3.72, 9.4, 14.8, 18.5, 20.1]
+	for instant in moments:
 		while game.lantern.running and game.lantern.elapsed < instant:
 			await RenderingServer.frame_post_draw
 		_shot(str(instant))

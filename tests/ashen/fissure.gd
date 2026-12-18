@@ -1,5 +1,7 @@
 extends Node2D
 
+signal lamp_hit(hp: float)
+
 # A footprint heats up only while the lantern stays inside on High.
 const RADIUS := 64.0
 const WARNING := 4.6
@@ -60,7 +62,10 @@ func _process(delta: float) -> void:
 		eruption = true
 		cooling = 1.5
 		audio.play(&"burst", position, 0.71)
+		var before: float = lamp.health
 		lamp.take_damage(DAMAGE)
+		if lamp.health < before:
+			lamp_hit.emit(before - lamp.health)
 		visible = lamp.running
 	queue_redraw()
 

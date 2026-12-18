@@ -1,10 +1,14 @@
-extends "res://enemies/enemy.gd"
+extends "res://tests/ashen/grove_enemy.gd"
 
-# Only the exposed creature is an enemy. The tunnel has its own lifetime.
+signal dive
+
+const WINDUP := 0.6
 const SHELL := preload("res://tests/ashen/burrower.svg")
 const CLAW := preload("res://tests/ashen/claw.svg")
 const RECOVERY := 0.65
 var age := 0.0
+var chase := 0.0
+var digging := 0.0
 @onready var display := get_node("/root/DisplaySettings")
 
 
@@ -21,14 +25,23 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not frozen and freeze_left <= 0:
 		age += delta
-		if not display.reduce_effects:
+		if digging > 0.0 or (age >= RECOVERY + chase and get_tree().get_node_count_in_group("active_tunnels") < 2):
+			if digging == 0.0:
+				add_to_group("active_tunnels")
+			digging += delta
+			body.scale = Vector2.ONE * (1.0 - 0.78 * smoothstep(0.0, WINDUP, digging))
+			if digging >= WINDUP:
+				remove_from_group("active_tunnels")
+				dive.emit()
+				return
+		if digging > 0.0 or not display.reduce_effects:
 			body.queue_redraw()
 	super._process(delta)
 
 
 func _move(delta: float, factor: float) -> void:
 	# Give the player time to clear the jaws after the initial hit.
-	if age >= RECOVERY:
+	if age >= RECOVERY and digging == 0.0:
 		super._move(delta, factor)
 
 
@@ -50,3 +63,10 @@ func _draw_body() -> void:
 		body.draw_set_transform(shoulder, side * (0.14 - leap * 0.58 + stride * 0.12), Vector2(1, side) * size)
 		body.draw_texture_rect(CLAW, Rect2(-7, -17, 34, 27), false)
 	body.draw_set_transform(Vector2.ZERO)
+	if digging > 0.0:
+		var t := digging / WINDUP
+		for i in 12:
+			var ray := Vector2.from_angle(i * TAU / 12)
+			var p := ray * (12 + 22 * t) / body.scale.x
+			body.draw_circle(p, 5.0, Color("#754750"))
+			body.draw_circle(p - Vector2(0, 2), 2.5, Color("#e3a171"))

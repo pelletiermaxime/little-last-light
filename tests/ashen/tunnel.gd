@@ -1,5 +1,7 @@
 extends Node2D
 
+signal breached(repeat: bool, hp: float)
+
 const BURROWER := preload("res://tests/ashen/burrower.gd")
 const GLOW := preload("res://art/glow.svg")
 const CLAW := preload("res://tests/ashen/claw.svg")
@@ -15,6 +17,10 @@ const SOIL := Color("#190f1d")
 const JADE := Color("#61ffd1")
 
 enum Phase { DIGGING, WARNING_UP, OPEN }
+var enemy: BURROWER
+var lead_time := 0.9
+var velocity := Vector2.ZERO
+var previous_lamp := Vector2.ZERO
 var phase := Phase.DIGGING
 var age := 0.0
 var heading := Vector2.RIGHT
@@ -31,14 +37,41 @@ var level := 0.0
 func _ready() -> void:
 	add_to_group("hazards")
 	z_index = -2
-	heading = position.direction_to(lamp.position)
-	trail.append(position)
 	sound.attenuation = 0.0
 	sound.max_distance = 100000.0
 	sound.panning_strength = 0.85
 	add_child(sound)
 	audio.settings_changed.connect(_volume)
+	_start_tunnel()
+
+
+func _start_tunnel() -> void:
+	add_to_group("active_tunnels")
+	phase = Phase.DIGGING
+	age = 0.0
+	previous_lamp = lamp.position
+	velocity = Vector2.ZERO
+	show()
+	trail.clear()
+	heading = position.direction_to(lamp.position)
+	trail.append(position)
 	_play(DIG, 0.26)
+
+
+func _dive() -> void:
+	# Keep the same creature and health bar. Towers lose it until it surfaces.
+	position = enemy.position
+	enemy.hide()
+	enemy.remove_from_group("enemies")
+	enemy.add_to_group("hazards")
+	enemy.set_process(false)
+	_start_tunnel()
+
+
+func _physics_process(delta: float) -> void:
+	if phase == Phase.DIGGING and delta > 0.0:
+		velocity = (lamp.position - previous_lamp) / delta
+		previous_lamp = lamp.position
 
 
 func _volume() -> void:
@@ -66,16 +99,22 @@ func _process(delta: float) -> void:
 				# Commit before the warning. The player can bait a miss even on Low.
 				origin = position
 				mark = lamp.position
+				if enemy:
+					var arena: Rect2 = get_parent().get_arena_rect().grow(-16.0)
+					mark = (mark + velocity.limit_length(lamp.move_speed) * lead_time).clamp(arena.position, arena.end)
 				phase = Phase.WARNING_UP
 				age = 0.0
 				_play(HEAVE, 0.37)
 		Phase.WARNING_UP:
-			position = origin.lerp(mark, smoothstep(0, 0.24, age))
+			var travel := maxf(0.24, origin.distance_to(mark) / SPEED)
+			position = origin.lerp(mark, smoothstep(0, travel, age))
 			if age >= WARNING:
 				_breach()
 		Phase.OPEN:
 			if age > 1.6:
-				queue_free()
+				hide()
+				if not is_instance_valid(enemy):
+					queue_free()
 				return
 	while trail[-1].distance_to(position) >= 9.0:
 		trail.append(trail[-1].move_toward(position, 9.0))
@@ -88,13 +127,30 @@ func _breach() -> void:
 	phase = Phase.OPEN
 	age = 0.0
 	_play(BREACH, 0.51)
-	var enemy := BURROWER.new()
-	enemy.target = lamp
+	remove_from_group("active_tunnels")
+	var repeat := enemy != null
+	if not repeat:
+		enemy = BURROWER.new()
+		enemy.target = lamp
+		enemy.dive.connect(_dive)
 	enemy.position = mark
 	enemy.heading = mark.direction_to(lamp.position) if mark != lamp.position else heading
-	get_parent().add_child(enemy)
+	enemy.chase = randf_range(5.0, 7.0)
+	if repeat:
+		enemy.age = 0.0
+		enemy.digging = 0.0
+		enemy.body.scale = Vector2.ONE
+		enemy.remove_from_group("hazards")
+		enemy.add_to_group("enemies")
+		enemy.set_process(true)
+		enemy.show()
+		enemy.body.queue_redraw()
+	else:
+		get_parent().add_child(enemy)
+	var before: float = lamp.health
 	if mark.distance_to(lamp.position) <= RADIUS:
 		lamp.take_damage(DAMAGE)
+	breached.emit(repeat, before - lamp.health)
 
 
 func _draw() -> void:

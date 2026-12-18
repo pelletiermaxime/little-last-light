@@ -1,4 +1,4 @@
-extends "res://enemies/enemy.gd"
+extends "res://tests/ashen/grove_enemy.gd"
 
 signal split(point: Vector2, direction: Vector2)
 

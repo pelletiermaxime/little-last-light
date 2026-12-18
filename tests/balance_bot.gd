@@ -20,6 +20,8 @@ var next_light := 0.0
 var escaping := false
 var home := Vector2.ZERO
 var action := ""
+# Best input before accounting for moving fracture fronts, for paired telemetry.
+var without_crossing := Vector2.ZERO
 var threats: Array[Vector3] = []
 var boosts: Array[Vector2] = []
 var refresh_boosts: Array[Vector2] = []
@@ -157,6 +159,7 @@ func steer() -> void:
 			action = "Gathering energy"
 			chase = true
 	var best := -INF
+	var best_plain := -INF
 	var move := Vector2.ZERO
 	var arena: Rect2 = game.get_arena_rect().grow(-26)
 	var active := 0
@@ -178,7 +181,12 @@ func steer() -> void:
 			if tower.distance_squared_to(point) <= TOWER.BOOST_RADIUS ** 2:
 				score += 55
 		var risk := _risk(point) + 0.5 * _risk(here.lerp(point, 0.5))
-		score -= risk * (95 if motion == "greedy" else 340)
+		var penalty := 95 if motion == "greedy" else 340
+		if score - risk * penalty > best_plain:
+			best_plain = score - risk * penalty
+			without_crossing = direction
+		risk += _crossing_risk(here, direction * lamp.move_speed)
+		score -= risk * penalty
 		if score > best:
 			best = score
 			move = direction
@@ -288,13 +296,12 @@ func _strafe(lamp: Node2D, here: Vector2, center: Vector2) -> void:
 				_avoid(p, 42)
 				velocities.append(enemy.heading * enemy.charge_speed)
 		elif p.length_squared() <= 180 * 180:
-			_avoid(p, 36)
+			# Preserve the normal 16 px buffer on larger enemies too.
+			_avoid(p, maxf(36.0, enemy.contact_distance + 16.0))
 			velocities.append(enemy.heading * enemy.speed * enemy.slow_factor)
-	for hazard in game.get_tree().get_nodes_in_group("hazards"):
-		if hazard is DROP and hazard.position.distance_to(here) < 220:
-			_avoid(hazard.position - here, 38)
-			velocities.append(hazard.velocity)
+	_strafe_hazards(here, velocities)
 	var best := -INF
+	var best_plain := -INF
 	var step := Vector2.ZERO
 	var box: Rect2 = game.get_arena_rect().grow(-22)
 	for i in 16:
@@ -312,10 +319,26 @@ func _strafe(lamp: Node2D, here: Vector2, center: Vector2) -> void:
 			var gap := (p + v * t).length()
 			if gap < threats[j].z:
 				score -= (threats[j].z - gap) * (1.2 - t * 2.0)
+		if score > best_plain:
+			best_plain = score
+			without_crossing = dir
+		score -= 32.0 * _crossing_risk(here, dir * lamp.move_speed)
 		if score > best:
 			best = score
 			step = dir
 	lamp.touch_direction = step
+
+
+# Optional timed hazards shared by boost-seeking and escape decisions.
+func _crossing_risk(_here: Vector2, _velocity: Vector2) -> float:
+	return 0.0
+
+
+func _strafe_hazards(here: Vector2, velocities: Array[Vector2]) -> void:
+	for hazard in game.get_tree().get_nodes_in_group("hazards"):
+		if hazard is DROP and hazard.position.distance_to(here) < 220:
+			_avoid(hazard.position - here, 38)
+			velocities.append(hazard.velocity)
 
 
 func _avoid(p: Vector2, radius: float) -> void:
