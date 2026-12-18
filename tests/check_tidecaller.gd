@@ -71,9 +71,13 @@ func _check() -> void:
 	# Exercise the future forest layout switch without opening its travel gate.
 	game.PROGRESS_STORE.switch_layout(game, "grove")
 	assert(game.unlocked_towers == ["tidecaller"] and game.tide_levels.undertow == 1)
+	assert(get_node_count_in_group("turrets") == 1)
 	build.begin_placement("tidecaller")
-	assert(build.try_place(Vector2(210, 215)))
+	assert(build.try_place(Vector2(310, 215)) and game.banked_energy == 2440)
+	var bought = get_nodes_in_group("turrets")[1]
+	assert(bought.turret_type == "tidecaller" and bought.push_distance == 44 and bought.wave_width == 96)
 	assert(game.select_forest("woods"))
+	assert(get_nodes_in_group("turrets")[1].position.is_equal_approx(Vector2(210,215)))
 	var home = JSON.parse_string(FileAccess.get_file_as_string(path))
 	assert(game._valid_save(home) and home.other_forests.grove.turret_types == ["damage", "tidecaller"])
 	game.free()
@@ -116,7 +120,7 @@ func _check() -> void:
 	prep.open_view(prep.View.PLACEMENT)
 	build.begin_move(tide)
 	assert(build.sell_selected_turret())
-	assert(game.banked_energy == 2800 and game.unlocked_towers == ["tidecaller"])
+	assert(game.banked_energy == 2740 and build.tower_credit() == 60 and game.unlocked_towers == ["tidecaller"])
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("PASS: Tidecaller first kill, old slot, loss, Codex, costs, upgrades, wave, pools, boss immunity, stats and refund")

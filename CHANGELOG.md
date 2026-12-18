@@ -29,6 +29,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Changed
 
+- Selling towers or resetting a layout returns the full purchase price as tower credits for that forest. New towers use those credits before spending energy. Each forest starts with one free Firstlight and remembers its own layout.
 - The Rainkeeper has 1,100 HP and strikes four times in a row. At half health its crown flares, the warning pitch rises and it strikes five times with shorter breaks. Wider pools linger for four seconds and deal 12 damage per second. Stay outside the marked circles to dodge them.
 - Flare instantly clears nearby shadows in a wider circle. Bosses still take 16 damage.
 - The starting turret is now called Firstlight and the slowing turret is Frostbell.

@@ -1,6 +1,6 @@
 # Reset turret layout and refund energy
 
-This is the historical M6 implementation. **M9 now stores each turret's actual purchase price**, sums those prices for refunds, and preserves global upgrades when resetting. See [the M9 lesson](milestone-9.md) for the current behavior; the count-based formula below describes the earlier version.
+This page describes the historical M6 implementation. M9 introduced saved purchase prices. The current game returns each recorded price as [tower credits for that forest](../README.md#forest-tower-credits).
 
 During preparation, the Reset layout button shows how much energy it will refund. R or controller Triangle/Y triggers the same action. It removes purchased turrets, restores one free turret to the original starting position, and saves the refunded balance and layout. Best survival and existing earned energy are preserved. A paused run is still a run, so reset is unavailable there.
 

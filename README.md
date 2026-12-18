@@ -51,9 +51,11 @@ Progress saves locally after purchases, upgrades, sales, moves, defeat, every fi
 
 **Global upgrades** in preparation affect every existing and future turret. Damage gains +1 per level (60, 120, 240, 480 energy); fire rate gains +25% of its original rate per level (50, 100, 200, 400 energy). Each has four levels. Click an upgrade, or use arrow keys to select it and Enter to confirm; with a controller, select an upgrade and confirm. Menu cards fit shorter windows without scrollbars; U opens the upgrades view.
 
-**Sell selected turret** refunds its original purchase price: select a purchased turret as if moving it, then use the button, **X**, or controller **R1 / RB**. The free starter cannot be sold. New-turret prices still depend on how many you currently own.
+### Forest tower credits
 
-**Reset layout** refunds the actual recorded cost of all purchased turrets, restores one free starter to its original position, and saves. Use its button or **R**; with a controller, select the refund button and confirm. Global upgrades, records, and other earned energy remain intact. Upgrading, selling, and resetting are available only in preparation, never during a paused run.
+**Sell selected turret** returns its original purchase price as tower credits for the current forest. Select a purchased turret as if moving it, then use the button, **X**, or controller **R1 / RB**. The free Firstlight cannot be sold. Your next tower uses credits first and charges any remainder to your energy balance. Only energy can buy upgrades.
+
+**Reset layout** returns the full cost of every purchased tower as local credits and restores the free Firstlight to its starting position. Use the button or **R**. On a controller, select the button and confirm. Each forest saves its own layout, credits and records. Energy, upgrades and tower unlocks carry across forests. Upgrading, selling and resetting are available only in preparation.
 
 ## Saves and scores in development
 

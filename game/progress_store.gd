@@ -46,19 +46,25 @@ static func _layout(game: Node2D) -> Dictionary:
 		purchase_costs.append(turret.purchase_cost)
 		turret_types.append(turret.turret_type)
 	return {"turrets": positions, "turret_costs": purchase_costs, "turret_types": turret_types,
+		"tower_credit": game.forests.tower_credit,
 		"version_bests": game.version_bests, "version_clears": game.version_clears,
 		"best_time": game.best_time, "legacy_best_time": game.legacy_best_time}
 
 
 static func switch_layout(game: Node2D, id: String) -> void:
 	var forests = game.forests
+	if id == forests.current:
+		return
 	forests.stored[forests.current] = _layout(game)
 	forests.current = id
-	var size: Vector2 = game.get_arena_rect().size
-	var starter := Vector2(0.5, 0.5) + Vector2(80, 0) / size
-	var fresh := {"turrets":[[starter.x, starter.y]], "best_time":0.0}
-	_restore_layout(game, forests.stored.get(id, fresh))
+	_restore_layout(game, forests.stored.get(id, _starter_layout(game)))
 	forests.stored.erase(id)
+
+
+static func _starter_layout(game: Node2D) -> Dictionary:
+	var size: Vector2 = game.get_arena_rect().size
+	var starter := (size * 0.5 + Vector2(80, 0)) / size
+	return {"turrets": [[starter.x, starter.y]], "best_time": 0.0}
 
 
 static func save_progress(game: Node2D) -> bool:
@@ -98,9 +104,9 @@ static func reset_progress(game: Node2D) -> bool:
 		return false
 	# Replace the save atomically before changing live state. This explicit reset
 	# also permits recovery from a previously unreadable save.
-	var size: Vector2 = game.get_arena_rect().size
-	var starter := (size * 0.5 + Vector2(80, 0)) / size
-	var fresh := {"version": 1, "energy": 0, "best_time": 0, "turrets": [[starter.x, starter.y]]}
+	var fresh := _starter_layout(game)
+	fresh.version = 1
+	fresh.energy = 0
 	if not write_atomic(game.save_path, fresh):
 		return false
 	game.call_deferred("_restart_after_reset")
@@ -182,6 +188,7 @@ static func load_progress(game: Node2D) -> void:
 
 
 static func _restore_layout(game: Node2D, data: Dictionary) -> void:
+	game.forests.tower_credit = float(data.get("tower_credit", 0))
 	# A legacy record's release cannot be inferred; preserve it separately.
 	game.legacy_best_time = float(data.get("legacy_best_time", data.best_time if not data.has("version_bests") else 0.0))
 	game.version_bests = data.get("version_bests", {})
@@ -207,9 +214,7 @@ static func _restore_layout(game: Node2D, data: Dictionary) -> void:
 		var coordinates: Array = data.turrets[index]
 		var kind: String = data.turret_types[index] if data.has("turret_types") else "damage"
 		var turret := game.turret_scene(kind).instantiate() as Node2D
-		# Before selling existed, saved order was starter, then purchases at 20, 30…
-		var original_cost := 0.0 if index == 0 else 20.0 + 10.0 * (index - 1)
-		turret.purchase_cost = float(data.turret_costs[index]) if data.has("turret_costs") else original_cost
+		turret.purchase_cost = game.forests.saved_price(data, index)
 		game.configure_turret(turret)
 		game.add_child(turret)
 		turret.position = Vector2(coordinates[0], coordinates[1]) * game.get_arena_rect().size
@@ -291,6 +296,9 @@ static func is_valid(data: Variant, game: Node2D) -> bool:
 
 
 static func _valid_layout(data: Dictionary, game: Node2D, unlocked: Array) -> bool:
+	var credit = data.get("tower_credit", 0)
+	if not _is_finite_number(credit) or credit < 0 or credit != floorf(credit):
+		return false
 	var records = data.get("version_bests", {})
 	var clears = data.get("version_clears", {})
 	if not clears is Dictionary or not records is Dictionary:

@@ -349,24 +349,26 @@ func refresh() -> void:
 	upgrades_button.visible = home
 	build.start_button.visible = home
 	build.start_button.text = "Start run"
+	var price: int = int(build.turret_cost())
+	var cost := str(price) if price > 0 else "Credits"
 	build.build_button.visible = placement
-	build.build_button.text = "Firstlight · %d" % int(build.turret_cost())
+	build.build_button.text = "Firstlight · " + cost
 	build.pulse_button.visible = placement
-	build.pulse_button.text = "Frostbell · %d" % int(build.turret_cost("pulse"))
+	build.pulse_button.text = "Frostbell · " + cost
 	build.sniper_button.visible = placement
-	build.sniper_button.text = "Watchlight · %d" % int(build.turret_cost("sniper"))
+	build.sniper_button.text = "Watchlight · " + cost
 	var priority := "Bosses first at %.0f+" % main.WATCHLIGHT.FAR_RANGE if main.specialist_levels.far_sight > 0 else "Furthest target"
 	placement_stats.sniper.text = watchlight_stats + "\n" + priority
 	build.ember_button.visible = placement
-	build.ember_button.text = "Ember Pot · %d" % int(build.turret_cost("ember"))
+	build.ember_button.text = "Ember Pot · " + cost
 	build.tide_button.visible = placement and "tidecaller" in main.unlocked_towers
-	build.tide_button.text = "Tidecaller · %d" % int(build.turret_cost("tidecaller"))
+	build.tide_button.text = "Tidecaller · " + cost
 	placement_stats.tidecaller.visible = build.tide_button.visible
 	build.storm_button.visible = placement and "stormglass" in main.unlocked_towers
-	build.storm_button.text = "Stormglass · %d" % int(build.turret_cost("stormglass"))
+	build.storm_button.text = "Stormglass · " + cost
 	placement_stats.stormglass.visible = build.storm_button.visible
 	build.eclipse_button.visible = placement and "eclipse" in main.unlocked_towers
-	build.eclipse_button.text = "Eclipse · %d" % int(build.turret_cost("eclipse"))
+	build.eclipse_button.text = "Eclipse · " + cost
 	placement_stats.eclipse.visible = build.eclipse_button.visible
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
@@ -379,7 +381,8 @@ func refresh() -> void:
 		build.sell_button.text = build.sell_button.text.replace(" (R1 / RB)", "")
 	build.sell_button.visible = placement and is_instance_valid(build.selected_turret)
 	build.reset_button.visible = placement and not build.placing
-	build.reset_button.text = "Refund layout · +%d" % int(build.layout_refund())
+	var refund: int = int(build.layout_refund())
+	build.reset_button.text = "Reset layout · +%d credits" % refund if refund > 0 else "Reset layout"
 	upgrade_panel.visible = upgrades
 	workshop.refresh(touch)
 	back_button.visible = not home and not (placement and build.placing)
@@ -408,6 +411,8 @@ func refresh() -> void:
 	description.remove_theme_color_override("font_color")
 	if placement:
 		title.text = "Arrange your defense · %d energy" % int(main.banked_energy)
+		if build.tower_credit() > 0:
+			title.text = "%d energy · %d tower credits" % [int(main.banked_energy), int(build.tower_credit())]
 		description.text = "Base stats before upgrades or proximity. Click a turret to move or sell."
 	elif records:
 		var clear_time: float = main.version_clears.get(main.game_version, 0.0)
@@ -426,6 +431,8 @@ func refresh() -> void:
 			description.text = "Play sideways. Hold and slide your left thumb to move; tap brightness with your right."
 		elif placement:
 			description.text = "Tap the arena to place. Hide controls to reach underneath." if build.placing else "Tap a turret to move or sell. Swipe this panel for more controls."
+	if placement and build.tower_credit() > 0 and not build.placing:
+		description.text = "Next tower · " + build.price_text() + "\nCredits stay in this forest."
 	if not main.save_message.is_empty():
 		description.text = main.save_message
 	var size := get_viewport().get_visible_rect().size

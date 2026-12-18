@@ -113,7 +113,12 @@ func _process(delta: float) -> void:
 		var confirm: String = main.get_node("Controls").hint("confirm_placement") if using_controller else "Click"
 		if main.get_node("PreparationUI").using_touch():
 			confirm = "Tap"
-		placement_hint.text = ((confirm + " to move here · Free") if is_instance_valid(selected_turret) else (confirm + " to build · %d energy" % int(turret_cost(placement_type)))) if valid else reason
+		if not valid:
+			placement_hint.text = reason
+		elif is_instance_valid(selected_turret):
+			placement_hint.text = confirm + " to move here · Free"
+		else:
+			placement_hint.text = confirm + " to build · " + price_text()
 		placement_hint.modulate = Color("#a5edb7") if valid else Color("#ffb4a8")
 		placement_hint.reset_size()
 		var mouse := get_canvas_transform() * _cursor_position()
@@ -121,16 +126,34 @@ func _process(delta: float) -> void:
 		placement_hint.position = (mouse + Vector2(20, 24)).clamp(Vector2(8, 8), limit)
 
 
-func turret_cost(_kind: String = "damage") -> float:
-	var purchased := maxi(0, get_tree().get_nodes_in_group("turrets").size() - 1)
+func _tower_price() -> float:
+	var purchased := maxi(0, get_tree().get_node_count_in_group("turrets") - 1)
 	return BASE_TURRET_COST + purchased * EXTRA_TURRET_COST
 
 
 func layout_refund() -> float:
-	var refund := 0.0
+	var total := 0.0
 	for turret in get_tree().get_nodes_in_group("turrets"):
-		refund += turret.purchase_cost
-	return refund
+		total += turret.purchase_cost
+	return total
+
+
+func tower_credit() -> float:
+	return main.forests.tower_credit
+
+
+func turret_cost(_kind: String = "damage") -> float:
+	return maxf(0.0, _tower_price() - tower_credit())
+
+
+func price_text() -> String:
+	var energy := int(turret_cost())
+	var credits := int(_tower_price()) - energy
+	if credits == 0:
+		return "%d energy" % energy
+	if energy == 0:
+		return "%d credits" % credits
+	return "%d credits + %d energy" % [credits, energy]
 
 
 func sell_selected_turret() -> bool:
@@ -139,12 +162,11 @@ func sell_selected_turret() -> bool:
 	if not selected_turret.is_in_group("turrets") or selected_turret.purchase_cost <= 0.0:
 		return false
 	var sold := selected_turret
-	var refund: float = sold.purchase_cost
 	cancel_placement()
 	# Saving and a second click must see the removal immediately.
 	sold.remove_from_group("turrets")
+	main.forests.tower_credit += sold.purchase_cost
 	sold.queue_free()
-	main.banked_energy += refund
 	main.save_progress()
 	_update_interface()
 	lantern._update_status()
@@ -170,7 +192,7 @@ func reset_layout() -> bool:
 	var arena: Rect2 = main.get_arena_rect()
 	starter.position = (arena.get_center() + Vector2(80, 0)).clamp(Vector2.ONE * PLACEMENT_MARGIN, arena.size - Vector2.ONE * PLACEMENT_MARGIN)
 	starter.show()
-	main.banked_energy += refund
+	main.forests.tower_credit += refund
 	main.save_progress()
 	_update_interface()
 	lantern._update_status()
@@ -185,22 +207,17 @@ func _update_interface() -> void:
 	reset_button.visible = preparing
 	# Browser players close their tab; SceneTree.quit cannot close it for them.
 	quit_button.visible = preparing and not OS.has_feature("web")
-	reset_button.text = "Reset layout · +%d (%s)" % [int(layout_refund()), "Confirm" if using_controller else "R"]
 	sell_button.visible = preparing and is_instance_valid(selected_turret)
 	if sell_button.visible:
 		sell_button.disabled = selected_turret.purchase_cost <= 0.0
-		sell_button.text = "Keep free starter turret" if sell_button.disabled else "Sell selected · +%d (%s)" % [int(selected_turret.purchase_cost), "R1 / RB" if using_controller else "X"]
+		var label := "Sell · +%d credits" % int(selected_turret.purchase_cost)
+		sell_button.text = "Keep free starter turret" if sell_button.disabled else label + (" (R1 / RB)" if using_controller else " (X)")
 	start_button.disabled = placing
-	build_button.text = "Build turret — %d energy" % int(turret_cost())
 	cancel_button.text = "Cancel (%s)" % ("Back" if using_controller else "Esc")
 	start_button.text = "Start run (%s)" % ("Menu" if using_controller else "Enter")
-	build_button.disabled = placing or main.banked_energy < turret_cost()
-	pulse_button.disabled = placing or main.banked_energy < turret_cost("pulse")
-	sniper_button.disabled = placing or main.banked_energy < turret_cost("sniper")
-	ember_button.disabled = placing or main.banked_energy < turret_cost("ember")
-	tide_button.disabled = placing or main.banked_energy < turret_cost("tidecaller")
-	storm_button.disabled = placing or main.banked_energy < turret_cost("stormglass")
-	eclipse_button.disabled = placing or main.banked_energy < turret_cost("eclipse")
+	var unavailable: bool = placing or main.banked_energy < turret_cost()
+	for button in [build_button, pulse_button, sniper_button, ember_button, tide_button, storm_button, eclipse_button]:
+		button.disabled = unavailable
 	var preparation := main.get_node_or_null("PreparationUI")
 	if preparation != null and preparation.is_node_ready():
 		preparation.refresh()
@@ -353,7 +370,9 @@ func try_place(point: Vector2) -> bool:
 		if main.banked_energy < cost:
 			return false
 		var turret := main.turret_scene(placement_type).instantiate() as Node2D
-		turret.purchase_cost = cost
+		# A later sale returns the whole price as local credit, including the energy portion.
+		turret.purchase_cost = _tower_price()
+		main.forests.tower_credit -= turret.purchase_cost - cost
 		main.configure_turret(turret)
 		turret.process_mode = Node.PROCESS_MODE_DISABLED
 		get_parent().add_child(turret)

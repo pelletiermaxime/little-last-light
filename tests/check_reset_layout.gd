@@ -37,11 +37,11 @@ func check() -> void:
 	expect(get_nodes_in_group("turrets").size() == 1, "Reset immediately retains exactly one turret")
 	var starter = get_nodes_in_group("turrets")[0]
 	expect(starter.visible and starter.position.is_equal_approx(scene.get_arena_rect().get_center() + Vector2(80,0)), "Starter returns visibly to original position")
-	expect(is_equal_approx(scene.banked_energy, 300.5), "All purchased energy refunded, preserving fractional bank")
+	expect(is_equal_approx(scene.banked_energy, 45.5) and build.tower_credit() == 255, "Reset preserves fractional bank and credits purchases")
 	expect(scene.best_time == 123.0, "Best survival remains unchanged")
-	expect(build.turret_cost() == 60.0 and build.layout_refund() == 0.0, "Purchase ladder resets and starter has no refund")
+	expect(build.turret_cost() == 0 and build.price_text() == "60 credits" and build.layout_refund() == 0, "Credits cover the first tower and starter has no refund")
 	build.reset_button.pressed.emit()
-	expect(is_equal_approx(scene.banked_energy, 300.5), "Double-click cannot refund twice")
+	expect(is_equal_approx(scene.banked_energy, 45.5) and build.tower_credit() == 255, "Double-click cannot refund twice")
 	starter.position = Vector2(50, 50)
 	var event := InputEventJoypadButton.new()
 	event.device = 3
@@ -55,9 +55,9 @@ func check() -> void:
 	expect(starter.position.is_equal_approx(scene.get_arena_rect().get_center() + Vector2(80,0)), "Confirm activates the selected refund button from a controller")
 	build.begin_placement()
 	build.reset_layout()
-	expect(not build.placing and is_equal_approx(scene.banked_energy, 300.5), "Unpurchased ghost never earns a refund")
+	expect(not build.placing and build.tower_credit() == 255, "Unpurchased ghost never earns a refund")
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
-	expect(saved.turrets.size() == 1 and is_equal_approx(saved.energy, 300.5), "Reset writes the refunded bank and single-turret layout")
+	expect(saved.turrets.size() == 1 and is_equal_approx(saved.energy, 45.5) and saved.tower_credit == 255, "Reset saves the credit and single-turret layout")
 	scene.continue_to_preparation()
 	scene.start_run()
 	build._update_interface()
@@ -71,7 +71,7 @@ func check() -> void:
 	reopened.game_version = "0.1.0"
 	root.add_child(reopened)
 	await process_frame
-	expect(get_nodes_in_group("turrets").size() == 1 and is_equal_approx(reopened.banked_energy,300.5), "Reset survives reopening")
+	expect(get_nodes_in_group("turrets").size() == 1 and is_equal_approx(reopened.banked_energy,45.5) and reopened.forests.tower_credit == 255, "Reset survives reopening")
 	expect(reopened.best_time == 123.0, "Record survives reset and reopening")
 	expect(reopened.leaderboard_profile.pending.get("durationMs") == 123000, "Voluntary run record remains publishable after reset and reopening")
 	reopened.free()

@@ -156,7 +156,7 @@ func check() -> void:
 	scene.continue_to_preparation()
 	var funds: float = scene.banked_energy
 	build.begin_move(pulse)
-	expect(build.sell_selected_turret() and scene.banked_energy == funds + 60.0, "Selling refunds original pulse price after reopening")
+	expect(build.sell_selected_turret() and scene.banked_energy == funds and build.tower_credit() == 60, "Selling credits the original pulse price after reopening")
 	expect(not build.sell_selected_turret(), "Pulse cannot be refunded twice")
 	build.begin_placement("pulse")
 	expect(build.try_place(Vector2(200, 100)), "Pulse can be repurchased")

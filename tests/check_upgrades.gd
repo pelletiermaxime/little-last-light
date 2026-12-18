@@ -51,8 +51,8 @@ func check() -> void:
 	build.begin_move(turrets[1])
 	expect(not scene.buy_upgrade("damage"), "Finish a placement before upgrading")
 	build.sell_button.pressed.emit()
-	expect(scene.banked_energy == 195.0 and not build.placing, "Selling refunds original cost and clears preview")
-	expect(not build.sell_selected_turret() and scene.banked_energy == 195.0, "Repeated sell cannot refund twice")
+	expect(scene.banked_energy == 135.0 and build.tower_credit() == 60 and not build.placing, "Selling credits original cost and clears preview")
+	expect(not build.sell_selected_turret() and build.tower_credit() == 60, "Repeated sell cannot refund twice")
 	buy(build, Vector2(60, 80))
 	var replacement = get_nodes_in_group("turrets").back()
 	expect(replacement.purchase_cost == 85.0 and replacement.damage == 2.5 and is_equal_approx(replacement.fire_interval, 1.2), "New turrets receive upgrades and their new purchase price")
@@ -70,7 +70,7 @@ func check() -> void:
 	for turret in get_nodes_in_group("turrets"):
 		expect(turret.damage == 2.5 and is_equal_approx(turret.fire_interval, 1.2), "Loaded turrets receive global stats")
 	build.reset_layout()
-	expect(scene.banked_energy == 280.0 and scene.damage_level == 1 and scene.fire_rate_level == 1, "Reset refunds turrets but preserves purchased upgrades")
+	expect(scene.banked_energy == 110.0 and build.tower_credit() == 170 and scene.damage_level == 1 and scene.fire_rate_level == 1, "Reset credits turrets and preserves purchased upgrades")
 	expect(build.layout_refund() == 0.0, "Reset cannot refund upgrade spending as turrets")
 	# Check real shooting: both hit strength and time to next shot changed.
 	scene.continue_to_preparation()

@@ -175,7 +175,7 @@ func check() -> void:
 	var last = get_nodes_in_group("turrets")[1]
 	var paid: float = last.purchase_cost
 	build.begin_move(last)
-	expect(build.sell_selected_turret() and scene.banked_energy == funds + paid, "Sale refunds saved purchase price")
+	expect(build.sell_selected_turret() and scene.banked_energy == funds and build.tower_credit() == paid, "Sale credits the saved purchase price")
 	build.reset_layout()
 	expect(get_nodes_in_group("turrets").size() == 1, "Layout refund removes prototypes")
 	scene.free()

@@ -10,9 +10,17 @@ const REGIONS := {
 var current := WOODS
 var lifetime := 0.0
 var cleared := {}
-# Only inactive layouts live here. The active turrets own their paid prices.
+# Inactive forests keep their unspent credit alongside their saved layout.
 var stored := {}
+var tower_credit := 0.0
 var reveal := ""
+
+
+static func saved_price(layout: Dictionary, index: int) -> float:
+	if layout.has("turret_costs"):
+		return layout.turret_costs[index]
+	# Before selling existed, saved order was starter, then purchases at 20, 30…
+	return 0.0 if index == 0 else 20.0 + 10.0 * (index - 1)
 
 
 func unlocked(id: String) -> bool:

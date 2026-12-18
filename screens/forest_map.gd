@@ -161,7 +161,12 @@ func _paint(c: Control) -> void:
 	_text(c, 85, _number(forests.lifetime) + " lifetime energy", 19, MENU.GOLD)
 	if forests.reveal:
 		_text(c, 116, forests.reveal, 17, MENU.GOLD)
-	_text(c, 539, HINT[selected], 18, MENU.SILVER)
+	var hint: String = HINT[selected]
+	if selected != forests.current and forests.available(selected):
+		hint = "Start with one free Firstlight. Keep your energy, upgrades and tower unlocks."
+		if forests.stored.has(selected):
+			hint = "Return to your saved defense and tower credits in this forest."
+	_text(c, 539, hint, 18, MENU.SILVER)
 
 
 func _region(c: Button, id: String) -> void:
