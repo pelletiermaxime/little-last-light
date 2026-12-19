@@ -87,7 +87,7 @@ func _check() -> void:
 	game.encounters._spawn_enemy()
 	var target = get_first_node_in_group("enemies")
 	for pair in [[damage, 110, 1.1], [damage, 111, 1.0], [damage, 231, 1.0],
-			[sniper, 239, 3.0], [sniper, 240, 3.3], [sniper, 379, 3.3]]:
+			[sniper, 239, 3.0], [sniper, 240, 3.15], [sniper, 379, 3.15]]:
 		target.health = 100
 		target.position = pair[0].position + Vector2(pair[1], 0)
 		pair[0].reset_attack()

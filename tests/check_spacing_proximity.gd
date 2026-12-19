@@ -72,9 +72,14 @@ func check() -> void:
 	for kind in scene.upgrade_levels():
 		var valid := data.duplicate(true)
 		valid.upgrades[kind] = scene.upgrade_cap(kind)
-		expect(scene._valid_save(valid), "Every upgrade accepts its maximum level")
+		expect(scene._valid_save(valid), "%s accepts its maximum level" % kind)
+		if kind == "energy":
+			expect(scene.upgrade_cap(kind) == 10, "Energy purchases stop at rank 10")
+			for retired in range(11, 16):
+				valid.upgrades[kind] = retired
+				expect(scene._valid_save(valid), "Energy rank %d loads for a refund" % retired)
 		valid.upgrades[kind] += 1
-		expect(not scene._valid_save(valid), "Every upgrade rejects levels above its cap")
+		expect(not scene._valid_save(valid), "%s rejects levels above its highest supported save rank" % kind)
 	scene.free()
 	DirAccess.remove_absolute(path)
 	if failures == 0:
