@@ -5,7 +5,8 @@ extends "res://tests/playtest_grove.gd"
 # Optional hammer control: off, planted (no damage or dodge), ghost (dodge only),
 # ignore (damage only) or live. Matched controls retain the same Giant and waves.
 # Set --fixed-fps to the same rate. Pickups and forecasts stay neutral.
-const SLOTS := {"D": "damage", "W": "sniper", "E": "ember", "F": "pulse"}
+const SLOTS := {"D": "damage", "W": "sniper", "E": "ember", "F": "pulse",
+	"T": "tidecaller", "L": "stormglass", "X": "eclipse", "C": "cindercoil", "S": "sunspire"}
 var cfg: Dictionary
 var result: Dictionary
 var agent := GroveVeteran.new()
@@ -16,6 +17,8 @@ class GroveVeteran extends "res://tests/balance_bot.gd":
 	var delay := 0.32
 	var decision_interval := 0.0
 	var watch_hammer := true
+	var boss_dodge := preload("res://tests/grove_boss_dodge.gd").new()
+	var watch_bosses := true
 	var redirects := 0
 	var during_escape := 0
 	var episodes := 0
@@ -39,7 +42,7 @@ class GroveVeteran extends "res://tests/balance_bot.gd":
 					fronts.append(Vector3(p.x, p.y, t))
 
 	func _crossing_risk(here: Vector2, velocity: Vector2) -> float:
-		var risk := 0.0
+		var risk := boss_dodge.risk(here, velocity) if watch_bosses else 0.0
 		for f in fronts:
 			var distance := (here + velocity * f.z).distance_to(Vector2(f.x, f.y))
 			risk = maxf(risk, (GIANT.SLAM.RADIUS + 19.0 - distance) / 22.0)
@@ -48,6 +51,8 @@ class GroveVeteran extends "res://tests/balance_bot.gd":
 	func steer() -> void:
 		if game != null and game.lantern.running and game.lantern.elapsed >= next_decision:
 			fronts.clear()
+			if watch_bosses:
+				boss_dodge.observe(game.get_tree(), game.lantern.position, delay)
 			if watch_hammer:
 				var here: Vector2 = game.lantern.position
 				for node in game.get_tree().get_nodes_in_group("grove_attacks"):
@@ -131,6 +136,8 @@ func _batch() -> void:
 func _build() -> bool:
 	var builder = game.get_node("BuildController")
 	var center: Vector2 = game.get_arena_rect().get_center()
+	game.forests.elemental_percent = int(cfg.get("elemental", game.forests.elemental_percent))
+	result.elemental = game.forests.elemental_percent
 	game.unlocked_towers.assign(cfg.unlocks)
 	# Buy the shared upgrades, leaving only the unspent Woods bank.
 	game.banked_energy = cfg.lifetime - cfg.layoutCost
@@ -231,12 +238,14 @@ func _trial() -> bool:
 	result.time = lamp.elapsed
 	result.hp = lamp.health
 	result.energy = game.last_run.energy
+	result.damageTaken = game.last_run.damage_taken
+	result.towers = preload("res://game/defense_stats.gd").totals(game.last_run.defense)
 	result.dead = lamp.health <= 0.0
 	await process_frame
 	var lost := 0.0
 	for amount in result.hpLost.values():
 		lost += amount
-	if absf(result.maxHP - result.hp - lost) > 0.0001:
+	if absf(result.maxHP - result.hp - lost) > 0.0001 or absf(result.damageTaken.lost - lost) > 0.0001:
 		push_error("Unattributed HP loss in " + str(cfg.id))
 		return false
 	print("TRIAL ", JSON.stringify(result))

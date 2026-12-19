@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const run = promisify(execFile);
-const options = Object.fromEntries('nights seeds seed budget light sky plan pulse ember motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
+const options = Object.fromEntries('nights seeds seed budget elemental light sky plan pulse ember motion layout jobs fps limit out report'.split(' ').map(k=>[k,{type:'string'}]));
 const {values: args} = parseArgs({options:{...options,help:{type:'boolean'},watch:{type:'boolean'},compare:{type:'boolean'},checkpoint:{type:'boolean'}}});
 if (args.help) {
   console.log(`node scripts/balance.mjs [options]
@@ -16,9 +16,10 @@ if (args.help) {
   --seed 2500     first night seed, +1 each night
   --seeds 1       campaigns per strategy, +1000 per campaign
   --budget 0      starting energy, excluded from lifetime earnings
+  --elemental 20  foreign boss tower advantage in percent (0 disables it)
   --plan all      damage | income | numbers | frost | hybrid2 | hybrid3 | hybrid4
                  single | sparse | light | capped | rush | rushpulse | offense | opening
-                 mixed | firstlights | pots (two energy levels, one damage, three purchases)
+                 mixed | firstlights | pots | sunspire | cindercoil (two energy levels, one damage, three purchases)
   --ember 100    100 | 80 | all (paired Ember Pot damage percentages, minimum 1)
   --pulse freeze  freeze | brittle | frostbite | switch3 | switch4 | switch5
                  switchN starts on Frostbite, switching to Brittle at damage level N.
@@ -68,6 +69,7 @@ if (args.report) {
 const light = args.light ?? 'medium';
 const base = {
   nights:integer('nights',12,1,1000), budget:integer('budget',0,0,1000000),
+  ...(args.elemental !== undefined && {elemental:integer('elemental',0,0,100)}),
   light:args.light === undefined ? 1 : choice('light',['low','medium','high']),
   sky:choice('sky',['rotate','neutral','moon','storm','fireflies','meteors','mist','veiled'])-2,
   limit:integer('limit',1080,1,3600), fps:integer('fps',30,15,60),
@@ -86,7 +88,7 @@ function selection(name, fallback, standard, extra) {
   return items;
 }
 const pulsePlans=['frost','hybrid2','hybrid3','hybrid4','single','sparse','light','capped','rushpulse'];
-const plans=selection('plan','all',['damage','income','numbers','frost'],[...pulsePlans,'rush','offense','opening','mixed','firstlights','pots']);
+const plans=selection('plan','all',['damage','income','numbers','frost'],[...pulsePlans,'rush','offense','opening','mixed','firstlights','pots','sunspire','cindercoil']);
 const emberRates=selection('ember','100',['100','80'],[]).map(Number);
 const effects=selection('pulse','freeze',['freeze','brittle','frostbite'],['switch3','switch4','switch5']);
 for (let i=0;i<repeats;i++) for (const plan of plans) {
@@ -120,6 +122,7 @@ async function campaign(config) {
       total += r.energy;
       r.total = total;
     }
+    config.elemental = runs[0].elemental;
     return {config,runs};
   } finally {
     await rm(dir,{recursive:true,force:true});
@@ -140,7 +143,7 @@ async function worker() {
     const result = await campaign(c);
     campaigns[i]=result;
     if (args.checkpoint) {
-      const file = `${c.plan}-${c.pulse}-${c.motion}-${c.layout}-${c.seed}${c.ember === 100 ? '' : '-ember'+c.ember}.json`;
+      const file = `${c.plan}-${c.pulse}-${c.motion}-${c.layout}-${c.seed}${c.ember === 100 ? '' : '-ember'+c.ember}${args.elemental === undefined ? '' : '-elemental'+c.elemental}.json`;
       await writeFile(join(output,file), JSON.stringify({version,revision,light,elapsed:(Date.now()-clock)/1000,campaigns:[result]}));
     }
     const total = Math.floor(result.runs.at(-1).total);

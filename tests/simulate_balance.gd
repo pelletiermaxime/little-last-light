@@ -17,6 +17,8 @@ const BUILD := ["damage", "ember", "sniper", "damage"]
 # Compare the same 915-energy opening, including the free Firstlight.
 const EARLY_BUYS := {
 	"mixed": ["damage", "sniper", "ember"],
+	"sunspire": ["damage", "sunspire", "ember"],
+	"cindercoil": ["damage", "cindercoil", "ember"],
 	"firstlights": ["damage", "sniper", "damage"],
 	"pots": ["ember", "ember", "ember"],
 }
@@ -122,7 +124,10 @@ func _play() -> void:
 		Engine.max_fps = 0
 		game.get_node("GameHUD").set_process(false)
 	await process_frame
+	game.forests.elemental_percent = int(config.get("elemental", game.forests.elemental_percent))
 	game.banked_energy = config.budget
+	if config.plan in game.forests.GROVE_TOWERS:
+		game.unlocked_towers.append(config.plan)
 	positions = BOT.positions(config.layout, game.get_arena_rect().get_center(), int(config.seed))
 	if config.plan == "single":
 		# Reserve the closest legal slot for the fourth purchase.
@@ -138,7 +143,7 @@ func _play() -> void:
 		if index > 0 and not watch:
 			game.continue_to_preparation()
 		stats = {"night": index + 1, "seed": int(config.seed) + index, "purchases": [],
-			"towers": {}, "encounters": [], "kills": []}
+			"elemental": game.forests.elemental_percent, "towers": {}, "encounters": [], "kills": []}
 		var before: float = game.banked_energy
 		if not _buy():
 			quit(1)
@@ -190,6 +195,7 @@ func _play() -> void:
 			break
 		stats.seconds = game.lantern.elapsed
 		stats.towers = STATS.totals(game.last_run.defense)
+		stats.damageTaken = game.last_run.damage_taken
 		if stats.towers.has("sentinel"):
 			stats.towers.sentinel.count = 0 # No permanent placements.
 		stats.energy = game.last_run.energy
@@ -287,7 +293,7 @@ func _buy() -> bool:
 			costs.tower = builder.turret_cost()
 		var levels: Dictionary = game.upgrade_levels()
 		for key in levels:
-			if key in game.tide_levels or key in game.storm_levels or key in game.eclipse_levels or key in game.specialist_levels:
+			if key == "fleetfoot" or key in game.sun_levels or key in game.tide_levels or key in game.storm_levels or key in game.eclipse_levels or key in game.specialist_levels:
 				continue # Keep the original benchmark shopping plans comparable.
 			if key.begins_with("slow_") and levels[key] >= _slow_cap(placed, levels.damage):
 				continue
