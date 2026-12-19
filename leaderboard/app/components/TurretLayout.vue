@@ -13,6 +13,7 @@ const legend = computed(() => [
   { type: 'stormglass', label: 'Stormglass', color: '#92baff' },
   { type: 'eclipse', label: 'Eclipse', color: '#c591ff' },
   { type: 'cindercoil', label: 'Cindercoil', color: '#ff7951' },
+  { type: 'sunspire', label: 'Sunspire', color: '#ffdb77' },
   { type: undefined, label: 'Type not recorded', color: '#a3b5ba' },
 ].map(item => ({ ...item, count: props.layout.turrets.filter(turret => turret.type === item.type).length })).filter(item => item.count > 0))
 </script>
@@ -21,7 +22,7 @@ const legend = computed(() => [
   <figure class="turret-layout">
     <svg :viewBox="`0 0 ${layout.width} ${layout.height}`" role="img" :aria-label="`${username}'s run layout: ${layout.turrets.length} turrets`">
       <title>{{ username }}'s turret layout at run end</title>
-      <desc>Top-down arena. Blue circles mark Firstlights, purple diamonds mark Frostbells, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, violet eyes mark Eclipse, red spirals mark Cindercoil, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
+      <desc>Top-down arena. Blue circles mark Firstlights, purple diamonds mark Frostbells, ivory squares mark Watchlight snipers, orange circles mark Ember Pots, teal circles mark Tidecallers, blue bolts mark Stormglass, violet eyes mark Eclipse, red spirals mark Cindercoil, gold suns mark Sunspire, and gray circles mark turrets whose type was not recorded. The cross marks the arena center.</desc>
       <rect width="100%" height="100%" fill="#101820" />
       <path :d="`M ${layout.width / 2} 0 V ${layout.height} M 0 ${layout.height / 2} H ${layout.width}`" stroke="#354249" stroke-dasharray="5 10" vector-effect="non-scaling-stroke" />
       <g v-for="(turret, index) in layout.turrets" :key="index" :transform="`translate(${turret.x * layout.width} ${turret.y * layout.height})`">
@@ -37,6 +38,11 @@ const legend = computed(() => [
         <template v-else-if="turret.type === 'cindercoil'">
           <circle :r="radius * 1.85" fill="#5d2026" />
           <path d="M 1.35 0 A 1.35 1.35 0 1 0 0 1.35 A .9 .9 0 1 0 -.75 -.05 L 0 0" :transform="`scale(${radius})`" fill="none" stroke="#ff7951" stroke-width=".42" stroke-linecap="round" />
+        </template>
+        <template v-else-if="turret.type === 'sunspire'">
+          <circle :r="radius * 1.85" fill="#60331d" />
+          <circle :r="radius * 0.78" fill="#ffdb77" />
+          <path d="M 0 -1.6 V -1 M 0 1 V 1.6 M -1.6 0 H -1 M 1 0 H 1.6" :transform="`scale(${radius}) rotate(30)`" stroke="#ffdb77" stroke-width=".32" />
         </template>
         <template v-else-if="turret.type === 'eclipse'">
           <circle :r="radius * 1.85" fill="#331957" />
