@@ -20,7 +20,27 @@ func collect(kind: int) -> void:
 	assert(pickups.timer_labels[kind].visible)
 
 
+func _check_forecast_layout() -> void:
+	var picker := preload("res://ui/forecast_picker.gd").new()
+	root.add_child(picker)
+	picker.offers = [NIGHT.Skies.STORM, NIGHT.Skies.SPIRIT_MIST, NIGHT.Skies.VEILED_MOON]
+	for width in [384, 280]:
+		picker.size.x = width
+		for i in 3:
+			await process_frame
+		var height := picker.hint.size.y
+		for i in 3:
+			picker.row.get_child(i).grab_focus()
+			await process_frame
+			await process_frame
+			assert(picker.hint.size.y == height)
+			if width == 384:
+				assert(picker.hint.get_line_count() == 1)
+	picker.free()
+
+
 func check() -> void:
+	await _check_forecast_layout()
 	game = load("res://main.tscn").instantiate()
 	game.save_path = "user://night-check-%d.json" % OS.get_process_id()
 	root.add_child(game)
@@ -275,8 +295,22 @@ func check_vortex_targets() -> void:
 		game.add_child(target)
 	pickups._tick_area_effects(false, 1.0)
 	for i in targets.size():
-		assert(targets[i].position.x == lamp.position.x + [56, 40, 64, 64, 72][i])
-		assert(targets[i].captured == (targets[i] != giant))
+		assert(is_equal_approx(targets[i].position.x, lamp.position.x + [56, 40, 64, 64, 67.2][i]))
+		assert(targets[i].captured)
+	var planted := giant.position
+	giant.cooldown = 0.0
+	giant._attack(0.0)
+	assert(giant.windup > 0 and not giant.paths.is_empty())
+	var origin := planted + giant._anvil()
+	var warning := giant.paths.duplicate(true)
+	pickups._tick_area_effects(false, 1.0)
+	assert(giant.position == planted and giant.captured)
+	giant._attack(giant.WINDUP)
+	var slam = game.get_child(-1)
+	assert(slam.get_script() == giant.SLAM and slam.position == origin and slam.paths == warning)
+	pickups._tick_area_effects(false, 1.0)
+	assert(is_equal_approx(giant.position.x, planted.x - 4.8) and slam.position == origin)
+	slam.free()
 	charger.position = lamp.position
 	charger.state = charger.State.CHARGING
 	charger.state_remaining = 0.5

@@ -20,6 +20,7 @@ func _create_body() -> void:
 
 
 func _ready() -> void:
+	contact_source = "drencher"
 	rime_radius = 45.0
 	max_health = 700.0
 	speed = 78.0

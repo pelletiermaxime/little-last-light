@@ -64,6 +64,8 @@ func _check() -> void:
 	assert(game.banked_energy == 2740)
 	prep.open_view(prep.View.UPGRADES)
 	prep.workshop.select("tidecaller")
+	assert(prep.workshop.ITEMS.undertow[0] == "Ebb and Flow")
+	assert(prep.workshop._stat("undertow") == "0%" and prep.workshop._stat("undertow", 1) == "20%")
 	for button in prep.tide_buttons.values():
 		assert(button.is_visible_in_tree())
 		button.pressed.emit()
@@ -75,7 +77,7 @@ func _check() -> void:
 	build.begin_placement("tidecaller")
 	assert(build.try_place(Vector2(310, 215)) and game.banked_energy == 2440)
 	var bought = get_nodes_in_group("turrets")[1]
-	assert(bought.turret_type == "tidecaller" and bought.push_distance == 44 and bought.wave_width == 96)
+	assert(bought.turret_type == "tidecaller" and bought.return_ratio == 0.2 and bought.wave_width == 96)
 	assert(game.select_forest("woods"))
 	assert(get_nodes_in_group("turrets")[1].position.is_equal_approx(Vector2(210,215)))
 	var home = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -85,7 +87,7 @@ func _check() -> void:
 	_load()
 	await process_frame
 	var tide = get_nodes_in_group("turrets")[1]
-	assert(tide.turret_type == "tidecaller" and tide.push_distance == 44 and tide.wave_width == 96)
+	assert(tide.turret_type == "tidecaller" and tide.return_ratio == 0.2 and tide.wave_width == 96)
 	assert(is_equal_approx(tide.pool_duration, 2.4))
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(path))
 	saved.unlocked_towers = []
@@ -110,18 +112,20 @@ func _check() -> void:
 	for i in 14:
 		tide._process(1.0/30)
 	assert(tide.boosted and is_equal_approx(shadow.health, 98.5))
-	assert(shadow.position.is_equal_approx(start + Vector2(44, 0)))
+	assert(shadow.position.is_equal_approx(start + Vector2(38, 0)))
+	assert(tide.return_front > 0)
 	assert(boss.position == before and boss.health < boss.max_health)
 	var hits: int = tide.performance.hits
 	for i in 6:
 		tide._process(1.0/30)
 	assert(shadow.health < 98.5 and tide.performance.hits > hits)
 	assert(heard.count(&"tide") == 1 and not heard.has(&"hit"))
+	_check_return(tide, shadow, boss)
 	boss.take_damage(9999)
 	assert(game.unlocked_towers.size() == 1 and not game.has_node("TidecallerUnlock"))
 	_check_overlaps(tide, shadow)
 	game.lantern.take_damage(999)
-	assert(tide.pools.is_empty() and tide.pushes.is_empty() and tide.front == 0)
+	assert(tide.pools.is_empty() and tide.pushes.is_empty() and tide.front == 0 and tide.return_front == 0)
 	assert(game.last_run.defense[1].kind == "tidecaller" and game.last_run.defense[1].damage > 0)
 	game.continue_to_preparation()
 	prep.open_view(prep.View.PLACEMENT)
@@ -130,8 +134,49 @@ func _check() -> void:
 	assert(game.banked_energy == 2740 and build.tower_credit() == 60 and game.unlocked_towers == ["tidecaller"])
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("PASS: Tidecaller first kill, old slot, loss, Codex, costs, upgrades, wave, pools, boss immunity, stats and refund")
+	print("PASS: Tidecaller unlock, saved Ebb and Flow ranks, return timing, overlapping shots, pools, bosses and refund")
 	quit()
+
+
+func _check_return(tide, shadow, boss) -> void:
+	var origin: Vector2 = tide.position
+	var boss_start: Vector2 = boss.position
+	for rank in range(6):
+		game.tide_levels.undertow = rank
+		game.configure_turret(tide)
+		for fps in [1, 30, 60]:
+			tide.reset_attack()
+			tide.tick = 10.0 # Isolate the crest from pool damage.
+			game.lantern.position = origin
+			shadow.position = origin + Vector2(80, 0)
+			shadow.health = 100.0
+			var hp: float = boss.health
+			var before: float = tide.performance.damage
+			for frame in fps:
+				tide._process(1.0 / fps)
+				game.lantern.position = origin + Vector2(0, 200)
+			var expected := 1.5 * (1.0 + rank * 0.2)
+			assert(is_equal_approx(hp - boss.health, expected) and boss.position == boss_start)
+			assert(is_equal_approx(100.0 - shadow.health, expected))
+			assert(is_equal_approx(tide.performance.damage - before, expected * 2))
+			assert(shadow.position.is_equal_approx(origin + Vector2(118, 0)))
+			assert(tide.pools.size() == 6 and tide.return_front == 0)
+	# A fast second shot must not redirect or cancel the first wave on its way home.
+	tide.reset_attack()
+	tide.tick = 10.0
+	tide.fire_interval = 0.5
+	shadow.position = origin + Vector2(80, 0)
+	tide._process(0.01)
+	tide._process(0.49)
+	shadow.position = origin + Vector2(0, 80)
+	var hp: float = boss.health
+	tide._process(0.15)
+	assert(tide.direction == Vector2.DOWN and tide.return_direction == Vector2.RIGHT)
+	assert(tide.front > 0 and tide.return_front > 0 and is_equal_approx(hp - boss.health, 1.0))
+	tide.reset_attack()
+	assert(tide.return_front == 0 and tide.return_hit.is_empty())
+	game.tide_levels.undertow = 1
+	game.configure_turret(tide)
 
 
 func _check_overlaps(tide, shadow) -> void:

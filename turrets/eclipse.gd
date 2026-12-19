@@ -1,6 +1,7 @@
 extends "res://turrets/turret.gd"
 
 const DISK := preload("res://art/eclipse.gd")
+const GIANT := preload("res://ashen/giant.gd")
 const INTERVAL := preload("res://bosses/snuffer.gd").RING_INTERVAL
 const RADIUS := 105.0
 const FLIGHT := 0.42
@@ -134,6 +135,11 @@ func _pull(vortex: Vortex, delta: float) -> void:
 		var distance := offset.length()
 		if distance > radius or distance < 0.01:
 			continue
+		var motion := delta
+		if shadow is GIANT:
+			if shadow.windup > 0:
+				continue
+			motion *= GIANT.VORTEX_RESPONSE
 		# One owner per shadow, one stat per catch, then a clear escape window.
 		var id := shadow.get_instance_id()
 		if not vortex.captured.has(id):
@@ -142,9 +148,9 @@ func _pull(vortex: Vortex, delta: float) -> void:
 			vortex.captured[id] = true
 			shadow.eclipse_grace = maxf(0.0, duration - vortex.age + RECOVERY)
 			record_hit(0.0)
-		var orbit := move_toward(distance, rim, (64.0 + 134.0 * surge) * strength * delta)
+		var orbit := move_toward(distance, rim, (64.0 + 134.0 * surge) * strength * motion)
 		var turn := (1.15 + 1.9 * surge) * minf(1.0, 48.0 / distance)
-		shadow.global_position = vortex.global_position + offset.rotated(turn * delta) * (orbit / distance)
+		shadow.global_position = vortex.global_position + offset.rotated(turn * motion) * (orbit / distance)
 
 
 func opening() -> float:

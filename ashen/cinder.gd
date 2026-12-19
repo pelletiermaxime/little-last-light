@@ -9,6 +9,8 @@ var tail := Sprite2D.new()
 
 
 func _ready() -> void:
+	contact_source = "cinder"
+	contact_attack = "Fragment" if fragment else "Body contact"
 	rime_radius = 11.0 if fragment else 19.0
 	speed = 155.0 if fragment else 126.0
 	turn_speed = 4.6 if fragment else 2.2

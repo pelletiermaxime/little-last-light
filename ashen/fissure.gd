@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 		cooling = 1.5
 		audio.play(&"burst", position, 0.71)
 		var before: float = lamp.health
-		lamp.take_damage(DAMAGE)
+		lamp.take_damage(DAMAGE, "fissure", "Heat burst")
 		if lamp.health < before:
 			lamp_hit.emit(before - lamp.health)
 		visible = lamp.running

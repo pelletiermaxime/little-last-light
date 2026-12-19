@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://turrets/sunspire.gd" id="1"]
+
+[node name="Sunspire" type="Node2D" groups=["turrets"]]
+script = ExtResource("1")

@@ -2,12 +2,16 @@ extends RefCounted
 
 const WOODS := "woods"
 const GROVE := "grove"
+const WOODS_TOWERS := ["tidecaller", "stormglass", "eclipse"]
+const GROVE_TOWERS := ["cindercoil", "sunspire"]
 const REGIONS := {
 	"woods": {"title":"Weeping Woods", "gate":0, "rate":1.0, "trophy":"Moonrise", "playable":true},
 	"grove": {"title":"Ashen Grove", "gate":10000, "rate":1.5, "trophy":"Emberfall", "playable":true},
 	"wilds": {"title":"Silent Wilds", "gate":40000, "rate":2.0, "trophy":"Aurora", "playable":false},
 }
 
+# Simulators can vary this per campaign without changing player saves.
+var elemental_percent := 20
 var current := WOODS
 var lifetime := 0.0
 var cleared := {}
@@ -22,6 +26,15 @@ static func saved_price(layout: Dictionary, index: int) -> float:
 		return layout.turret_costs[index]
 	# Before selling existed, saved order was starter, then purchases at 20, 30…
 	return 0.0 if index == 0 else 20.0 + 10.0 * (index - 1)
+
+
+func has_advantage(kind: String, forest := current) -> bool:
+	return elemental_percent > 0 and ((kind in WOODS_TOWERS and forest != WOODS)
+		or (kind in GROVE_TOWERS and forest != GROVE))
+
+
+func advantage_text(kind: String) -> String:
+	return "+%d%% %s" % [elemental_percent, "pull" if kind == "eclipse" else "damage"]
 
 
 func unlocked(id: String) -> bool:

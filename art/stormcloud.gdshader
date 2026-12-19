@@ -32,6 +32,6 @@ void fragment() {
 	vec3 body = mix(vec3(0.055, 0.085, 0.19), vec3(0.26, 0.38, 0.62), fold);
 	body += vec3(0.33, 0.56, 0.8) * (silver * 0.7 + rim * 0.45);
 	body += vec3(0.28, 0.64, 1.0) * (charge * (0.9 + 1.8 * flash) + flash * 0.34 * fold);
-	float a = (0.89 + 0.1 * flash) * (1.0 - smoothstep(-0.015, 0.018, d));
+	float a = (0.70 + 0.1 * flash) * (1.0 - smoothstep(-0.015, 0.018, d));
 	COLOR = vec4(output_color(body), a * opacity);
 }

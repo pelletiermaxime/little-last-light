@@ -125,14 +125,41 @@ func _check() -> void:
 	other._process(0.11)
 	assert(not is_inf(other.age))
 	other.reset_attack()
+	_check_giant(game, other)
 	_check_cadence(game, tower)
 	game.lantern.take_damage(9999)
 	assert(get_node_count_in_group("vortices") == 0 and is_inf(tower.age))
 	assert(game.last_run.defense[1].hits == 3)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("PASS: Eclipse unlock, Codex, placement, upgrades, saves, overlap, boss immunity, audio, reload and stats")
+	print("PASS: Eclipse unlock, Codex, placement, upgrades, saves, overlap, Giant resistance and bracing, boss immunity, audio, reload and stats")
 	quit()
+
+
+func _check_giant(game, tower) -> void:
+	var center: Vector2 = tower.position + Vector2(0, 160)
+	var giant := preload("res://ashen/giant.gd").new()
+	var shadow := preload("res://enemies/enemy.gd").new()
+	for enemy in [giant, shadow]:
+		enemy.target = game.lantern
+		enemy.position = center + Vector2(80, 0)
+		game.add_child(enemy)
+	tower._cast(center)
+	tower._process(tower.FLIGHT + 0.1)
+	var normal := shadow.position - center
+	var heavy := giant.position - center
+	assert(absf((80 - heavy.length()) - (80 - normal.length()) * 0.3) < 0.001)
+	assert(absf(heavy.angle() - normal.angle() * 0.3) < 0.00001)
+	giant.cooldown = 0
+	giant._attack(0.0)
+	assert(giant.windup > 0)
+	var planted := giant.position
+	tower._process(giant.WINDUP)
+	assert(giant.position == planted)
+	giant._attack(giant.WINDUP)
+	tower._process(0.1)
+	assert(giant.position.distance_to(center) < heavy.length())
+	tower.reset_attack()
 
 
 func _check_cadence(game, tower) -> void:

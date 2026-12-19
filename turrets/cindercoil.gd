@@ -169,6 +169,7 @@ class Wake extends "res://hazards/fire_path.gd":
 
 	func _ready() -> void:
 		lifetime = tower.trail_lifetime(tower.inferno)
+		add_to_group("coil_wakes")
 		super._ready()
 		flames.z_index = 1
 		flames.material = fire

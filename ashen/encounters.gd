@@ -4,6 +4,9 @@ const CINDER := preload("res://ashen/cinder.gd")
 const GIANT := preload("res://ashen/giant.gd")
 const TUNNEL := preload("res://ashen/tunnel.gd")
 const SMOLDER := preload("res://ashen/smolder.gd")
+const FURNACE := preload("res://ashen/furnace.gd")
+const FURNACE_TIME := 600.0
+var furnace_spawned := false
 var next_giant: float
 var next_tunnel: float
 var next_pack: float
@@ -12,6 +15,7 @@ var burrows: int
 
 
 func reset() -> void:
+	furnace_spawned = false
 	next_giant = 0.25
 	next_tunnel = 16.0
 	next_pack = 12.0
@@ -30,6 +34,14 @@ func update(game: Node2D, delta: float) -> void:
 		boss.defeated.connect(game._on_smolder_defeated.bind(boss))
 		var side := -1 if game.lantern.position.x > center.x else 1
 		_place(game, boss, center + Vector2(side * minf(355, center.x * 0.74), -80), "smolder")
+		game.get_node("GameHUD").refresh()
+	# Never overlap bosses or interrupt a late Cindercoil unlock.
+	if not furnace_spawned and time >= FURNACE_TIME and game.boss_reward_earned and game.lantern.elapsed >= game.boss_reward_notice_until:
+		furnace_spawned = true
+		var furnace := FURNACE.new()
+		furnace.defeated.connect(game._on_furnace_defeated.bind(furnace))
+		var side := -1 if game.lantern.position.x > center.x else 1
+		_place(game, furnace, center + Vector2(side * minf(168, center.x * 0.6), -65), "furnace")
 		game.get_node("GameHUD").refresh()
 	if time >= next_giant:
 		var side := 1 if int(next_giant / 32) % 2 == 0 else -1
@@ -78,7 +90,7 @@ func _pack(game: Node2D, size: Vector2, time: float) -> void:
 
 
 func _split(point: Vector2, direction: Vector2, game: Node2D) -> void:
-	if not game.lantern.running or game.boss_reward_earned:
+	if not game.lantern.running or game.grove_outro > 0:
 		return
 	for side in [-1, 1]:
 		var scatter := direction.rotated(side * 1.48)

@@ -10,35 +10,40 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Added
 
+- Bring boss towers to another forest for 20% more damage or 20% stronger pull for Eclipse. The shop and Codex show the bonus. Watch for steam where fire meets water and Sunspire’s reflection in puddles.
+- Open Statistics in the refuge to see playtime, deaths and personal bests for each forest or all forests combined. Compare tower damage and boost time, see which enemies cost you the most HP and count how many you defeated.
+- Upgrade Fleetfoot in the Lantern tab to move 5% faster per rank, up to 25% faster in both forests.
 - Install the private Windows alpha alongside the Free Edition. Setup includes the game for offline play. Sign in with GitHub CLI for automatic alpha updates and switch back to the previous build in launcher settings.
-- Defeat the Snuffer to unlock Eclipse. Its eye opens a black hole that gathers shadows for nearby towers. Bosses are immune. Upgrade the pull and radius, or keep the black hole active longer without delaying the next cast.
-- Defeat the Rainkeeper to unlock Stormglass. It launches three crystals that turn into rain clouds, striking shadows with chain lightning. Upgrade the number of jumps, storm radius and duration. Wider storms can overlap without pushing other clouds farther apart. Lantern boosts and fire rate upgrades speed up launches and reloads.
+- Defeat the Snuffer to unlock Eclipse. Its eye opens a black hole that gathers shadows for nearby towers. Charred Giants drift and spin at 30% speed and hold their ground while raising their hammer. Bosses are immune. Upgrade the pull and radius, or keep the black hole active longer without delaying the next cast.
+- Defeat the Rainkeeper to unlock Stormglass. It launches three crystals that turn into translucent rain clouds, striking shadows with chain lightning. Upgrade the number of jumps, storm radius and duration. Wider storms can overlap without pushing other clouds farther apart. Lantern boosts and fire rate upgrades speed up launches and reloads.
 - Browse upgrades by tower in the refuge and watch each tower fire and reload as you compare levels. Gold dots mark affordable upgrades. One to four glowing fireflies show each tower’s upgrade tier in the workshop, Codex and clearing.
 - Specialize Firstlights for close defense, Watchlights for distant targets and Ember Pots for faster impacts and stronger blast centers. At 240 pixels or farther, Far sight gives Watchlights boss priority from rank one and 5% extra damage per rank.
 - Compare tower abilities and pairing tips in the Codex. All four starting towers are visible right away. Encounter bosses to reveal hints for locked towers.
-- Defeat the Drencher to unlock Tidecaller in the refuge and Codex. Its pearl rises, then a wave rolls out with a soft rush of water, pushing shadows back through damaging pools. Overlapping pools from different Tidecallers deal less damage per tower. Upgrade the push, wave width and pool duration.
+- Defeat the Drencher to unlock Tidecaller. Its waves push shadows back through damaging pools. Upgrade wave width and pool duration, or buy Ebb and Flow to send each wave back for a second hit, dealing 20% to 100% of the original damage. Overlapping pools from different Tidecallers deal less damage per tower.
 - Buy one level of each slow upgrade to unlock three Pulse effects. Switch freely between Deep Freeze, Brittle and Frostbite in the refuge.
 - Increase the Ember Pot’s blast radius from 65 to 100 across five upgrades.
-- Earn 10,000 lifetime energy to travel to Ashen Grove. Start with a free Firstlight and build a separate layout while keeping your upgrades. Earn 50% more energy, dodge Burrowers and Charred Giants, and watch for splitting Cinders and fissures under your lantern on High. The first chapter ends with the Smoldering One at five minutes.
+- Earn 10,000 lifetime energy to travel to Ashen Grove. Start with a free Firstlight and build a separate layout while keeping your upgrades. Earn 50% more energy, dodge Burrowers and Charred Giants, and watch for splitting Cinders and fissures under your lantern on High. The Smoldering One arrives at five minutes with 1,500 HP. Defeat it to keep going toward the Furnace at ten minutes.
+- Defeat the Furnace to unlock Sunspire in both forests. Its Solar Lance grows stronger as it stays on one target. Upgrade how fast it focuses, its peak damage and how much focus it keeps between targets.
 - Defeat the Smoldering One to unlock Cindercoil in both forests. It wakes with a sleepy rumble, sweeps through packs and sets shadows on fire. Upgrade its reach with Longcoil, widen and extend its trail with Inferno, or use Wildfire to spread flames from dying enemies to as many as three nearby foes for one second.
 - Inspect forests on the refuge map, preview the Silent Wilds and defeat the Snuffer to earn the Moonrise seal. Spending energy never delays a reveal.
-- Open Defense stats after a run to compare damage, hits and slows by tower type. Select a tower on the layout map to see how it performed.
+- Open Run stats to compare tower performance with the damage your lantern took. See the percentage of time each tower type was boosted, or select a tower on the map to check its own boost time. Inspect enemy attacks, the final blow, HP healed and damage blocked by Guardian.
 - Choose one of three nightly offers from six forecasts at the refuge. Full Moon trades tougher shadows for more energy, Thunderstorm strikes enemies, Firefly Season brings more pickups, and Meteor Shower sends falling stars into the clearing. Escort spirits for healing in Spirit Mist or brave recurring eclipses for double passive energy under a Veiled Moon.
 - Follow fireflies for an extra 4 energy per second, shown in your energy rate while inside the swarm. Catch shooting stars and survive eclipses and blood moons without pausing the night.
 - Escort a wandering spirit across the clearing to earn 60 energy in Weeping Woods. It follows your lantern for a minute and restores 3% of your maximum HP every 5 seconds.
 - New temporary pickups let you speed up turrets, extend their boosts, call lightning, leave burning trails or shield the lantern. For 10 seconds, Twin Flame seeks out the largest group of unboosted towers and boosts them with pink beams.
-- Black Hole forms over one second, then pulls for 10 seconds and damages enemies at its core. Fragments move twice as fast as Pursuers and Cinders. Chargers and Burrowers resist half the pull. Giants and bosses are immune. Trapped enemies can't hurt you inside the ring or for half a second after it closes.
+- Black Hole forms over one second, then pulls for 10 seconds and damages enemies at its core. Fragments feel double the pull, Chargers and Burrowers half, and Charred Giants 30%. Giants plant their feet while winding up a hammer strike. Bosses are immune. Trapped enemies deal no contact damage inside the ring or for half a second after it closes.
 - Collect Fireflies to summon five lights that orbit your lantern for 12 seconds. Steer them through enemies and bosses to deal 3 damage per hit, plus 1.5 per Damage upgrade.
 - The refuge Codex records the powerups you collect, enemies and bosses you encounter, forest events you witness and forecasts you play. Look up effects, durations and tips for your next run.
 
 ### Changed
 
+- The lantern and its glow stay hidden while you arrange your defenses.
 - Selling towers or resetting a layout returns the full purchase price as tower credits for that forest. New towers use those credits before spending energy. Each forest starts with one free Firstlight and remembers its own layout.
 - The Rainkeeper has 1,100 HP and strikes four times in a row. At half health its crown flares, the warning pitch rises and it strikes five times with shorter breaks. Wider pools linger for four seconds and deal 12 damage per second. Stay outside the marked circles to dodge them.
 - Flare instantly clears nearby shadows in a wider circle. Bosses still take 16 damage.
 - The starting turret is now called Firstlight and the slowing turret is Frostbell.
 - The Thunderstorm pickup lasts 10 seconds, up from 8. Lightning from the pickup and forecast now cracks and rumbles at the point of impact.
-- Ambience is 15% quieter at every setting. Chargers signal their dash with softer wingbeats and stay silent when their aim locks.
+- Ambience is 15% quieter at every setting, with a further 30% reduction for rainfall in Weeping Woods. Chargers signal their dash with softer wingbeats and stay silent when their aim locks.
 - Ember Pots aim for the largest group they can hit, favoring the closer target when groups are the same size.
 - Watchlight beams have a crisp laser sound. Before upgrades and lantern boosts, Watchlights now fire every 3.75 seconds instead of 4.5.
 - Frostbell releases a soft rush of cold air with each pulse.
@@ -50,6 +55,7 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ### Fixed
 
+- The refuge menu stays in place as you preview different forecasts.
 - Towers and Sentinel fire more consistently across frame rates, even under Overcharge. Wildfire and Black Hole now affect nearby enemies ten times per second.
 - Rain, thunder and forest sounds stay steady when enemies give attack warnings or the lantern takes damage.
 

@@ -7,6 +7,7 @@ const UPGRADES = preload("res://game/upgrade_groups.gd")
 const ENCOUNTER_DIRECTOR = preload("res://game/encounter_director.gd")
 
 const BOSS_ENERGY_REWARD: float = 300.0
+const BASE_SPEED := preload("res://lantern.gd").BASE_SPEED
 const TURRET_SCENE: PackedScene = preload("res://turrets/turret.tscn")
 const PULSE_TURRET_SCENE: PackedScene = preload("res://turrets/pulse_turret.tscn")
 const WATCHLIGHT := preload("res://turrets/sniper_turret.gd")
@@ -20,13 +21,17 @@ const ECLIPSE := preload("res://turrets/eclipse.gd")
 const ECLIPSE_SCENE := preload("res://turrets/eclipse.tscn")
 const CINDERCOIL := preload("res://turrets/cindercoil.gd")
 const CINDERCOIL_SCENE := preload("res://turrets/cindercoil.tscn")
-const BOSS_TOWERS := ["tidecaller", "stormglass", "eclipse", "cindercoil"]
+const SUNSPIRE_SCENE := preload("res://turrets/sunspire.tscn")
+const ELEMENTAL := preload("res://art/elemental.gd")
+const FORESTS := preload("res://game/forest_progress.gd")
+const BOSS_TOWERS := FORESTS.WOODS_TOWERS + FORESTS.GROVE_TOWERS
 const UPGRADE_BASE_COSTS := {"damage": 360, "fire_rate": 300, "health": 100, "slow_rate": 60,
-	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "splash": 80,
+	"slow_strength": 80, "slow_duration": 60, "energy": 100, "proximity": 150, "fleetfoot": 250, "splash": 80,
 	"undertow": 80, "high_tide": 100, "rising_waters": 60,
 	"conduction": 120, "downpour": 80, "thunderhead": 100,
 	"gravity": 80, "event_horizon": 100, "singularity": 120,
 	"longcoil": 80, "inferno": 100, "wildfire": 120,
+	"convergence": 80, "radiance": 100, "afterglow": 120,
 	"reach": 80, "quickfire": 120, "close_guard": 100,
 	"long_lens": 80, "reload": 120, "far_sight": 100, "lob": 60, "hot_core": 100}
 const PULSE_EFFECTS := {"freeze":"Deep Freeze", "brittle":"Brittle", "frostbite":"Frostbite"}
@@ -45,9 +50,10 @@ var profile_path := "user://progress-v1.json"
 @onready var clearing := $Clearing
 
 var encounters := ENCOUNTER_DIRECTOR.new()
-var forests := preload("res://game/forest_progress.gd").new()
+var forests := FORESTS.new()
 var night := preload("res://game/forest_night.gd").new()
 var achievements := preload("res://game/achievement_tracker.gd").new()
+var statistics := preload("res://game/lifetime_stats.gd").new()
 var phase: Phase = Phase.PREPARATION
 var pickups: Node2D
 var banked_energy: float = 0.0
@@ -56,13 +62,16 @@ var fire_rate_level: int = 0
 var health_level: int = 0
 var energy_level: int = 0
 var proximity_level: int = 0
+var fleetfoot_level := 0
 var splash_level := 0
 var specialist_levels := {"reach": 0, "quickfire": 0, "close_guard": 0,
 	"long_lens": 0, "reload": 0, "far_sight": 0, "lob": 0, "hot_core": 0}
 var unlocked_towers: Array[String] = []
 var earned_towers: Array[String] = []
+# Keep the original save key so purchased Undertow ranks carry over to Ebb and Flow.
 var tide_levels := {"undertow": 0, "high_tide": 0, "rising_waters": 0}
 var storm_levels := {"conduction": 0, "downpour": 0, "thunderhead": 0}
+var sun_levels := {"convergence": 0, "radiance": 0, "afterglow": 0}
 var coil_levels := {"longcoil": 0, "inferno": 0, "wildfire": 0}
 var eclipse_levels := {"gravity": 0, "event_horizon": 0, "singularity": 0}
 var pulse_effect := "freeze"
@@ -91,6 +100,7 @@ var damage_taken_factor := 1.0
 # Energy and upgrades carry between runs, so eligibility belongs to the save.
 var assisted_progress := false
 var run_assisted := false
+var elemental: ELEMENTAL
 var grove_background: Node2D
 var grove_outro := 0.0
 
@@ -190,8 +200,13 @@ func lantern_max_health(extra := 0) -> float:
 	return 25.0 + 15.0 * (health_level + extra)
 
 
+func lantern_speed(extra := 0) -> float:
+	return BASE_SPEED * (1.0 + 0.05 * (fleetfoot_level + extra))
+
+
 func configure_lantern() -> void:
 	# Only called in preparation, after loading or purchasing an upgrade.
+	lantern.move_speed = lantern_speed()
 	lantern.max_health = lantern_max_health()
 	lantern.health = lantern.max_health
 
@@ -222,7 +237,7 @@ func configure_turret(turret: Node2D) -> void:
 		turret.fire_interval *= 2.0
 	elif turret.turret_type == "tidecaller":
 		turret.fire_interval *= 2.4
-		turret.push_distance = tide_stat("undertow")
+		turret.return_ratio = tide_stat("undertow") / 100.0
 		turret.wave_width = tide_stat("high_tide")
 		turret.pool_duration = tide_stat("rising_waters")
 	elif turret.turret_type == "stormglass":
@@ -238,12 +253,23 @@ func configure_turret(turret: Node2D) -> void:
 		turret.wildfire = coil_levels.wildfire
 		turret.fire_interval = CINDERCOIL.RELOAD / fire_rate_multiplier()
 		turret.attack_range = coil_stat("longcoil")
+	elif turret.turret_type == "sunspire":
+		turret.charge_speed = fire_rate_multiplier() * sun_stat("convergence")
+		turret.peak = sun_stat("radiance")
+		turret.retention = sun_stat("afterglow")
 	elif turret.turret_type == "eclipse":
 		turret.damage = 0.0
 		turret.fire_interval = ECLIPSE.RELOAD / fire_rate_multiplier()
 		turret.strength = eclipse_stat("gravity")
 		turret.radius = eclipse_stat("event_horizon")
 		turret.duration = eclipse_stat("singularity")
+	# Rebuild from base stats above so switching forests or upgrading never stacks the bonus.
+	if forests.has_advantage(turret.turret_type):
+		var multiplier := 1.0 + forests.elemental_percent / 100.0
+		if turret.turret_type == "eclipse":
+			turret.strength *= multiplier
+		else:
+			turret.damage *= multiplier
 
 
 func specialist_stat(kind: String, extra := 0) -> float:
@@ -259,7 +285,7 @@ func specialist_stat(kind: String, extra := 0) -> float:
 func tide_stat(kind: String, extra := 0) -> float:
 	var level: int = tide_levels[kind] + extra
 	match kind:
-		"undertow": return 38 + 6 * level
+		"undertow": return 20 * level
 		"high_tide": return 84 + 12 * level
 		_: return 2.0 + 0.4 * level
 
@@ -270,6 +296,14 @@ func storm_stat(kind: String, extra := 0) -> float:
 		"conduction": return 2 + level
 		"downpour": return STORMGLASS.BASE_RADIUS + 6 * level
 		_: return STORMGLASS.BASE_LIFE + STORMGLASS.BOLT_INTERVAL * level
+
+
+func sun_stat(kind: String, extra := 0) -> float:
+	var level: int = sun_levels[kind] + extra
+	match kind:
+		"convergence": return 1.0 + 0.15 * level
+		"radiance": return 2.8 + 0.2 * level
+		_: return 0.1 * level
 
 
 func coil_stat(kind: String, extra := 0) -> float:
@@ -296,6 +330,7 @@ func turret_scene(kind: String) -> PackedScene:
 		"tidecaller": return TIDECALLER_SCENE
 		"stormglass": return STORMGLASS_SCENE
 		"cindercoil": return CINDERCOIL_SCENE
+		"sunspire": return SUNSPIRE_SCENE
 		"eclipse": return ECLIPSE_SCENE
 		_: return TURRET_SCENE
 
@@ -333,7 +368,8 @@ func select_pulse(effect: String) -> bool:
 
 
 func upgrade_levels() -> Dictionary:
-	var levels := {"damage": damage_level, "fire_rate": fire_rate_level, "health": health_level, "energy": energy_level, "proximity": proximity_level}
+	var levels := {"damage": damage_level, "fire_rate": fire_rate_level, "health": health_level,
+		"energy": energy_level, "proximity": proximity_level, "fleetfoot": fleetfoot_level}
 	levels.merge(slow_levels)
 	levels.merge(specialist_levels)
 	levels.splash = splash_level
@@ -345,6 +381,8 @@ func upgrade_levels() -> Dictionary:
 		levels.merge(eclipse_levels)
 	if "cindercoil" in unlocked_towers:
 		levels.merge(coil_levels)
+	if "sunspire" in unlocked_towers:
+		levels.merge(sun_levels)
 	return levels
 
 
@@ -408,6 +446,9 @@ func buy_upgrade(kind: String) -> bool:
 		energy_level += 1
 	elif kind == "proximity":
 		proximity_level += 1
+	elif kind == "fleetfoot":
+		fleetfoot_level += 1
+		configure_lantern()
 	elif kind == "splash":
 		splash_level += 1
 	elif kind in tide_levels:
@@ -416,6 +457,8 @@ func buy_upgrade(kind: String) -> bool:
 		storm_levels[kind] += 1
 	elif kind in coil_levels:
 		coil_levels[kind] += 1
+	elif kind in sun_levels:
+		sun_levels[kind] += 1
 	elif kind in eclipse_levels:
 		eclipse_levels[kind] += 1
 	elif kind in specialist_levels:
@@ -481,6 +524,7 @@ func start_run(sky := -1) -> void:
 	pickups.reset()
 	# Snapshot the defense budget before the run. Unspent savings do not help survival.
 	run_energy_invested = defense_investment()
+	lantern.reset_damage_stats()
 	defense = []
 	for turret in get_tree().get_nodes_in_group("turrets"):
 		turret.track_run(defense, get_arena_rect().size)
@@ -504,6 +548,8 @@ func start_run(sky := -1) -> void:
 	boss_reward_notice_until = 0.0
 	autosave_elapsed = 0.0
 	phase = Phase.RUNNING
+	statistics.begin()
+	child_entered_tree.connect(statistics.observe)
 	night.begin(sky)
 	lantern.running = true
 	# Retire the placement cursor and controls once when leaving preparation.
@@ -528,6 +574,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 		lantern.set_physics_process(true)
 		pickups.set_process(true)
 	phase = Phase.RESULTS
+	child_entered_tree.disconnect(statistics.observe)
 	$TouchLayer/TouchControls.reset()
 	get_tree().paused = false
 	lantern.running = false
@@ -542,6 +589,8 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	last_run.grove_complete = grove_complete
 	last_run.boss_bonus = boss_reward_amount
 	last_run.defense = defense
+	last_run.damage_taken = lantern.damage_taken
+	last_run.forest = forests.current
 	last_run.assisted = not eligible
 	last_run.new_best = eligible and last_run.new_best
 	if eligible:
@@ -564,7 +613,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 	if victory:
 		summary = "Dawn has come · cleared in %ds · +%d energy" % [int(lantern.elapsed), int(lantern.energy)]
 	if grove_complete:
-		summary = "The Smoldering One defeated · +%d energy" % int(lantern.energy)
+		summary = "The Furnace defeated · +%d energy" % int(lantern.energy)
 	forests.finish(lantern.energy, victory)
 	banked_energy += lantern.energy
 	lantern.energy = 0.0
@@ -588,6 +637,7 @@ func end_run(voluntary: bool = false, victory: bool = false) -> void:
 func continue_to_preparation() -> void:
 	if phase != Phase.RESULTS:
 		return
+	statistics.data = statistics.snapshot(self)
 	get_node("/root/GameAudio").stop_combat()
 	get_node("/root/GameAudio").play(&"confirm")
 	phase = Phase.PREPARATION
@@ -633,7 +683,15 @@ func _clear_enemies(survivors: Array = []) -> void:
 
 
 func _set_turrets_active(active: bool) -> void:
+	if elemental:
+		elemental.free()
+		elemental = null
 	for turret in get_tree().get_nodes_in_group("turrets"):
+		if active and DisplayServer.get_name() != "headless" and forests.has_advantage(turret.turret_type) and turret.turret_type != "eclipse":
+			if not elemental:
+				elemental = ELEMENTAL.new()
+				add_child(elemental)
+			elemental.towers.append(turret)
 		turret.pickups = pickups if active else null
 		turret.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 		turret.reset_attack()
@@ -660,9 +718,12 @@ func _process(delta: float) -> void:
 func _on_final_boss_defeated() -> void:
 	# First terminal event wins. A dead lantern can never claim a clear.
 	if phase == Phase.RUNNING and lantern.health > 0.0 and encounters.final_boss_spawned:
+		statistics.defeat("snuffer")
 		achievements.unlock("defeat_snuffer")
 		_unlock_tower("eclipse", null)
 		end_run(false, true)
+		# Towers credit the lethal hit after the synchronous defeat signal returns.
+		save_progress.call_deferred()
 
 
 func _unlock_tower(kind: String, boss: Node2D) -> void:
@@ -681,18 +742,30 @@ func _unlock_tower(kind: String, boss: Node2D) -> void:
 func _on_smolder_defeated(boss: Node2D) -> void:
 	if phase != Phase.RUNNING or lantern.health <= 0 or boss_reward_earned:
 		return
+	statistics.defeat("smolder")
 	boss_reward_earned = true
 	boss_reward_amount = BOSS_ENERGY_REWARD * energy_multiplier()
 	lantern.energy += boss_reward_amount
-	# This chapter ends at the first boss. Reserve dawn and its seal for the full forest.
-	grove_outro = 2.4 if "cindercoil" in unlocked_towers else 6.5
+	boss_reward_notice_until = lantern.elapsed + 6.5
 	_unlock_tower("cindercoil", boss)
+	save_progress()
+	$GameHUD.refresh()
+	get_node("/root/GameAudio").play(&"collapse")
+
+
+func _on_furnace_defeated(boss: Node2D) -> void:
+	if phase != Phase.RUNNING or lantern.health <= 0 or grove_outro > 0:
+		return
+	statistics.defeat("furnace")
+	# Reserve dawn and its seal for the full forest.
+	grove_outro = 2.4 if "sunspire" in unlocked_towers else 6.5
+	_unlock_tower("sunspire", boss)
 	lantern.set_process(false)
 	lantern.set_physics_process(false)
 	pickups.set_process(false)
 	# A pickup or turret can deliver the final hit during its own update.
 	_finish_grove_combat.call_deferred()
-	_clear_enemies([boss, boss.trail])
+	_clear_enemies([boss])
 	night.reset()
 	save_progress()
 	$GameHUD.refresh()
@@ -708,6 +781,7 @@ func _finish_grove_combat() -> void:
 func _on_drencher_defeated(boss: Node2D = null) -> void:
 	if phase != Phase.RUNNING or lantern.health <= 0.0 or boss_reward_earned:
 		return
+	statistics.defeat("drencher")
 	boss_reward_earned = true
 	if not encounters.rainkeeper_spawned and not encounters.final_boss_spawned:
 		clearing.drencher_defeated(encounter_time())
@@ -723,6 +797,7 @@ func _on_drencher_defeated(boss: Node2D = null) -> void:
 
 func _on_rainkeeper_defeated(boss: Node2D = null) -> void:
 	if phase == Phase.RUNNING and lantern.health > 0.0:
+		statistics.defeat("rainkeeper")
 		if not encounters.final_boss_spawned:
 			clearing.rainkeeper_defeated(encounter_time())
 		achievements.unlock("defeat_rainkeeper")

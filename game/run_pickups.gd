@@ -18,7 +18,7 @@ const HINTS := [
 	"Double turret speed for 8 seconds.", "A ghost lantern boosts towers beyond your reach for 10 seconds.",
 	"Lightning hits groups of shadows for 10 seconds.", "Five lights circle you and burn enemies, even bosses, for 12 seconds.",
 	"Boosts linger for 3 seconds after you leave.", "Leave a burning trail for 12 seconds.",
-	"Block the next three hits for up to 18 seconds.", "After 1s, pull for 10s. Darkened enemies can't hurt you.",
+	"Block the next three hits for up to 18 seconds.", "After 1s, pull for 10s. Darkened enemies deal no contact damage.",
 ]
 const ICONS := preload("res://art/pickups.svg")
 const GLOW := preload("res://art/glow.svg")
@@ -36,6 +36,7 @@ const FROST_WAVE_TIME := 0.62
 const ENEMY := preload("res://enemies/enemy.gd")
 const CINDER := preload("res://ashen/cinder.gd")
 const BURROWER := preload("res://ashen/burrower.gd")
+const GIANT := preload("res://ashen/giant.gd")
 const CHARGER := preload("res://enemies/charger.gd")
 const DISK := preload("res://art/eclipse.gd")
 const DISK_RADIUS := 70.0
@@ -267,6 +268,7 @@ func _collect() -> void:
 	if not active or main.phase != main.Phase.RUNNING or main.lantern.health <= 0.0:
 		return
 	active = false
+	main.statistics.run_pickups += 1
 	_discover(kind)
 	# The first strike supplies Thunderstorm's sound.
 	if kind != Kind.THUNDER:
@@ -521,6 +523,8 @@ func _pull_strength(enemy: Node2D) -> float:
 		return 2.0 if enemy.fragment else 1.0
 	if enemy is CHARGER or enemy is BURROWER:
 		return 0.5
+	if enemy is GIANT:
+		return GIANT.VORTEX_RESPONSE
 	return 1.0 if enemy.get_script() == ENEMY else 0.0
 
 
@@ -535,7 +539,8 @@ func _tick_area_effects(burning: bool, pull: float) -> void:
 		var point: Vector2 = enemy.position
 		var strength := _pull_strength(enemy) if pull > 0 else 0.0
 		if strength > 0 and point.distance_squared_to(vortex.position) < PULL_RADIUS * PULL_RADIUS:
-			if not enemy.frozen:
+			# Keep the hammer planted on the fracture warning until impact.
+			if not enemy.frozen and not (enemy is GIANT and enemy.windup > 0):
 				enemy.position = point.move_toward(vortex.position, 16 * pull * strength)
 			enemy.release_grace = 0.0
 			enemy.black_hole = self

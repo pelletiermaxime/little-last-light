@@ -13,6 +13,8 @@ var digging := 0.0
 
 
 func _ready() -> void:
+	contact_source = "burrower"
+	contact_attack = "Chase"
 	rime_radius = 30.0
 	max_health = 48.0
 	speed = 106.0

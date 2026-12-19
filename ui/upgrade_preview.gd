@@ -5,6 +5,7 @@ const WOODS = preload("res://art/clearing.png")
 const LANTERN = preload("res://art/lantern.svg")
 const ENEMY = preload("res://enemies/enemy.gd")
 const WATER = preload("res://art/drencher.gd")
+const TIDE := preload("res://turrets/tidecaller.gd")
 const PORTRAIT = preload("res://ui/codex_portrait.gd")
 const HALF := 3.3
 const TOWER_POSITION := Vector2(-130, 0)
@@ -30,6 +31,7 @@ const ECLIPSE := preload("res://turrets/eclipse.gd")
 const COIL := preload("res://turrets/cindercoil.gd")
 const SPARK_OFFSETS := [Vector2(36, 0), Vector2(32, -44), Vector2(47, 49)]
 var pet := COIL.PET.new()
+var solar := preload("res://art/sunspire.gd").new()
 var ribbon := Node2D.new()
 var route := Curve2D.new()
 var vortex := ECLIPSE.DISK.new()
@@ -51,6 +53,9 @@ func _ready() -> void:
 	ribbon.draw.connect(_draw_ribbon)
 	add_child(ribbon)
 	add_child(pet)
+	add_child(solar)
+	solar.z_index = 0
+	solar.hide()
 	add_child(portrait)
 	portrait.add_child(sparks)
 	vortex.material.set_shader_parameter("illustration", 1.0)
@@ -90,6 +95,7 @@ func configure(panel, heading: String, accent: Color, description: String) -> vo
 		tab_portrait.pose()
 	tab_portrait = workshop.portraits.get(panel.category)
 	pet.visible = tower == "cindercoil"
+	solar.visible = tower == "sunspire"
 	ribbon.visible = pet.visible
 	if pet.visible:
 		pet.rest()
@@ -99,6 +105,8 @@ func configure(panel, heading: String, accent: Color, description: String) -> vo
 	rank = panel.levels[kind]
 	capped = rank == game.upgrade_cap(kind)
 	pass_duration = game.eclipse_stat("singularity") + 0.8 if tower == "eclipse" else HALF
+	if solar.visible:
+		pass_duration = 5.4
 	clock = 0.0
 	portrait.entry = tower
 	portrait.visible = panel.category != "lantern" or kind == "proximity"
@@ -156,9 +164,11 @@ func _draw() -> void:
 	elif workshop.category == "ember":
 		_coal(t, extra)
 	elif workshop.category == "tidecaller":
-		_wave(t, extra)
+		_wave(1.02 if display.reduce_effects and kind == "undertow" else t, extra)
 	elif workshop.category == "cindercoil":
 		_coil(t, extra)
+	elif workshop.category == "sunspire":
+		_sunspire(t, extra)
 	elif workshop.category == "eclipse":
 		_eclipse(t, extra)
 	elif workshop.category == "stormglass":
@@ -181,6 +191,33 @@ func _draw() -> void:
 	draw_style_box(frame, area)
 
 
+func _sunspire(t: float, extra: int) -> void:
+	var speed: float = game.sun_stat("convergence", extra if kind == "convergence" else 0)
+	var peak: float = game.sun_stat("radiance", extra if kind == "radiance" else 0)
+	var retain: float = game.sun_stat("afterglow", extra if kind == "afterglow" else 0)
+	var duration: float = 4.0 / (speed * game.fire_rate_multiplier())
+	var first := Vector2(104, -21 if kind == "afterglow" else 0)
+	var second := Vector2(59, 28)
+	var point := first
+	var focus := minf(1, t / duration)
+	var opened := smoothstep(0, 0.26, t)
+	if kind == "afterglow":
+		_shadow(second, 1.0 - clampf(t - 4.35, 0, 1) * 0.42)
+		if t >= 4:
+			point = second
+			focus = minf(1, retain + maxf(0, t - 4.35) / duration)
+			opened = smoothstep(4.35, 4.52, t)
+	_shadow(first, maxf(0, 1 - t / 4) if kind == "afterglow" else maxf(0.05, 1 - focus * peak * 0.24))
+	var factor := _scale_factor()
+	solar.scale = Vector2.ONE * factor * 1.5
+	solar.position = size / 2 + TOWER_POSITION * factor
+	solar.motion = not display.reduce_effects
+	solar.power = peak / 2.8
+	solar.pose(motion_time, focus, opened, (point - TOWER_POSITION) / 1.5 if opened > 0 else Vector2.INF)
+	_pose(focus, 0)
+	draw_string(font, Vector2(-84, 56), "%d%% focus   ·   ×%.2f damage" % [roundi(focus * 100), lerpf(0.4, peak, focus)], HORIZONTAL_ALIGNMENT_CENTER, 310, 16, tint)
+
+
 func _shadow(point: Vector2, hp := 1.0, flash := 0.0) -> void:
 	if hp <= 0:
 		for i in 9:
@@ -194,6 +231,17 @@ func _shadow(point: Vector2, hp := 1.0, flash := 0.0) -> void:
 
 func _lantern(t: float, value: float) -> void:
 	var point := Vector2(-58, 0) if kind == "proximity" else Vector2.ZERO
+	if kind == "fleetfoot":
+		# The faint lantern follows the same route at the original speed.
+		var base: float = game.BASE_SPEED
+		var distance := base * pass_duration / 2
+		var elapsed := fmod(t, pass_duration / 2)
+		var direction := 1.0 if t < pass_duration / 2 else -1.0
+		point.x = direction * (minf(distance, elapsed * value) - distance / 2)
+		var ghost := Vector2(direction * (elapsed * base - distance / 2), 0)
+		draw_line(Vector2(-distance / 2, 0), Vector2(distance / 2, 0), Color(MENU.GOLD, 0.35), 2)
+		draw_texture_rect(LANTERN, Rect2(ghost - Vector2.ONE * 28, Vector2.ONE * 56), false, Color(1, 1, 1, 0.32))
+		draw_string(font, Vector2(-120, 54), "+%d%% movement speed" % roundi((value / base - 1) * 100), HORIZONTAL_ALIGNMENT_CENTER, 240, 15, MENU.PALE)
 	var extent := Vector2.ONE * (154 + 9 * sin(t * 4))
 	draw_texture_rect(MENU.GLOW, Rect2(point - extent / 2, extent), false, Color("#ffac45ac"))
 	draw_texture_rect(LANTERN, Rect2(point - Vector2.ONE * 28, Vector2.ONE * 56), false)
@@ -464,7 +512,7 @@ func _storm(t: float, extra: int) -> void:
 
 func _wave(t: float, extra: int) -> void:
 	var width: float = game.tide_stat("high_tide", extra if kind == "high_tide" else 0)
-	var push: float = game.tide_stat("undertow", extra if kind == "undertow" else 0)
+	var ratio: float = game.tide_stat("undertow", extra if kind == "undertow" else 0) / 100.0
 	var duration: float = game.tide_stat("rising_waters", extra if kind == "rising_waters" else 0)
 	var front := t * 320
 	_pose(smoothstep(0, HALF - 0.3, t), maxf(0, 1 - t * 4))
@@ -472,18 +520,25 @@ func _wave(t: float, extra: int) -> void:
 		var fade := clampf((duration - (front - i) / 320) * 3, 0, 1)
 		if i <= front:
 			draw_texture_rect_region(WATER.ATLAS, Rect2(-169 + i, -28, 78, 56), WATER.region(WATER.Tile.POOL), Color(0.55, 1.4, 1.1, fade * 0.5))
-	if front < 240:
+	var returning := ratio > 0 and front >= 240
+	var distance := 480.0 - front if returning else front
+	if distance > 0 and distance < 240:
 		var crest := PackedVector2Array()
 		for i in 25:
 			var h := i / 12.0 - 1
-			crest.append(Vector2(front - 130 - h * h * 17 + sin(i + t * 16) * 2, h * width * 0.5))
-		draw_polyline(crest, Color(tint, 0.6), 9, true)
+			var arc := h * h * 17 * (1 if returning else -1)
+			crest.append(Vector2(distance - 130 + arc + sin(i + t * 16) * 2, h * width * 0.5))
+		draw_polyline(crest, MENU.GOLD if returning else Color(tint, 0.6), 9, true)
 		draw_polyline(crest, Color.WHITE, 2, true)
 	for i in 3:
 		var y: float = (i - 1) * (game.tide_stat("high_tide") * 0.5 + 3 if kind == "high_tide" else 38)
 		var hit := front >= 150 and absf(y) <= width / 2
-		var shift := push * smoothstep(150, 210, front) if hit else 0.0
+		var shift := TIDE.PUSH_DISTANCE * smoothstep(150, 210, front) if hit else 0.0
 		var hp := 0.55 if hit else 1.0
+		var flash := 0.0
+		if hit and returning and distance <= 150 + shift - t * 16:
+			hp -= 0.45 * ratio
+			flash = clampf(1.0 - (150 + shift - t * 16 - distance) / 50.0, 0, 1)
 		if i == 1:
 			hp -= 0.10 * floorf(clampf(t - 0.47, 0, duration) / 0.5)
-		_shadow(Vector2(20 + shift - t * 16, y), hp)
+		_shadow(Vector2(20 + shift - t * 16, y), hp, flash)

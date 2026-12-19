@@ -85,7 +85,7 @@ func _advance_charge(delta: float) -> void:
 				if black_hole:
 					update_capture()
 				if not captured:
-					target.take_damage(charge_damage)
+					target.take_damage(charge_damage, "charger", "Charge")
 				queue_redraw()
 				return
 		remaining -= step

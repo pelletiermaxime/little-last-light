@@ -83,7 +83,7 @@ func _process(delta: float) -> void:
 				if here.distance_to(Geometry2D.get_closest_point_to_segment(here, a, b)) <= RADIUS:
 					hit = true
 					var before: float = lamp.health
-					lamp.take_damage(DAMAGE)
+					lamp.take_damage(DAMAGE, "giant", "Hammer fracture")
 					lamp_hit.emit(before - lamp.health)
 					break
 			if hit:

@@ -9,7 +9,7 @@ static func setup(prep) -> void:
 	var rows := {
 		prep.place_button: "tower", prep.upgrades_button: "upgrade",
 		prep.map_button: "map", prep.codex_button: "spark",
-		prep.records_button: "records", prep.achievements_button: "trophy",
+		prep.records_button: "records", prep.statistics_button: "statistics", prep.achievements_button: "trophy",
 		prep.settings_button: "gear", prep.build.quit_button: "door"
 	}
 	for button: Button in rows:
@@ -97,6 +97,10 @@ static func _icon(canvas: CanvasItem, kind: String, x: float, y: float, c: Color
 			_path(canvas, [Vector2(-7, -10), Vector2(7, -10), Vector2(7, 9), Vector2(0, 5), Vector2(-7, 9), Vector2(-7, -10)], c)
 			_path(canvas, [Vector2(-10, -10), Vector2(10, -10)], c)
 			MENU.diamond(canvas, Vector2(0, -3), 4, c)
+		"statistics":
+			for i in 3:
+				var height := [9, 19, 14][i] as int
+				canvas.draw_rect(Rect2(-9 + 7 * i, 9 - height, 4, height), c)
 		"trophy":
 			_path(canvas, [Vector2(-6, -9), Vector2(6, -9), Vector2(5, -1), Vector2(3, 2), Vector2(0, 4), Vector2(-3, 2), Vector2(-5, -1), Vector2(-6, -9)], c)
 			for s in [-1, 1]:

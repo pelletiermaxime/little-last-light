@@ -16,7 +16,7 @@ const EFFECTS := {
 	K.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
 	K.WILDFIRE: "Leave a burning trail for shadows to cross.",
 	K.GUARDIAN: "Each of three shields blocks a hit and protects you for half a second.",
-	K.BLACK_HOLE: "The core burns trapped enemies. Fragments rush in. Giants and bosses are immune.",
+	K.BLACK_HOLE: "The core burns enemies. Giants drift slowly and brace to slam. Bosses are immune.",
 }
 var progress := STYLE.label("", 16, MENU.GOLD)
 var grid := GridContainer.new()

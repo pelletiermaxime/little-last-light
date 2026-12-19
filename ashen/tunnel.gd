@@ -150,7 +150,7 @@ func _breach() -> void:
 		get_parent().add_child(enemy)
 	var before: float = lamp.health
 	if mark.distance_to(lamp.position) <= RADIUS:
-		lamp.take_damage(DAMAGE)
+		lamp.take_damage(DAMAGE, "burrower", "Emergence")
 	breached.emit(repeat, before - lamp.health)
 
 

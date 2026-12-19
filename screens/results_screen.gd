@@ -19,8 +19,10 @@ var content: VBoxContainer
 var continue_button: Button
 var page_button: Button
 var showing_records := false
-@onready var defense = $Overlay/Card/Content/DefenseStats
-@onready var defense_button: Button = $Overlay/Card/Content/DefenseButton
+@onready var run_stats = $Overlay/Card/Content/RunStats
+@onready var defense = run_stats.get_node("DefenseStats")
+@onready var actions: BoxContainer = $Overlay/Card/Content/Actions
+@onready var defense_button: Button = actions.get_node("DefenseButton")
 var dawn_tween: Tween
 var defeat_tween: Tween
 var normal_overlay_color: Color
@@ -40,8 +42,8 @@ func _ready() -> void:
 	best = $Overlay/Card/Content/SummaryPage/Best
 	content = $Overlay/Card/Content/RecordsHost
 	save_notice = $Overlay/Card/Content/SaveNotice
-	page_button = $Overlay/Card/Content/PageButton
-	continue_button = $Overlay/Card/Content/ContinueButton
+	page_button = actions.get_node("PageButton")
+	continue_button = actions.get_node("ContinueButton")
 	MENU.link(page_button)
 	MENU.link(defense_button, MENU.ICE)
 	defense_button.pressed.connect(func(): show_page(false, not defense.visible))
@@ -64,15 +66,20 @@ func show_page(records: bool, report := false) -> void:
 	showing_records = records
 	summary_page.visible = not detail
 	content.visible = records
+	run_stats.visible = report
 	defense.visible = report
 	defense_button.visible = not records
 	page_button.visible = not report
-	defense_button.text = "Back to summary" if report else "Defense stats"
+	defense_button.text = "Back to summary" if report else "Run stats"
+	actions.vertical = not report
+	continue_button.size_flags_horizontal = Control.SIZE_FILL if report else Control.SIZE_EXPAND_FILL
+	actions.move_child(defense_button, 0 if report else -1)
+	for button in [defense_button, continue_button]:
+		button.custom_minimum_size.x = 216 if report else 0
 	if report:
-		defense.present(main.last_run)
-	$Overlay/Card/Content/RecordsCrest.visible = detail
-	$Overlay/Card/Content/RecordsHeading.visible = detail
-	$Overlay/Card/Content/RecordsHeading.text = "Defense stats" if report else "Records"
+		run_stats.present(main.last_run)
+	$Overlay/Card/Content/RecordsCrest.visible = records
+	$Overlay/Card/Content/RecordsHeading.visible = records
 	page_button.text = "Back to summary" if records else ("Leaderboard & publish record" if not main.leaderboard_profile.pending.is_empty() else "Leaderboard")
 	if detail:
 		card.add_theme_stylebox_override("panel", MENU.panel(22))
@@ -85,6 +92,8 @@ func show_page(records: bool, report := false) -> void:
 	if changed and overlay.visible:
 		if records:
 			main.get_node("Controls").focus_default()
+		elif report and run_stats.selected_button():
+			run_stats.selected_button().grab_focus()
 		elif report or was_report:
 			defense_button.grab_focus()
 		else:
@@ -96,7 +105,10 @@ func _layout() -> void:
 	if not is_inside_tree() or not overlay.visible:
 		return
 	var viewport_size := get_viewport().get_visible_rect().size
-	var width := 640 if defense.visible else (560 if showing_records else 448)
+	var width := 560 if showing_records else 448
+	if defense.visible:
+		run_stats.arrange(viewport_size.x < viewport_size.y)
+		width = int(run_stats.custom_minimum_size.x) + 44
 	card.size = Vector2(minf(width, viewport_size.x - 32), 0)
 	STYLE.fit_card(card, viewport_size)
 	if summary_page.visible:
@@ -123,14 +135,14 @@ func show_results() -> void:
 	if run.new_best:
 		record.text = "The Snuffer defeated  ·  New fastest clear!" if won else "New personal best!"
 	if grove_complete:
-		record.text = "The Smoldering One defeated"
+		record.text = "The Furnace defeated"
 	record.visible = not record.text.is_empty()
 	var caption := "Clear time" if won else ("Run time" if run.voluntary or run.duration > main.night_duration() else "Time survived")
 	stats.update_values(hud.format_time(run.duration), run.energy, caption)
 	var bonus: Label = summary_page.get_node("Bonus")
 	var rewards: Array[String] = []
 	if run.boss_bonus > 0:
-		var boss := "Smoldering One" if grove_complete else "Drencher"
+		var boss := "Smoldering One" if run.forest == main.forests.GROVE else "Drencher"
 		rewards.append("Includes %d energy from the %s" % [int(run.boss_bonus), boss])
 	if not main.earned_towers.is_empty():
 		var names: Array = main.earned_towers.map(func(kind): return kind.capitalize())

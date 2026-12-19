@@ -19,6 +19,8 @@ func check() -> void:
 	var results = scene.get_node("ResultsScreen")
 	scene.start_run()
 	var turret = scene.get_node("Turret")
+	scene.lantern.position = turret.position
+	turret._process(30.75)
 	turret.record_hit(2.5)
 	turret.record_hit(1)
 	scene.lantern.elapsed = 123.0
@@ -27,7 +29,8 @@ func check() -> void:
 	assert(scene.phase == scene.Phase.RESULTS and results.overlay.visible)
 	assert(results.stats.duration.text == "02:03" and results.stats.energy.text == "+77")
 	results.defense_button.pressed.emit()
-	assert(results.defense.totals.damage == {"count":1, "damage":3.5, "hits":2})
+	assert(results.defense.totals.damage == {"count":1, "damage":3.5, "hits":2, "boost_seconds":30.75})
+	assert(results.defense._boost_text(results.defense.totals.damage) == "25%")
 	results.defense_button.pressed.emit()
 	assert(results.stats.time_caption.text == "Time survived" and results.forest.visible)
 	assert(panel.get_parent() == results.content and panel.publish.visible)
@@ -48,6 +51,7 @@ func check() -> void:
 	scene.start_run()
 	scene.lantern.elapsed = 150.0
 	assert(turret.performance.hits == 0 and turret.performance.damage == 0)
+	assert(turret.performance.boost_seconds == 0 and scene.last_run.defense[0].boost_seconds == 30.75)
 	assert(scene.last_run.defense[0].hits == 2)
 	scene.lantern.energy = 9.0
 	scene.get_node("PauseScreen").pause()

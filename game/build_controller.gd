@@ -18,6 +18,7 @@ var ember_button: Button
 var tide_button := Button.new()
 var storm_button := Button.new()
 var coil_button := Button.new()
+var sun_button := Button.new()
 var eclipse_button := Button.new()
 var placement_type: String = "damage"
 var cancel_button: Button
@@ -83,6 +84,10 @@ func _ready() -> void:
 	actions.add_child(coil_button)
 	actions.move_child(coil_button, eclipse_button.get_index() + 1)
 	coil_button.pressed.connect(begin_placement.bind("cindercoil"))
+	sun_button.name = "SunspireButton"
+	actions.add_child(sun_button)
+	actions.move_child(sun_button, coil_button.get_index() + 1)
+	sun_button.pressed.connect(begin_placement.bind("sunspire"))
 	cancel_button.pressed.connect(cancel_placement)
 	start_button.pressed.connect(main.start_tonight)
 	sell_button.pressed.connect(sell_selected_turret)
@@ -221,7 +226,7 @@ func _update_interface() -> void:
 	cancel_button.text = "Cancel (%s)" % ("Back" if using_controller else "Esc")
 	start_button.text = "Start run (%s)" % ("Menu" if using_controller else "Enter")
 	var unavailable: bool = placing or main.banked_energy < turret_cost()
-	for button in [build_button, pulse_button, sniper_button, ember_button, tide_button, storm_button, eclipse_button, coil_button]:
+	for button in [build_button, pulse_button, sniper_button, ember_button, tide_button, storm_button, eclipse_button, coil_button, sun_button]:
 		button.disabled = unavailable
 	var preparation := main.get_node_or_null("PreparationUI")
 	if preparation != null and preparation.is_node_ready():

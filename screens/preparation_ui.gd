@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS, CODEX, MAP }
+enum View { HOME, PLACEMENT, UPGRADES, RECORDS, ACHIEVEMENTS, CODEX, MAP, STATISTICS }
 const STYLE = preload("res://ui/ui_style.gd")
 const MENU = preload("res://ui/night_menu.gd")
 const CREST = preload("res://ui/night_crest.gd")
@@ -9,6 +9,7 @@ const DIALOGS := {
 	View.RECORDS: ["Records", CREST.Motif.BOOK],
 	View.ACHIEVEMENTS: ["Achievements", CREST.Motif.MEDAL],
 	View.CODEX: ["Codex", CREST.Motif.BOOK],
+	View.STATISTICS: ["Lifetime statistics", CREST.Motif.DAWN],
 }
 
 var main: Node2D
@@ -43,12 +44,15 @@ var pulse_heading := Label.new()
 var effects := {}
 var proximity_button: Button
 var placement_stats: Dictionary = {}
+var placement_bonuses := {}
 var watchlight_stats := ""
 var touch_scroll: ScrollContainer
 var achievements_button: Button
 var achievements_page: VBoxContainer
 @onready var codex_button := $Card/Padding/Content/Footer/CodexButton
 var codex_page := preload("res://screens/codex_page.gd").new()
+@onready var statistics_button := $Card/Padding/Content/Footer/StatisticsButton
+var statistics_page := preload("res://screens/statistics_page.gd").new()
 @onready var counters := $Card/Padding/Content/Counters
 @onready var refuge := $Card/Padding/Content/Refuge
 @onready var divider := $Card/Padding/Content/Divider
@@ -118,6 +122,9 @@ func _ready() -> void:
 	codex_button.pressed.connect(func(): open_view(View.CODEX))
 	content.add_child(codex_page)
 	content.move_child(codex_page, footer.get_index())
+	statistics_button.pressed.connect(func(): open_view(View.STATISTICS))
+	content.add_child(statistics_page)
+	content.move_child(statistics_page, footer.get_index())
 	show_button = $ShowButton
 	place_button.pressed.connect(func(): open_view(View.PLACEMENT))
 	upgrades_button.pressed.connect(func(): open_view(View.UPGRADES))
@@ -177,7 +184,7 @@ func setup_achievements() -> void:
 func _create_placement_stats() -> void:
 	var buttons := {"damage": build.build_button, "pulse": build.pulse_button, "sniper": build.sniper_button,
 		"ember": build.ember_button, "tidecaller": build.tide_button, "stormglass": build.storm_button,
-		"eclipse": build.eclipse_button, "cindercoil": build.coil_button}
+		"eclipse": build.eclipse_button, "cindercoil": build.coil_button, "sunspire": build.sun_button}
 	for kind in buttons:
 		# Read the scene defaults once, before upgrades or proximity are applied.
 		var turret: Node2D = main.turret_scene(kind).instantiate()
@@ -193,6 +200,9 @@ func _create_placement_stats() -> void:
 		elif kind == "stormglass":
 			text = "3 clouds · %.0f range · %.1fs reload\n%.1fs storms · %d lightning jumps" % [turret.attack_range, turret.fire_interval, turret.duration, turret.jumps]
 			buttons[kind].add_theme_color_override("font_color", Color("#92baff"))
+		elif kind == "sunspire":
+			text = "%.0f range · Solar Lance\nFocuses on the highest HP target" % turret.attack_range
+			buttons[kind].add_theme_color_override("font_color", Color("#ffdb77"))
 		elif kind == "cindercoil":
 			text = "%.0f range · %.1fs reload\n3s fire trail · 1s burn" % [turret.attack_range, turret.fire_interval]
 			buttons[kind].add_theme_color_override("font_color", Color("#ffac64"))
@@ -208,7 +218,32 @@ func _create_placement_stats() -> void:
 		actions.add_child(label)
 		actions.move_child(label, buttons[kind].get_index() + 1)
 		placement_stats[kind] = label
+		if kind in main.BOSS_TOWERS:
+			var heat: bool = kind in main.forests.GROVE_TOWERS
+			var tint := Color("#ffc476") if heat else Color("#86eaf5")
+			var bonus := STYLE.label("", 13, tint)
+			bonus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			actions.add_child(bonus)
+			actions.move_child(bonus, label.get_index() + 1)
+			placement_bonuses[kind] = bonus
+			buttons[kind].draw.connect(_element_icon.bind(buttons[kind], bonus, heat, tint))
 		turret.free()
+
+
+func _element_icon(button: Button, bonus: Label, heat: bool, tint: Color) -> void:
+	if not bonus.visible:
+		return
+	var center := Vector2(17, button.size.y * 0.5)
+	button.draw_texture_rect(preload("res://art/glow.svg"), Rect2(center - Vector2.ONE * 15, Vector2.ONE * 30), false, Color(tint, 0.65))
+	button.draw_set_transform(center)
+	if heat:
+		button.draw_colored_polygon([Vector2(-6, 2), Vector2(-5, -4), Vector2(-3, -1), Vector2(0, -9),
+			Vector2(3, -2), Vector2(5, -4), Vector2(6, 2), Vector2(3, 6), Vector2(-3, 6)], Color("#ff842f"))
+	else:
+		button.draw_colored_polygon([Vector2(-5, 1), Vector2(0, -8), Vector2(5, 1)], tint)
+	button.draw_circle(Vector2(0, 2), 5, tint, true, -1, true)
+	button.draw_circle(Vector2(-1, 3), 2.4, Color("#fff5c2") if heat else Color("#ebffff"), true, -1, true)
+	button.draw_set_transform(Vector2.ZERO)
 
 
 func open_view(next: View) -> void:
@@ -244,6 +279,8 @@ func go_back() -> void:
 			upgrades_button.grab_focus()
 		View.RECORDS:
 			records_button.grab_focus()
+		View.STATISTICS:
+			statistics_button.grab_focus()
 		View.ACHIEVEMENTS:
 			achievements_button.grab_focus()
 		View.CODEX:
@@ -302,6 +339,8 @@ func refresh() -> void:
 	if not is_instance_valid(card):
 		return
 	var preparing: bool = main.phase == main.Phase.PREPARATION
+	if main.lantern:
+		main.lantern.visible = not (preparing and view == View.PLACEMENT)
 	forest_map.visible = preparing and view == View.MAP
 	card.visible = preparing and view != View.MAP and not (view == View.PLACEMENT and controls_hidden)
 	forest.visible = preparing and view == View.HOME
@@ -339,6 +378,10 @@ func refresh() -> void:
 	var upgrades := view == View.UPGRADES
 	var records := view == View.RECORDS
 	var achievements := view == View.ACHIEVEMENTS
+	statistics_button.visible = home
+	statistics_page.visible = view == View.STATISTICS
+	if statistics_page.visible:
+		statistics_page.refresh(main, touch)
 	codex_button.visible = home
 	codex_page.visible = view == View.CODEX
 	if codex_page.visible:
@@ -376,6 +419,14 @@ func refresh() -> void:
 	build.coil_button.visible = placement and "cindercoil" in main.unlocked_towers
 	build.coil_button.text = "Cindercoil · " + cost
 	placement_stats.cindercoil.visible = build.coil_button.visible
+	build.sun_button.visible = placement and "sunspire" in main.unlocked_towers
+	build.sun_button.text = "Sunspire · " + cost
+	placement_stats.sunspire.visible = build.sun_button.visible
+	for kind in placement_bonuses:
+		var bonus: Label = placement_bonuses[kind]
+		bonus.visible = placement_stats[kind].visible and main.forests.has_advantage(kind)
+		if bonus.visible:
+			bonus.text = "%s  ·  %s" % [main.forests.REGIONS[main.forests.current].title, main.forests.advantage_text(kind)]
 	build.cancel_button.visible = placement and build.placing
 	build.cancel_button.text = "Cancel placement" if build.using_controller else "Cancel placement · Esc"
 	back_button.text = "Done" if build.using_controller else "Done · Esc"
@@ -408,7 +459,7 @@ func refresh() -> void:
 	title.add_theme_font_size_override("font_size", 18)
 	balance.add_theme_font_size_override("font_size", 14 if upgrades else 16)
 	description.add_theme_font_size_override("font_size", 14 if upgrades else 16)
-	content.add_theme_constant_override("separation", 8 if upgrades or records or codex_page.visible else 12)
+	content.add_theme_constant_override("separation", 8 if upgrades or records or codex_page.visible or statistics_page.visible else 12)
 	actions.add_theme_constant_override("v_separation", 4 if placement and not main.unlocked_towers.is_empty() else 12)
 	if placement and not main.unlocked_towers.is_empty():
 		content.add_theme_constant_override("separation", 5)
@@ -448,6 +499,8 @@ func refresh() -> void:
 	var height := minf(440, size.y - 32) if placement else 0.0
 	if codex_page.visible:
 		width = 920
+	if statistics_page.visible:
+		width = 824
 	if upgrades:
 		width = 1040
 	if touch:
@@ -473,7 +526,7 @@ func refresh() -> void:
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE if placement else Control.MOUSE_FILTER_PASS
 	for parent in [actions, footer]:
 		for child in parent.get_children():
-			if child is Button and child not in [build.start_button, place_button, upgrades_button, map_button, codex_button, records_button, achievements_button, settings_button, build.quit_button, back_button]:
+			if child is Button and child not in [build.start_button, place_button, upgrades_button, map_button, codex_button, records_button, statistics_button, achievements_button, settings_button, build.quit_button, back_button]:
 				for state in ["normal", "hover", "pressed", "disabled"]:
 					var style = child.get_theme_stylebox(state)
 					style.bg_color.a = 0.45 if placement else 1.0

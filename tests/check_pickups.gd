@@ -47,7 +47,7 @@ func check() -> void:
 		pickups.Kind.AFTERGLOW: "Boosts linger for 3 seconds after you leave.",
 		pickups.Kind.WILDFIRE: "Leave a burning trail for 12 seconds.",
 		pickups.Kind.GUARDIAN: "Block the next three hits for up to 18 seconds.",
-		pickups.Kind.BLACK_HOLE: "After 1s, pull for 10s. Darkened enemies can't hurt you.",
+		pickups.Kind.BLACK_HOLE: "After 1s, pull for 10s. Darkened enemies deal no contact damage.",
 	}
 	var colors := []
 	expect(pickups.ICONS.get_width() == pickups.ICONS.get_height() * hints.size(), "A square icon for each pickup")

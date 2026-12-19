@@ -26,12 +26,12 @@ func check() -> void:
 	for key in ["damage", "pulse", "sniper", "ember"]:
 		var row = fresh.codex_page.rows[key]
 		assert(row.info.is_visible_in_tree() and row.portrait.revealed)
-	assert(fresh.codex_page.sections.back().progress.text == "4 / 8 unlocked")
+	assert(fresh.codex_page.sections.back().progress.text == "4 / 9 unlocked")
 	for i in 6:
 		await process_frame
 	var tower_size: Vector2 = fresh.codex_page.pages.size
 	var back_position: Vector2 = fresh.back_button.global_position
-	for key in ["tidecaller", "stormglass", "eclipse", "cindercoil"]:
+	for key in game.BOSS_TOWERS:
 		var row = fresh.codex_page.rows[key]
 		assert(row.unknown.text == "Locked" and row.unknown.is_visible_in_tree())
 		assert(row.portrait.tinted_lock and not row.portrait.revealed and not row.info.visible)
@@ -114,7 +114,7 @@ func check() -> void:
 		game.continue_to_preparation()
 	assert(game.encounters.seen.size() == 10 + NIGHT.Skies.size())
 	prep.codex_button.pressed.emit()
-	assert(codex.sections.back().progress.text == "5 / 8 unlocked")
+	assert(codex.sections.back().progress.text == "5 / 9 unlocked")
 	assert(codex.rows.stormglass.unknown.text == "Defeat the Rainkeeper")
 	assert(codex.rows.eclipse.unknown.text == "Defeat the Snuffer")
 	for tab in [2, 4, 5]:
@@ -123,7 +123,7 @@ func check() -> void:
 			await process_frame
 		assert(codex.pages.size == tower_size and prep.back_button.global_position.is_equal_approx(back_position))
 	for key in codex.rows:
-		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse", "cindercoil", "cinder", "burrower", "giant", "smolder"]))
+		assert(codex.rows[key].portrait.revealed == (key not in ["stormglass", "eclipse", "cindercoil", "sunspire", "cinder", "burrower", "giant", "smolder", "furnace"]))
 	game.unlocked_towers.assign(game.BOSS_TOWERS)
 	codex.refresh(game, false)
 	for i in 6:

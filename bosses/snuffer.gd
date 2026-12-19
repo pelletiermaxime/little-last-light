@@ -128,6 +128,7 @@ func _emit_droplet(direction: Vector2, projectile_speed: float, color: Color) ->
 	if get_tree().get_nodes_in_group("enemy_projectiles").size() >= MAX_PROJECTILES:
 		return
 	var droplet := DROPLET.new()
+	droplet.attack = "Droplet ring" if attack == Attack.RINGS else "Aimed volley"
 	droplet.target = target
 	droplet.velocity = direction * projectile_speed * assist_movement_factor
 	droplet.tint = color

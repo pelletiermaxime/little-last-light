@@ -64,7 +64,7 @@ func _process(delta: float) -> void:
 			effects._kick(1.05)
 			effects.set_process(true)
 		if global_position.distance_squared_to(game.lantern.global_position) <= RADIUS * RADIUS:
-			game.lantern.take_damage(DAMAGE)
+			game.lantern.take_damage(DAMAGE, "shadow_strike", "Eruption")
 	if age > warning + 0.9:
 		queue_free()
 	queue_redraw()

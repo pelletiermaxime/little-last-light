@@ -47,6 +47,7 @@ func check() -> void:
 	assert(get_nodes_in_group("enemy_projectiles")[7].velocity.y > 200, "Next volley aims at the new position")
 	boss._process(2.24)
 	assert(boss.attack == boss.Attack.RECOVERY)
+	assert(first.attack == "Aimed volley")
 	assert(get_nodes_in_group("enemy_projectiles").size() == 40, "Eight five-shot volleys, no skipped boundaries")
 	clear_projectiles()
 	boss._process(boss.remaining)
@@ -55,6 +56,7 @@ func check() -> void:
 	boss._process(1.0)
 	var normal_ring_count := get_nodes_in_group("enemy_projectiles").size()
 	assert(normal_ring_count == 36, "Full circle has no omitted sector")
+	assert(get_first_node_in_group("enemy_projectiles").attack == "Droplet ring")
 	for index in range(normal_ring_count):
 		var droplet = get_nodes_in_group("enemy_projectiles")[index]
 		var expected := Vector2.from_angle(ring_start + TAU * index / 36.0)

@@ -4,6 +4,7 @@ extends MultiMeshInstance2D
 # landing from this pausable clock, independent of encounter randomness.
 const DROPS := [0, 420, 1050]
 const LIGHT_LIMIT := 12
+const RAIN_GAIN := 0.70
 @onready var display := get_node("/root/DisplaySettings")
 @onready var audio := get_node("/root/GameAudio")
 @onready var lantern := get_node("../../Lantern")
@@ -165,7 +166,7 @@ func _mix() -> void:
 	if intensity == 0.0:
 		rainfall.stop()
 		return
-	rainfall.volume_linear = gain * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
+	rainfall.volume_linear = gain * RAIN_GAIN * sqrt(intensity) * (0.22 + absf(gust) * 0.14)
 	if not rainfall.playing and AudioServer.get_driver_name() != "Dummy":
 		rainfall.play()
 		rainfall.stream_paused = get_tree().paused

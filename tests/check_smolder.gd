@@ -60,6 +60,12 @@ func _check() -> void:
 	await process_frame
 	assert(waiting and not boss and get_node_count_in_group("hazards") == 0)
 	assert(lamp.health == 100 and lamp.elapsed == 0)
+	# The smaller defense needs extra damage. Keep the swarm alive long
+	# enough for all three enemy types to appear together in chaos mode.
+	game.damage_level = 3 if chaos else 4
+	game.fire_rate_level = 4
+	for turret in get_nodes_in_group("turrets"):
+		game.configure_turret(turret)
 	_start()
 	var full_swarm := false
 	while lamp.running and lamp.elapsed < 70 and end_at == INF:

@@ -301,6 +301,12 @@ func refresh() -> void:
 		boost_text.text = "%d boosted · ×%.1f damage & fire rate" % [boosted, main.proximity_multiplier()]
 		if "eclipse" in main.unlocked_towers and get_tree().get_nodes_in_group("boosted_turrets").all(func(tower): return tower.turret_type == "eclipse"):
 			boost_text.text = "%d boosted · ×%.1f reload speed" % [boosted, main.proximity_multiplier()]
+		if "sunspire" in main.unlocked_towers:
+			var towers := get_tree().get_nodes_in_group("boosted_turrets")
+			if towers.all(func(tower): return tower.turret_type == "sunspire"):
+				boost_text.text = "%d boosted · ×%.1f focus speed" % [boosted, main.proximity_multiplier()]
+			elif towers.any(func(tower): return tower.turret_type == "sunspire"):
+				boost_text.text = "%d towers boosted · ×%.1f" % [boosted, main.proximity_multiplier()]
 	var danger: bool = lantern.health <= lantern.max_health * 0.25
 	health_text.text = "%d / %d HP%s" % [int(ceil(lantern.health)), int(lantern.max_health), " · DANGER" if danger else ""]
 	health_bar.modulate = Color("#ff806e") if danger else Color.WHITE
@@ -312,6 +318,8 @@ func refresh() -> void:
 	threat.text = "New enemies: %d hits" % ceili(main.encounters.current_enemy_health() * main.night.health_factor) if running else ""
 	if main.forests.current == main.forests.GROVE:
 		schedule_text.text = "Ashen Grove"
+		if main.boss_reward_earned and lantern.elapsed < main.boss_reward_notice_until:
+			schedule_text.text = "+%d boss energy" % int(main.boss_reward_amount)
 		threat.text = "Keep moving on High" if running and lantern.brightness == 2 else ""
 	brightness_indicator.level = lantern.brightness
 	brightness_indicator.text = "%s · +%.1f/s" % [lantern.BRIGHTNESS_NAMES[lantern.brightness], lantern.current_energy_rate()]

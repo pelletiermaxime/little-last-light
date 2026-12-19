@@ -38,6 +38,8 @@ var frostbite_left := 0.0
 var frostbite_credit := {}
 
 var health: float
+var contact_source := "pursuer"
+var contact_attack := "Body contact"
 
 var target: Node2D
 var heading: Vector2 = Vector2.ZERO:
@@ -169,7 +171,7 @@ func _move(delta: float, movement_factor: float) -> void:
 		if black_hole:
 			update_capture()
 		if not captured:
-			target.take_damage(contact_damage_per_second * delta)
+			target.take_damage(contact_damage_per_second * delta, contact_source, contact_attack)
 		return
 	if speed <= 0.0:
 		return
@@ -192,7 +194,7 @@ func _move(delta: float, movement_factor: float) -> void:
 	# Only the part of the frame spent touching the lantern deals damage.
 	# A curved approach may miss it entirely, even when it is very close.
 	if fraction < 1.0 and not captured:
-		target.take_damage(contact_damage_per_second * delta * (1.0 - fraction))
+		target.take_damage(contact_damage_per_second * delta * (1.0 - fraction), contact_source, contact_attack)
 
 
 func _create_body() -> void:

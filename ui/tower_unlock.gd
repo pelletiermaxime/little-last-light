@@ -10,7 +10,7 @@ var origin: Vector2
 var age := 0.0
 var title := MENU.serif()
 var arrived := false
-var coil: Node2D
+var relic: Node2D
 
 
 func begin(scene: Node2D, tower: String, point: Vector2) -> void:
@@ -18,14 +18,17 @@ func begin(scene: Node2D, tower: String, point: Vector2) -> void:
 	kind = tower
 	if kind == "stormglass":
 		tint = Color("#afceff")
-	elif kind == "cindercoil":
-		tint = Color("#ffac64")
-		coil = preload("res://art/cindercoil.gd").new()
-		coil.position = point
-		coil.scale = Vector2.ONE * 0.82
-		add_child(coil)
-		coil.sleeping(1.0)
-		coil.visible = not get_node("/root/DisplaySettings").reduce_effects
+	elif kind in ["sunspire", "cindercoil"]:
+		tint = Color("#ffdb77") if kind == "sunspire" else Color("#ffac64")
+		relic = preload("res://art/sunspire.gd").new() if kind == "sunspire" else preload("res://art/cindercoil.gd").new()
+		relic.position = point
+		relic.scale = Vector2.ONE * (1.2 if kind == "sunspire" else 0.82)
+		add_child(relic)
+		if kind == "sunspire":
+			relic.pose(0, 1, 1)
+		else:
+			relic.sleeping(1.0)
+		relic.visible = not get_node("/root/DisplaySettings").reduce_effects
 	origin = point
 	name = kind.capitalize() + "Unlock"
 	z_index = 8
@@ -36,12 +39,14 @@ func _process(delta: float) -> void:
 	if game.phase != game.Phase.RUNNING or kind not in game.earned_towers or age > 6.5:
 		queue_free()
 		return
-	if coil and coil.visible:
-		coil.position = _point(smoothstep(0.35, 2.2, age))
-		coil.visible = age < 2.2
+	if relic and relic.visible:
+		relic.position = _point(smoothstep(0.35, 2.2, age))
+		relic.visible = age < 2.2
+		if kind == "sunspire":
+			relic.pose(age, 1, 1)
 	if not arrived and age >= 2.2:
 		arrived = true
-		get_node("/root/GameAudio").play(&"coil_rumble" if coil else &"drip", game.lantern.position)
+		get_node("/root/GameAudio").play(&"upgrade" if kind == "sunspire" else (&"coil_rumble" if relic else &"drip"), game.lantern.position)
 	queue_redraw()
 
 
@@ -60,7 +65,7 @@ func _draw() -> void:
 		var rect := Rect2(point - Vector2.ONE * 40, Vector2.ONE * 80)
 		if kind == "stormglass":
 			draw_texture_rect_region(KEEPER.ATLAS, rect, KEEPER.CROWN)
-		elif not coil:
+		elif not relic:
 			draw_texture_rect_region(WATER.ATLAS, rect, WATER.region(WATER.Tile.HEART))
 	if age < 2.2:
 		return

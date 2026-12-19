@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Use -- --preview for a disposable refuge after the first Grove boss.
+# Use -- --preview for a disposable refuge after both Grove bosses.
 const COIL := preload("res://turrets/cindercoil.gd")
 var path := "user://grove-check-%s.json" % Crypto.new().generate_random_bytes(8).hex_encode()
 var capture := OS.get_environment("LLL_GROVE_CAPTURE")
@@ -63,16 +63,30 @@ func _check() -> void:
 	director.update(0.1)
 	var boss = get_first_node_in_group("bosses")
 	assert(boss.get_script() == preload("res://ashen/smolder.gd") and director.seen.has("smolder"))
+	assert(boss.health == 1500 and boss.max_health == 1500)
 	assert(not director.seen.has("drencher") and not director.seen.has("pursuer"))
 	await _shot("grove")
 	boss._process(boss.ARRIVAL)
 	boss.take_damage(boss.health)
 	var earned: float = game.lantern.energy
 	assert(earned >= 450 and game.earned_towers == ["cindercoil"])
-	assert(get_node_count_in_group("enemies") == 0)
+	assert(game.grove_outro == 0 and game.lantern.running)
 	if not capture.is_empty():
 		await create_timer(2.9).timeout
 	await _shot("unlock")
+	game.lantern.elapsed = 599.9
+	director.update(0.1)
+	assert(not director.seen.has("furnace"))
+	game.lantern.elapsed = 600
+	director.update(0.1)
+	var furnace = get_first_node_in_group("bosses")
+	assert(furnace.get_script() == preload("res://ashen/furnace.gd") and director.seen.has("furnace"))
+	assert(furnace.health == 3200 and "sunspire" not in game.unlocked_towers)
+	furnace._process(furnace.ARRIVAL)
+	furnace.take_damage(furnace.health)
+	assert(game.earned_towers == ["cindercoil", "sunspire"])
+	assert(get_node_count_in_group("enemies") == 0)
+	earned = game.lantern.energy
 	game._process(7)
 	assert(game.phase == game.Phase.RESULTS and game.last_run.grove_complete)
 	assert(game.banked_energy == earned and not game.last_run.victory)
@@ -104,7 +118,7 @@ func _check() -> void:
 	await process_frame
 	_load_game()
 	assert(game.save_is_readable and game.forests.current == "grove" and game.grove_background.visible)
-	assert(game.unlocked_towers == ["cindercoil"] and game.coil_levels.values().count(1) == 3)
+	assert(game.unlocked_towers == ["cindercoil", "sunspire"] and game.coil_levels.values().count(1) == 3)
 	var tower = get_nodes_in_group("turrets")[1]
 	assert(tower is COIL and tower.wildfire == 1 and tower.attack_range == 348 and tower.inferno == 1)
 	assert(game.PROGRESS_STORE.valid_run_layout(game._run_turret_layout()))
@@ -144,7 +158,7 @@ func _check() -> void:
 	game.end_run(true)
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	print("PASS: Grove travel, first chapter, reward, workshop, save, Wildfire and return to Woods")
+	print("PASS: Grove travel, both bosses, rewards, workshop, save, Wildfire and return to Woods")
 	quit()
 
 
@@ -167,12 +181,15 @@ func _full_night() -> void:
 		build.begin_placement(kinds[i])
 		assert(build.try_place(points[i - 1]))
 	game.start_run(game.night.Skies.STORM)
-	while game.lantern.running and game.lantern.elapsed < 420:
-		var aim := center + Vector2.from_angle(game.lantern.elapsed * 2.3) * 84
-		game.lantern.touch_direction = game.lantern.position.direction_to(aim)
+	var veteran := preload("res://tests/simulate_grove.gd").GroveVeteran.new()
+	veteran.heat = get_first_node_in_group("hazards")
+	veteran.begin(game, {"motion": "veteran"})
+	physics_frame.connect(veteran.steer)
+	while game.lantern.running and game.lantern.elapsed < 840:
 		await process_frame
+	physics_frame.disconnect(veteran.steer)
 	print("Grove run ", game.lantern.elapsed, "s, HP ", game.lantern.health, ", towers ", game.earned_towers)
-	assert(game.last_run.grove_complete and game.earned_towers == ["cindercoil"])
+	assert(game.last_run.grove_complete and game.earned_towers == ["cindercoil", "sunspire"])
 	game.free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	quit()

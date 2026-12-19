@@ -27,7 +27,7 @@ func _ready() -> void:
 	var results = main.get_node("ResultsScreen")
 	var settings = main.get_node("SettingsScreen")
 	# These actions play their own cue after validating the game action.
-	get_node("/root/GameAudio").bind_buttons(main, [prep.place_button, prep.upgrades_button, prep.codex_button, prep.records_button, prep.back_button, prep.hide_button, prep.show_button, build.start_button, build.cancel_button, build.damage_button, build.rate_button, build.health_button, pause.resume_button, pause.end_run_button, pause.settings_button, prep.settings_button, settings.volume_button, settings.mute_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button, results.page_button, results.continue_button])
+	get_node("/root/GameAudio").bind_buttons(main, [prep.place_button, prep.upgrades_button, prep.codex_button, prep.records_button, prep.statistics_button, prep.back_button, prep.hide_button, prep.show_button, build.start_button, build.cancel_button, build.damage_button, build.rate_button, build.health_button, pause.resume_button, pause.end_run_button, pause.settings_button, prep.settings_button, settings.volume_button, settings.mute_button, settings.display_mode_button, settings.fps_button, settings.vsync_button, settings.assistance_button, settings.visual_button, results.page_button, results.continue_button])
 	# The autoload remembers the device across scene resets. A new BuildController
 	# must inherit it even when the next controller event does not change devices.
 	_input_type_changed(prompts.get_last_input_type(), prompts._last_controller)
@@ -272,6 +272,8 @@ func focus_default(allow_placement_toolbar := false) -> void:
 			preferred = prep.back_button
 	elif prep.view == prep.View.CODEX:
 		preferred = prep.codex_page.selected
+	elif prep.view == prep.View.STATISTICS:
+		preferred = prep.statistics_page.selected
 	elif prep.view == prep.View.MAP:
 		preferred = prep.forest_map.buttons[main.forests.current]
 	elif prep.view == prep.View.ACHIEVEMENTS:
@@ -299,7 +301,9 @@ func move_focus(direction: int) -> void:
 func move_menu_direction(axis: int, direction: int) -> void:
 	var prep = main.get_node("PreparationUI")
 	var settings = main.get_node("SettingsScreen")
-	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view in [prep.View.UPGRADES, prep.View.CODEX, prep.View.MAP] and not settings.is_open() and not get_tree().paused
+	var spatial: bool = main.phase == main.Phase.PREPARATION and prep.view in [prep.View.UPGRADES, prep.View.CODEX, prep.View.MAP, prep.View.STATISTICS] and not settings.is_open() and not get_tree().paused
+	if main.phase == main.Phase.RESULTS and main.get_node("ResultsScreen").run_stats.is_visible_in_tree():
+		spatial = true
 	var focused := get_viewport().gui_get_focus_owner()
 	if prep.forecast.visible and focused != null and prep.forecast.is_ancestor_of(focused):
 		spatial = true

@@ -23,7 +23,7 @@ static func event_key(kind: Event) -> String:
 
 class Spirit extends Node2D:
 	var hp := 60.0
-	func take_damage(amount: float) -> void:
+	func take_damage(amount: float, _source := "", _attack := "") -> void:
 		hp = maxf(0, hp - amount)
 
 @onready var game := get_parent()
@@ -223,7 +223,7 @@ func _advance_companion(delta: float) -> void:
 		companion_left = 0.0
 	var pulses := previous - ceili((companion_left - 0.000001) / HEAL_INTERVAL)
 	if pulses > 0 and lamp.health > 0 and lamp.health < lamp.max_health:
-		lamp.health = minf(lamp.max_health, lamp.health + pulses * HEAL_FRACTION * lamp.max_health)
+		lamp.heal(pulses * HEAL_FRACTION * lamp.max_health)
 		heal_flash = 0.65
 
 

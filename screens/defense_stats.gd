@@ -9,14 +9,15 @@ const TYPES := {
 	"pulse": ["Frostbell", Color("#81e6c2")],
 	"tidecaller": ["Tidecaller", Color("#52e0ea")],
 	"stormglass": ["Stormglass", Color("#92baff")],
-	"cindercoil": ["Cindercoil", Color("#ffac64")],
 	"eclipse": ["Eclipse", Color("#c591ff")],
+	"cindercoil": ["Cindercoil", Color("#ffac64")],
+	"sunspire": ["Sunspire", Color("#ffdb77")],
 	"sentinel": ["Sentinel", Color("#ffda82")],
 }
 var entries: Array
 var totals: Dictionary
 var selected := 0
-var minutes := 0.0
+var duration := 0.0
 var map: Rect2
 var previous := Button.new()
 var next := Button.new()
@@ -37,13 +38,15 @@ func _ready() -> void:
 func present(run: Dictionary) -> void:
 	entries = run.defense
 	totals = STATS.totals(entries)
-	minutes = run.duration / 60.0
+	duration = run.duration
 	selected = 0
 	for i in entries.size():
 		if entries[i].damage > entries[selected].damage:
 			selected = i
 	previous.disabled = entries.size() < 2
 	next.disabled = previous.disabled
+	previous.visible = not entries.is_empty()
+	next.visible = previous.visible
 	queue_redraw()
 
 
@@ -68,6 +71,15 @@ func _marker(i: int) -> Vector2:
 	return map.position + entries[i].point * map.size
 
 
+func _boost_text(item: Dictionary) -> String:
+	if duration <= 0 or not item.has("boost_seconds"):
+		return "—"
+	var percent: float = 100.0 * item.boost_seconds / (duration * item.get("count", 1))
+	if percent > 0 and percent < 0.5:
+		return "<1%"
+	return "%d%%" % mini(100, roundi(percent))
+
+
 func _text(x: float, y: float, value: String, tint := MENU.SILVER, px := 16, right := false) -> void:
 	var font := get_theme_default_font()
 	if right:
@@ -79,10 +91,10 @@ func _draw() -> void:
 	if entries.is_empty():
 		_text(10, 60, "No towers were placed this night.")
 		return
-	var col := [size.x * 0.36, size.x * 0.54, size.x * 0.72, size.x - 6]
+	var col := [size.x * 0.30, size.x * 0.48, size.x * 0.61, size.x - 72, size.x - 6]
 	_text(8, 18, "Tower", MENU.NOTE, 14)
-	for i in 4:
-		_text(col[i], 18, ["Count", "Hits / effects", "Damage", "Dmg/min per tower"][i], MENU.NOTE, 14, true)
+	for i in col.size():
+		_text(col[i], 18, ["Count", "Hits / effects", "Damage", "Dmg/min per tower", "Boosted"][i], MENU.NOTE, 14, true)
 	var spacing := minf(28.0, 117.0 / maxf(1, totals.size() - 1))
 	var y := 44.0
 	for kind in TYPES:
@@ -103,9 +115,10 @@ func _draw() -> void:
 		var damage := String.num(item.damage, 1) if control else str(roundi(item.damage))
 		_text(col[2], y, "—" if control and item.damage == 0 else damage, MENU.PALE, 16, true)
 		var rate := "—"
-		if (not control or item.damage > 0) and kind != "sentinel" and minutes > 0:
-			rate = "%.1f" % (item.damage / (minutes * item.count))
+		if (not control or item.damage > 0) and kind != "sentinel" and duration > 0:
+			rate = "%.1f" % (item.damage * 60.0 / (duration * item.count))
 		_text(col[3], y, rate, MENU.SILVER, 16, true)
+		_text(col[4], y, _boost_text(item), MENU.GOLD if item.has("boost_seconds") else MENU.NOTE, 16, true)
 		y += spacing
 	var top := 189.0
 	map = Rect2(12, top + 10, 256, 140)
@@ -121,6 +134,8 @@ func _draw() -> void:
 	draw_texture_rect(MENU.GLOW, Rect2(point - Vector2.ONE * 23, Vector2.ONE * 46), false, Color(MENU.GOLD, 0.4))
 	var x := 300.0
 	_text(x, top + 21, "TOWER   %d / %d" % [selected + 1, entries.size()], MENU.NOTE, 13)
+	if current.has("boost_seconds"):
+		_text(size.x - 6, top + 21, "Boosted " + _boost_text(current), MENU.GOLD, 15, true)
 	_text(x, top + 50, TYPES[current.kind][0], TYPES[current.kind][1], 20)
 	var detail := "%d %s   ·   %d damage" % [current.hits, "hit" if current.hits == 1 else "hits", roundi(current.damage)]
 	if current.kind == "eclipse":

@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://ui/night_crest.gd" id="4_crest"]
 [ext_resource type="Script" path="res://ui/run_totals.gd" id="5_totals"]
 [ext_resource type="Script" path="res://screens/defense_stats.gd" id="6_stats"]
+[ext_resource type="Script" path="res://screens/run_stats.gd" id="7_report"]
 
 [node name="ResultsScreen" type="CanvasLayer"]
 script = ExtResource("2_script")
@@ -101,9 +102,17 @@ text = "Records"
 layout_mode = 2
 visible = false
 
-[node name="DefenseStats" type="Control" parent="Overlay/Card/Content"]
+[node name="RunStats" type="Control" parent="Overlay/Card/Content"]
 visible = false
 layout_mode = 2
+custom_minimum_size = Vector2(1012, 496)
+script = ExtResource("7_report")
+
+[node name="DefenseStats" type="Control" parent="Overlay/Card/Content/RunStats"]
+offset_left = 8.0
+offset_top = 124.0
+offset_right = 590.0
+offset_bottom = 476.0
 script = ExtResource("6_stats")
 
 [node name="SaveNotice" type="Label" parent="Overlay/Card/Content"]
@@ -114,19 +123,25 @@ autowrap_mode = 3
 theme_type_variation = &"WarningLabel"
 visible = false
 
-[node name="ContinueButton" type="Button" parent="Overlay/Card/Content"]
+[node name="Actions" type="BoxContainer" parent="Overlay/Card/Content"]
+layout_mode = 2
+alignment = 1
+vertical = true
+theme_override_constants/separation = 12
+
+[node name="ContinueButton" type="Button" parent="Overlay/Card/Content/Actions"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Return to refuge"
 
-[node name="PageButton" type="Button" parent="Overlay/Card/Content"]
+[node name="PageButton" type="Button" parent="Overlay/Card/Content/Actions"]
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Leaderboard"
 
-[node name="DefenseButton" type="Button" parent="Overlay/Card/Content"]
+[node name="DefenseButton" type="Button" parent="Overlay/Card/Content/Actions"]
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
-text = "Defense stats"
+text = "Run stats"

@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 
 func _burn(delta: float, near: float) -> void:
 	if near <= 0:
-		lamp.take_damage(DPS * delta)
+		lamp.take_damage(DPS * delta, "smolder", "Fire trail")
 
 
 func _draw() -> void:

@@ -8,10 +8,12 @@ const MOVE_DEADZONE := 0.25
 const HIT_DURATION := 0.32
 const CONTACT_HOLD := 0.14
 
-@export var move_speed: float = 220.0
+const BASE_SPEED := 220.0
+var move_speed := BASE_SPEED
 @export var max_health: float = 25.0
 
 var health: float
+var damage_taken: Dictionary
 var running: bool = false:
 	set(value):
 		running = value
@@ -61,23 +63,50 @@ func current_energy_rate() -> float:
 	return base_energy_rate() * bonus + get_parent().night.swarm_rate
 
 
-func take_projectile_damage(amount: float) -> void:
+func reset_damage_stats() -> void:
+	# Give each run its own snapshot, including in the headless simulator.
+	damage_taken = {"lost": 0.0, "healed": 0.0, "blocked": 0.0, "sources": {}, "fatal": {}}
+
+
+func heal(amount: float) -> void:
+	if not running or health <= 0 or amount <= 0:
+		return
+	var before := health
+	health = minf(max_health, health + amount)
+	damage_taken.healed += health - before
+
+
+func take_projectile_damage(amount: float, attack := "Aimed volley") -> void:
 	if not running or health <= 0.0 or amount <= 0.0 or not is_zero_approx(projectile_grace_remaining):
 		return
 	# Overlapping droplets cost one hit, with time to move out of the pattern.
 	projectile_grace_remaining = 0.35
-	take_damage(amount)
+	take_damage(amount, "snuffer", attack)
 
 
-func take_damage(amount: float) -> void:
+func take_damage(amount: float, source := "other", attack := "Body contact") -> void:
 	if not running or health <= 0.0 or amount <= 0.0:
 		return
 	amount *= get_parent().damage_taken_factor
 	if amount <= 0.0:
 		return
 	if get_parent().pickups.block_hit():
+		damage_taken.blocked += amount
 		return
+	var before := health
 	health = maxf(0.0, health - amount)
+	# Record actual HP before died emits synchronously, including the last fraction.
+	var lost := before - health
+	if lost <= 0.0:
+		return
+	if not damage_taken.sources.has(source):
+		damage_taken.sources[source] = {"lost": 0.0, "attacks": {}}
+	var row: Dictionary = damage_taken.sources[source]
+	row.lost += lost
+	row.attacks[attack] = row.attacks.get(attack, 0.0) + lost
+	damage_taken.lost += lost
+	if health <= 0.0:
+		damage_taken.fatal = {"source": source, "attack": attack, "time": elapsed}
 	# Contact can tick many times per frame. Hold one warning until clear.
 	if hit_remaining <= 0.0:
 		hit_remaining = HIT_DURATION

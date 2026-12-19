@@ -114,7 +114,7 @@ func _tick_rain(step: float) -> void:
 		pool.remaining -= step
 	rain_pools = rain_pools.filter(func(pool: Dictionary): return pool.remaining > 0.0)
 	if exposure > 0.0:
-		target.take_damage(POOL_DPS * exposure)
+		target.take_damage(POOL_DPS * exposure, "rainkeeper", "Rain pool")
 
 
 func take_damage(amount: float, play_hit_sound := true) -> void:

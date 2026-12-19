@@ -38,11 +38,14 @@ const BOSSES := {
 	"smolder": ["The Smoldering One", Color("#ff9757"),
 		"It sweeps around your lantern, leaving a trail of spreading fire.",
 		"Escape through the gap before the arc closes in. It gets tighter at half health."],
+	"furnace": ["The Furnace", Color("#ff984e"),
+		"It breathes walls of fire, then locks a Solar Lance on your lantern.",
+		"Slip through the gaps. Dodge sideways when the aim locks."],
 }
 
 # The Codex can foreshadow rewards before their towers are buildable.
-const TOWER_BOSSES := {"tidecaller": "drencher", "stormglass": "rainkeeper", "eclipse": "snuffer", "cindercoil": "smolder"}
-const TOWERS_PER_PAGE := 8
+const TOWER_BOSSES := {"tidecaller": "drencher", "stormglass": "rainkeeper", "eclipse": "snuffer", "cindercoil": "smolder", "sunspire": "furnace"}
+const TOWERS_PER_PAGE := 9
 const TOWERS := {
 	"damage": ["Firstlight", Color("#ffcf73"),
 		"Fires at the nearest shadow.",
@@ -58,16 +61,19 @@ const TOWERS := {
 		"Use a Frostbell to keep the group together until impact."],
 	"tidecaller": ["Tidecaller", Color("#84f4e2"),
 		"Waves leave damaging pools and push back all but bosses.",
-		"Spread the pools out. Overlapping pools deal less damage per tower."],
+		"Overlapping pools give smaller gains."],
 	"stormglass": ["Stormglass", Color("#92baff"),
 		"Fires three crystals per reload. Each forms a cloud of chain lightning.",
-		"Slow shadows beneath a cloud so they take more strikes."],
+		"Slow foes to land more strikes."],
 	"eclipse": ["Eclipse", Color("#c591ff"),
 		"A black hole gathers shadows without hurting them. Bosses are immune.",
-		"Pair it with Ember Pot or Stormglass. Stay close for faster reloads."],
+		"Pair with Ember Pot or Stormglass."],
 	"cindercoil": ["Cindercoil", Color("#ffac64"),
 		"Sweeps through a pack. Its trail ignites shadows for another second.",
-		"Wildfire spreads a dying foe’s flames to as many as three others."],
+		"Wildfire can ignite three more foes."],
+	"sunspire": ["Sunspire", Color("#ffdb77"),
+		"Targets the foe with the most HP. Its beam builds power over time.",
+		"Stay close to focus faster."],
 }
 const EVENTS := {
 	E.SWARM: ["Firefly Swarm", NIGHT.GOLD, "A golden swarm drifts across the clearing.",
@@ -119,7 +125,7 @@ func _ready() -> void:
 	add_child(pages)
 	_add_section("Powerups", powerups)
 	_add_section("Enemies", _entries(ENEMIES, "encountered", 88))
-	_add_section("Bosses", _entries(BOSSES, "encountered", 108))
+	_add_section("Bosses", _entries(BOSSES, "encountered", 88))
 	var events := {}
 	for kind in EVENTS:
 		events[NIGHT.event_key(kind)] = EVENTS[kind]
@@ -128,7 +134,7 @@ func _ready() -> void:
 	for sky in FORECASTS:
 		forecasts[NIGHT.forecast_key(sky)] = [NIGHT.NAMES[sky], FORECAST.SKY[sky]] + FORECASTS[sky]
 	_add_section("Forecasts", _entries(forecasts, "played", 70))
-	_add_section("Towers", _entries(TOWERS, "unlocked", 52))
+	_add_section("Towers", _entries(TOWERS, "unlocked", 47))
 	select(0)
 
 
@@ -207,12 +213,13 @@ func _entries(entries: Dictionary, verb := "encountered", height := 130) -> VBox
 			copy.add_theme_constant_override("separation", 3)
 			info.add_child(copy)
 		copy.add_child(STYLE.label(entry[2], 16, MENU.SILVER))
-		copy.add_child(STYLE.label(entry[3], 15, MENU.GOLD))
+		var tip := STYLE.label(entry[3], 15, MENU.GOLD)
+		copy.add_child(tip)
 		var unknown := STYLE.label("Unplayed" if key.begins_with("forecast.") else "Unseen", 19, MENU.NOTE)
 		unknown.size_flags_horizontal = SIZE_EXPAND_FILL
 		unknown.size_flags_vertical = SIZE_SHRINK_CENTER
 		row.add_child(unknown)
-		rows[key] = {"portrait": portrait, "info": info, "unknown": unknown, "line": line, "sparks": sparks}
+		rows[key] = {"portrait": portrait, "info": info, "unknown": unknown, "tip": tip, "line": line, "sparks": sparks}
 	if entries == TOWERS and tower_rows.size() > TOWERS_PER_PAGE:
 		_add_tower_navigation(progress)
 	return page
@@ -273,6 +280,14 @@ func refresh(game: Node, touch: bool) -> void:
 				known = key not in TOWER_BOSSES or key in game.unlocked_towers
 				row.sparks.tier = game.UPGRADES.trim_tier(key, levels) if known else 0
 				row.sparks.get_parent().visible = row.sparks.tier > 0
+				if key in TOWER_BOSSES:
+					var regions := PackedStringArray()
+					for id in game.forests.REGIONS:
+						if game.forests.REGIONS[id].playable and game.forests.has_advantage(key, id):
+							regions.append(game.forests.REGIONS[id].title)
+					row.tip.text = TOWERS[key][3]
+					if not regions.is_empty():
+						row.tip.text += "   ·   %s in %s" % [game.forests.advantage_text(key), " and ".join(regions)]
 				if not known:
 					var boss: String = TOWER_BOSSES[key]
 					row.unknown.text = "Defeat " + BOSSES[boss][0].replace("The ", "the ") if game.encounters.seen.has(boss) else "Locked"

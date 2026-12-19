@@ -138,7 +138,7 @@ chapter('m25.4', 'Boss Towers', 'Essential', '#c6a3fa',
     'Four playable steps': [
       ['tidecaller', 'M25.4.1 · Tidecaller', [
         'The Drencher’s heart floats over a stone basin. Water swells around it and breaks into a directional wave that pushes shadows back, leaving damaging pools in its wake.',
-        'Undertow increases knockback. High Tide widens the wave. Rising Waters keeps the pools active longer.',
+        'Ebb and Flow sends the wave back for a second hit. High Tide widens the wave. Rising Waters keeps the pools active longer.',
         'Keep existing layouts and progress. Returning players earn the reward on their next kill. Start 1.0 fresh. Check that a first kill followed by defeat still unlocks the tower.'
       ]],
       ['stormglass', 'M25.4.2 · Stormglass', [

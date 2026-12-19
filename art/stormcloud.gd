@@ -3,6 +3,8 @@ extends Node2D
 const ART := preload("res://art/stormglass.gd")
 const FLIGHT := 0.48
 const HOP := 0.085
+const RAIN_SPEED := 3.7
+const LANDING := 0.88
 const BLUE := Color("#78bdff")
 var origin: Vector2
 var sky: Vector2
@@ -62,6 +64,18 @@ func _flight(t: float) -> Vector2:
 	return origin.lerp(sky, t) + Vector2.UP * 54 * sin(PI * t)
 
 
+func drop_count() -> int:
+	return 46 if display.quality == display.Quality.HIGH else 20
+
+
+func drop_cycle(i: int) -> float:
+	return age * RAIN_SPEED + i * 0.617
+
+
+func landing_point(i: int) -> Vector2:
+	return Vector2.from_angle(i * 2.4) * sqrt(float(i) / drop_count()) * radius
+
+
 func _draw() -> void:
 	if age < 0:
 		var t := 1.0 + age / FLIGHT
@@ -82,12 +96,11 @@ func _draw() -> void:
 	draw_texture_rect(ART.GLOW, Rect2(-extent, extent * 2), false, Color(BLUE, fade * 0.3))
 	draw_arc(Vector2.ZERO, radius, -PI/2, -PI/2 + TAU * (1.0 - age / duration), 64, Color(BLUE, 0.52 * fade), 1.4, true)
 	if motion:
-		var drops := 46 if display.quality == display.Quality.HIGH else 20
-		for i in drops:
-			var t := fmod(age * 3.7 + i * 0.617, 1.0)
-			var ground := Vector2.from_angle(i * 2.4) * sqrt(float(i) / drops) * radius
+		for i in drop_count():
+			var t := fmod(drop_cycle(i), 1.0)
+			var ground := landing_point(i)
 			var p := Vector2(ground.x * 0.72 + 7, sky.y + 3).lerp(ground, t)
-			if t < 0.88:
+			if t < LANDING:
 				draw_line(p, p + Vector2(-1, 7), Color(BLUE, 0.62 * fade), 1.2, true)
 			else:
 				draw_line(ground - Vector2(2, 0), ground + Vector2(2, 0), Color(ART.LIGHT, 0.45 * fade), 1, true)

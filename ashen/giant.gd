@@ -9,6 +9,7 @@ const SLAM := preload("res://ashen/fracture.gd")
 const WINDUP := 1.4
 const RECOVERY := 0.85
 const ARMOR := 2.5
+const VORTEX_RESPONSE := 0.3
 const STRIDE := 24.0
 enum Part { CORE, CHEST, SHOULDER, HAND, FOOT, HEAD, CRACK, STONE, BURNING_HAND }
 
@@ -28,6 +29,7 @@ var step_sound := AudioStreamPlayer2D.new()
 
 
 func _ready() -> void:
+	contact_source = "giant"
 	rime_radius = 57.0
 	max_health = 112.0
 	speed = 38.0

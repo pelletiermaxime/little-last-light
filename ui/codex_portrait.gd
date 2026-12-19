@@ -34,7 +34,9 @@ func _init(key: String, tint: Color) -> void:
 
 
 func _ready() -> void:
-	if entry == "cindercoil":
+	if entry == "sunspire":
+		figure = preload("res://art/sunspire.gd").new()
+	elif entry == "cindercoil":
 		figure = preload("res://art/cindercoil.gd").new()
 		figure.set_process(false)
 	elif entry == "smolder":
@@ -79,6 +81,18 @@ func _draw() -> void:
 		_draw_event(NIGHT.Event[entry.get_slice(".", 1)])
 		return
 	match entry:
+		"fissure", "shadow_strike":
+			for i in 6:
+				var ray := Vector2.from_angle(i * TAU / 6) * radius
+				draw_polyline([center, center + ray * 0.4, center + ray.rotated(0.31) * 0.62, center + ray * 0.92], ink, 1.7, true)
+			MENU.diamond(self, center, radius * 0.42, MENU.PALE)
+		"furnace":
+			for i in 9:
+				var ray := Vector2.from_angle(i * TAU / 9) * radius
+				draw_line(center + ray * 0.32, center + ray.rotated(0.25) * 0.87, ink, 3, true)
+			draw_circle(center, radius * 0.46, MENU.PALE, true, -1, true)
+		"other":
+			MENU.diamond(self, center, radius * 0.6, ink)
 		"damage":
 			_tower_part(TILE.BASE)
 			_tower_part(TILE.ROTOR, (charge - 1) * TAU / 6)
@@ -121,6 +135,11 @@ func _draw() -> void:
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.BREAKER), Vector2.ZERO, Vector2.ONE * (46 + 34 * charge))
 			var pearl := Vector2(0, lerpf(10, -9, charge) + sin(clock * 3.6))
 			_part(DRENCHER.ATLAS, DRENCHER.region(DRENCHER.Tile.HEART), pearl, Vector2.ONE * (94 + 52 * charge + 30 * flash))
+		"sunspire":
+			if figure:
+				figure.position = center
+				figure.scale = Vector2.ONE * radius / 21
+				figure.pose(clock, charge, 0.75)
 		"cindercoil", "smolder":
 			if figure:
 				figure.position = center

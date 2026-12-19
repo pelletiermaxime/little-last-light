@@ -48,6 +48,16 @@ func check() -> void:
 		expect(scene.proximity_level == level + 1, "Button buys exactly one proximity level")
 	expect(scene.proximity_multiplier() == 2.0 and not scene.buy_upgrade("proximity"), "Five levels cap both multipliers at two")
 	expect(prep.proximity_button.disabled and prep.proximity_button.accessibility_name.contains("MAX"), "Capped upgrade is labeled and disabled")
+	var feet: Button = prep.workshop.buttons.fleetfoot
+	var before: float = scene.defense_investment()
+	scene.banked_energy = 7750
+	expect(scene.lantern.move_speed == 220 and feet.visible, "Fleetfoot is optional and starts at normal speed")
+	for level in 5:
+		expect(scene.upgrade_cost("fleetfoot") == 250 * (1 << level), "Fleetfoot price doubles each level")
+		feet.pressed.emit()
+		expect(is_equal_approx(scene.lantern.move_speed, 220 + 11 * (level + 1)), "Fleetfoot adds 5% of base speed")
+	expect(feet.disabled and not scene.buy_upgrade("fleetfoot") and scene.banked_energy == 0, "Fleetfoot caps at five")
+	expect(scene.defense_investment() == before + 7750, "Fleetfoot counts toward investment")
 	scene.start_run()
 	expect(scene.phase == scene.Phase.RUNNING, "Repaired layout starts normally")
 	scene.lantern.position = tower.position
@@ -68,6 +78,7 @@ func check() -> void:
 	scene.save_path = path
 	root.add_child(scene)
 	expect(scene.proximity_level == 5 and scene.proximity_multiplier() == 2.0, "Proximity level survives saving and reopening")
+	expect(scene.fleetfoot_level == 5 and scene.lantern.move_speed == 275, "Fleetfoot speed survives reopening")
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	for kind in scene.upgrade_levels():
 		var valid := data.duplicate(true)

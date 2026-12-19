@@ -10,4 +10,6 @@ static func totals(entries: Array) -> Dictionary:
 		row.count += 1
 		row.hits += entry.hits
 		row.damage += entry.damage
+		if entry.has("boost_seconds"):
+			row.boost_seconds = row.get("boost_seconds", 0.0) + entry.boost_seconds
 	return groups

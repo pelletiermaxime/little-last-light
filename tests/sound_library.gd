@@ -62,6 +62,8 @@ const PAGES := {
 		"burst": ["Ember blast", "The coal lands. Shadows caught in the blast can add hits and deaths.", "ember"],
 		"tide": ["Tidecaller", "A small wave rolls out. Its pools deal damage quietly.", "tidecaller"],
 		"coil_rumble": ["Cindercoil wakes", "A sleepy rumble when the last segment lights up.", "cindercoil"],
+		"solar_lance": ["Solar Lance", "The sustained fire beneath Sunspire’s beam. Focus raises its pitch and volume.", "sunspire"],
+		"solar_vent": ["Sunspire cools", "A brief hiss when a hot beam loses its target.", "sunspire"],
 		"coil_sweep": ["Cindercoil leaps", "A gust of embers as the coil unwinds.", "cindercoil"],
 		"eclipse_cast": ["Eclipse opens", "The Snuffer’s eye opens above the tower.", "eclipse"],
 		"eclipse_pull": ["Eclipse pull", "A low pulse from the center of the vortex.", "eclipse"],

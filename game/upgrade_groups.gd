@@ -1,7 +1,7 @@
 extends RefCounted
 
 const GROUPS := {
-	"lantern": ["health", "energy", "proximity"],
+	"lantern": ["health", "energy", "proximity", "fleetfoot"],
 	"all": ["damage", "fire_rate"],
 	"damage": ["reach", "quickfire", "close_guard"],
 	"pulse": ["slow_rate", "slow_strength", "slow_duration"],
@@ -11,6 +11,7 @@ const GROUPS := {
 	"stormglass": ["conduction", "downpour", "thunderhead"],
 	"eclipse": ["gravity", "event_horizon", "singularity"],
 	"cindercoil": ["longcoil", "inferno", "wildfire"],
+	"sunspire": ["convergence", "radiance", "afterglow"],
 }
 
 

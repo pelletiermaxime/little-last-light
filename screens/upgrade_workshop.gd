@@ -9,6 +9,7 @@ const ITEMS := {
 	"health": ["Lantern health", "Survive more hits before your light goes out.", "%.0f HP"],
 	"energy": ["Energy gain", "Earn more energy over time and from bosses.", "+%.0f%%"],
 	"proximity": ["Proximity", "Boost nearby towers’ damage and fire rate.", "×%.1f"],
+	"fleetfoot": ["Fleetfoot", "Move faster to dodge attacks and reach your towers.", "%.0f px/s"],
 	"damage": ["Damage", "Raise base damage for every attacking tower.", "%.1f"],
 	"fire_rate": ["Fire rate", "Increase base shots per second for all attacking towers.", "%.2f/s"],
 	"reach": ["Long wick", "Reach shadows farther from the turret.", "%.0f"],
@@ -23,11 +24,14 @@ const ITEMS := {
 	"splash": ["Blast radius", "Catch more shadows in each blast.", "%.0f"],
 	"lob": ["Swift coals", "Shorten the flight time of each coal.", "%.2fs"],
 	"hot_core": ["Hot core", "Deal extra damage in the inner half of the blast.", "+%.0f%%"],
-	"undertow": ["Undertow", "Push shadows farther back.", "%.0f"],
+	"undertow": ["Ebb and Flow", "Waves hit again on the way back for 20% damage per rank.", "%.0f%%"],
 	"high_tide": ["High Tide", "Sweep a wider path through the crowd.", "%.0f"],
 	"rising_waters": ["Rising Waters", "Keep damaging pools on the ground longer.", "%.1fs"],
 	"gravity": ["Gravity", "Pull shadows into orbit faster.", "+%.0f%%"],
 	"event_horizon": ["Event Horizon", "Catch shadows farther from the black hole.", "%.0f"],
+	"convergence": ["Convergence", "Focus the Solar Lance faster on each target.", "+%.0f%%"],
+	"radiance": ["Radiance", "Raise the fully focused beam’s damage relative to Firstlight.", "×%.1f"],
+	"afterglow": ["Afterglow", "Keep some focus if the beam finds a new target within 1s.", "%.0f%%"],
 	"longcoil": ["Longcoil", "Reach farther and sweep a wider arc.", "%.0f px"],
 	"inferno": ["Inferno", "Leave a wider trail that burns longer.", "%.1fs"],
 	"wildfire": ["Wildfire", "Foes killed while burning spread fire for 1s. Sparks jump only once.", "%.0f px"],
@@ -163,6 +167,7 @@ func value(kind: String, extra := 0) -> float:
 		"health": return game.lantern_max_health(extra)
 		"energy": return game.energy_bonus(game.energy_level + extra)
 		"proximity": return game.proximity_multiplier(extra)
+		"fleetfoot": return game.lantern_speed(extra)
 		"damage": return game.turret_damage(extra)
 		"fire_rate": return game.turret_shots_per_second(extra)
 		"slow_rate": return game.slow_interval(extra)
@@ -170,6 +175,9 @@ func value(kind: String, extra := 0) -> float:
 		"slow_duration": return game.slow_duration(extra)
 		"splash": return game.splash_radius(extra)
 		"undertow", "high_tide", "rising_waters": return game.tide_stat(kind, extra)
+		"convergence": return (game.sun_stat(kind, extra) - 1.0) * 100
+		"radiance": return game.sun_stat(kind, extra)
+		"afterglow": return game.sun_stat(kind, extra) * 100
 		"longcoil", "inferno", "wildfire": return game.coil_stat(kind, extra)
 		"gravity": return (game.eclipse_stat(kind, extra) - 1.0) * 100
 		"event_horizon", "singularity": return game.eclipse_stat(kind, extra)

@@ -10,7 +10,7 @@ const EFFECTS := [
 	"Powerups appear 25% more often",
 	"Catch falling stars for a burst of power",
 	"Escort wandering spirits for healing and energy",
-	"Recurring eclipses · Double energy and more shadows for 30s",
+	"Eclipses · 2× energy and more shadows",
 ]
 
 var row := HBoxContainer.new()
@@ -47,12 +47,29 @@ func _ready() -> void:
 		button.focus_exited.connect(_refresh)
 	add_child(hint)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.resized.connect(_fit_hint)
 	visibility_changed.connect(_sync)
 	display.changed.connect(_sync)
 	roll()
 	_sync()
+
+
+func _fit_hint() -> void:
+	# Reserve the tallest forecast at this width before hover or focus changes.
+	if hint.size.x <= 0:
+		return
+	var font := hint.get_theme_font("font")
+	var font_size := hint.get_theme_font_size("font_size")
+	var height := 0.0
+	for effect in EFFECTS:
+		var bounds := font.get_multiline_string_size(effect, HORIZONTAL_ALIGNMENT_CENTER, hint.size.x, font_size)
+		height = maxf(height, bounds.y)
+	# Font metrics exclude the theme spacing between lines.
+	var lines := roundi(height / font.get_height(font_size))
+	hint.custom_minimum_size.y = height + (lines - 1) * hint.get_theme_constant("line_spacing")
 
 
 func roll() -> void:

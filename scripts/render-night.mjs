@@ -10,7 +10,7 @@ function random() {
   return seed / 2147483648 - 1
 }
 
-function sound(name, length, score, space = 0.12, folder = 'audio/night') {
+function sound(name, length, score, space = 0.12, folder = 'audio/night', loop = false) {
   samples = new Float32Array(Math.ceil(length * rate))
   score()
   // Short early reflections followed by a diffuse tail, with a clean release.
@@ -19,7 +19,7 @@ function sound(name, length, score, space = 0.12, folder = 'audio/night') {
     for (const delay of [727, 1381, 2503]) {
       if (i >= delay) samples[i] += space * samples[i - delay]
     }
-    samples[i] *= Math.min(1, (samples.length - i - 1) / (rate * 0.025))
+    if (!loop) samples[i] *= Math.min(1, (samples.length - i - 1) / (rate * 0.025))
     peak = Math.max(peak, Math.abs(samples[i]))
   }
   for (let i = 0; i < samples.length; ++i) samples[i] *= 0.76 / peak
@@ -91,6 +91,36 @@ function tide() {
 }
 if (process.argv.includes('--tide')) {
   tide()
+  process.exit(0)
+}
+
+// Recirculating kiln air. Overlap the ends so a long boss lock has no seam.
+function sunspire() {
+  seed = 2612
+  sound('solar_lance', 4, () => {
+    const overlap = rate / 2
+    let wind = 0, bass = 0, floor = 0, hiss = 0, flutter = 0
+    for (let i = 0; i < samples.length + overlap; i++) {
+      const t = i / rate
+      wind += 0.092 * (random() - wind)
+      bass += 0.021 * (wind - bass)
+      floor += 0.009 * (bass - floor)
+      hiss += 0.37 * (random() - hiss)
+      flutter += 0.002 * (random() - flutter)
+      const body = 4 * (bass - floor) + 0.66 * (wind - bass) + 0.069 * hiss
+      const pulse = 0.83 + 0.1 * Math.sin(tau * 3.25 * t) + 3 * flutter
+      const fade = Math.min(1, i / overlap, (samples.length + overlap - i) / overlap)
+      samples[i % samples.length] += Math.sqrt(fade) * pulse * Math.tanh(1.45 * body)
+    }
+  }, 0, 'audio/night', true)
+  sound('solar_vent', 0.63, () => {
+    air(0, 0.56, 0.8, 0.075, 0.04)
+    air(0.035, 0.49, 0.23, 0.44, 0.06)
+    sparks(0.03, 0.38, 14, 0.08)
+  }, 0.065)
+}
+if (process.argv.includes('--sunspire')) {
+  sunspire()
   process.exit(0)
 }
 
@@ -378,3 +408,4 @@ lightning()
 eclipse()
 cindercoil()
 tide()
+sunspire()

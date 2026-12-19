@@ -39,7 +39,7 @@ func _create_body() -> void:
 
 
 func _ready() -> void:
-	max_health = 950
+	max_health = 1500
 	rime_radius = 58
 	speed = 101
 	contact_distance = 46
@@ -91,6 +91,7 @@ func _process(delta: float) -> void:
 
 
 func _move(delta: float, factor: float) -> void:
+	var sweeping := state == State.SWEEP
 	factor *= assist_movement_factor
 	match state:
 		State.HUNT:
@@ -128,7 +129,7 @@ func _move(delta: float, factor: float) -> void:
 				route.clear()
 	if position.distance_to(target.position) <= contact_distance:
 		var before: float = target.health
-		target.take_damage(contact_damage_per_second * delta)
+		target.take_damage(contact_damage_per_second * delta, "smolder", "Sweep" if sweeping else "Body contact")
 		if before > target.health:
 			lamp_hit.emit(before - target.health)
 

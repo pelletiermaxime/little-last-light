@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 			exposure = maxf(exposure, maxf(0.0, minf(puddle.age, LIFETIME) - maxf(before, WARNING_TIME)))
 	puddles = puddles.filter(func(puddle: Dictionary): return puddle.age < LIFETIME)
 	if is_instance_valid(target) and exposure > 0.0:
-		target.take_damage(DAMAGE_PER_SECOND * exposure)
+		target.take_damage(DAMAGE_PER_SECOND * exposure, "drencher", "Water trail")
 	queue_redraw()
 
 

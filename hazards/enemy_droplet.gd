@@ -6,6 +6,7 @@ const PLAYER_HIT_RADIUS := 8.0
 var target: Node2D
 var velocity := Vector2.ZERO
 var damage := 12.0
+var attack := "Aimed volley"
 var lifetime := 8.0
 var arming_remaining := 0.18
 var tint := Color("#90e6ff")
@@ -36,7 +37,7 @@ func _process(delta: float) -> void:
 	if step > safe_step:
 		var radius := HIT_RADIUS + PLAYER_HIT_RADIUS
 		if armed_start.distance_to(target.global_position) <= radius or Geometry2D.segment_intersects_circle(armed_start, global_position, target.global_position, radius) >= 0.0:
-			target.take_projectile_damage(damage)
+			target.take_projectile_damage(damage, attack)
 			retire()
 			return
 	lifetime -= step

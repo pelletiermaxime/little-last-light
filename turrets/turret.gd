@@ -6,6 +6,8 @@ var performance: Dictionary = {}
 
 func track_run(entries: Array, arena: Vector2) -> void:
 	performance = {"kind": turret_type, "point": position / arena, "hits": 0, "damage": 0.0}
+	if can_receive_boost():
+		performance.boost_seconds = 0.0
 	entries.append(performance)
 
 
@@ -159,6 +161,9 @@ func _advance_cooldown(delta: float) -> float:
 
 func _process(delta: float) -> void:
 	_attack(delta)
+	# Measure the active boost even while idle or while Eclipse's reload is suspended.
+	if boosted and not performance.is_empty():
+		performance.boost_seconds += delta
 	var alpha := BOOSTED_RANGE_ALPHA if boosted else COMBAT_RANGE_ALPHA
 	if not range_preview and not is_equal_approx(range_indicator.modulate.a, alpha):
 		range_indicator.modulate.a = move_toward(range_indicator.modulate.a, alpha, delta * RANGE_FADE_RATE) if visual.motion else alpha

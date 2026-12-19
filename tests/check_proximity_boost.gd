@@ -94,9 +94,11 @@ func check() -> void:
 	turret._process(0.0)
 	scene.get_node("PauseScreen").pause()
 	var before: float = turret.cooldown
+	var uptime: float = turret.performance.boost_seconds
 	for frame in range(4):
 		await process_frame
 	expect(turret.cooldown == before, "Pausing freezes boosted fire cycles")
+	expect(turret.performance.boost_seconds == uptime, "Pausing freezes boost time")
 	scene.get_node("PauseScreen").resume()
 	scene.end_run(true)
 	expect(not turret.boosted and not turret.in_boost_range(), "Ending clears boost and visuals")
@@ -105,6 +107,7 @@ func check() -> void:
 	scene.continue_to_preparation()
 	scene.start_run()
 	expect(turret.cooldown == 0.0, "New runs start with a fresh fire cycle")
+	check_uptime(scene, turret, second)
 	check_twin(scene, turret, second, pulse)
 	check_cadence(scene, turret)
 	scene.free()
@@ -112,6 +115,34 @@ func check() -> void:
 	if failures == 0:
 		print("PASS: boost boundary, multiple towers, slow exclusion, actual shots, movement, full damage, pause and reset")
 	quit(1 if failures else 0)
+
+
+func check_uptime(scene, first, second) -> void:
+	var report = scene.get_node("ResultsScreen").defense
+	var pickups = scene.pickups
+	scene.lantern.position = first.position
+	second.position = first.position + Vector2(300, 0)
+	pickups.grant_overcharge()
+	for tower in [first, second]:
+		tower._process(0.25)
+		tower._process(0.75)
+	report.present({"defense":scene.defense, "duration":1.0})
+	expect(report._boost_text(first.performance) == "100%" and report._boost_text(second.performance) == "0%", "Boost time follows each tower even while idle")
+	expect(report._boost_text(report.totals.damage) == "50%", "Two Firstlights share an average, independent of Overcharge")
+	expect(report._boost_text(report.totals.pulse) == "—", "Frostbell has no boost percentage")
+	pickups.bonuses[pickups.Kind.TWIN] = 5.0
+	pickups.twin = second.position
+	second._process(0.25)
+	expect(second.performance.boost_seconds == 0.25, "Twin Flame counts outside lantern range")
+	second.afterglow = 1.0
+	second._process(0.25)
+	pickups.bonuses.erase(pickups.Kind.TWIN)
+	second._process(0.5)
+	expect(second.performance.boost_seconds == 1.0, "Twin Flame and Afterglow count only once when overlapping")
+	report.present({"defense":scene.defense, "duration":0.0})
+	expect(report._boost_text(report.totals.damage) == "—", "An instant exit has no measurable uptime")
+	pickups.reset()
+	second.reset_attack()
 
 
 func check_twin(scene, first, second, pulse) -> void:
