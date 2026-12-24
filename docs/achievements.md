@@ -4,7 +4,8 @@ The game tracks four lifetime milestones in unassisted play: `first_tower`,
 `defeat_drencher`, `defeat_rainkeeper`, and `defeat_snuffer`. The free starting
 tower, moving a tower, and failed purchases do not unlock `first_tower`.
 Boss unlocks require an actual defeat during a running game with a living lantern.
-The website displays live community counts and percentages below the leaderboard.
+The [Achievements page](https://littlelastlight.com/achievements) displays live
+community counts and percentages separately from the [leaderboard](https://littlelastlight.com/leaderboard).
 
 ## In-game menu and notifications
 
@@ -110,9 +111,9 @@ the user's existing first-tower unlock was synced successfully (HTTP 200; one
 tracked player and one first-tower unlock). On 2026-09-12, production Convex
 (`judicious-meerkat-207`) and the Cloudflare Pages website were also deployed.
 The public website was verified rendering all four achievements with its separate
-production population (zero tracked players at verification). Deployment URL:
-https://76f3c482.little-last-light-leaderboard.pages.dev . The local dev server was
-stopped. Game and website changes remain uncommitted; the game itself was not released.
+production population (zero tracked players at verification). The original deployment
+has since been retired. See the [current community achievements](https://littlelastlight.com/achievements)
+and [leaderboard](https://littlelastlight.com/leaderboard).
 
 The new `tests/check_achievement_ui.gd` checks menu navigation, locked/unlocked
 rows, popup deduplication/expiry, compact layout and editor endpoint selection.

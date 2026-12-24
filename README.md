@@ -6,6 +6,7 @@ draws more shadows. Survive 15 minutes and defeat the Snuffer to see the sunrise
 
 **[Play free on itch.io](https://max94.itch.io/little-last-light)** ·
 [Download for Windows or Linux](https://github.com/pelletiermaxime/little-last-light/releases/latest) ·
+[Leaderboard](https://littlelastlight.com/leaderboard) ·
 [Run from source](#run-the-project)
 
 ## Which edition should I choose?
@@ -76,9 +77,9 @@ Progress saves locally after purchases, upgrades, sales, moves, defeat, every fi
 
 ## Online leaderboard
 
-The in-game Records view and results screen show the current minor version's published leaderboard: all `0.0.x` patches share a board, while `0.1.x` starts a separate board. Each board shows one best published run per device across its patches, including existing scores. Editor runs use `dev` as a separate leaderboard: you can publish records, view rankings, and retry failed requests just like a release. The All versions link opens the website to browse minor versions.
+The in-game Records view and results screen show the current minor version's published leaderboard: all `0.0.x` patches share a board, while `0.1.x` starts a separate board. Each board shows one best published run per device across its patches, including existing scores. Editor runs use `dev` as a separate leaderboard: you can publish records, view rankings, and retry failed requests just like a release. Choose **All versions** to browse the [online leaderboard](https://littlelastlight.com/leaderboard).
 
-The results screen offers to publish a new survival record with a username. Pending offers remain available through **Records** in preparation. New records include earned energy, defense investment, and a turret-layout diagram with upgrade levels. Publication is optional. Retrying after a patch still submits the original run's exact version. The Nuxt website and Convex backend live in [`leaderboard/`](leaderboard/README.md), including setup, deployment, and verification instructions. Unconfigured builds keep records locally.
+The results screen offers to publish a new survival record with a username. Pending offers remain available through **Records** in preparation. New records include earned energy, defense investment, and a turret-layout diagram with upgrade levels. Publication is optional. Retrying after a patch still submits the original run's exact version. See the [production website setup](https://github.com/pelletiermaxime/little-last-light/blob/feat/1.x/website/README.md) and [Free Edition integration notes](leaderboard/README.md). Unconfigured builds keep records locally.
 
 ## Learn and explore
 

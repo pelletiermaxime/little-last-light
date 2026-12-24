@@ -8,6 +8,10 @@ This history starts with v0.0.14. Earlier releases retain their original notes o
 
 ## [Unreleased]
 
+### Changed
+
+- Open **All versions** in Records to compare runs on the [Little Last Light leaderboard](https://littlelastlight.com/leaderboard).
+
 ## [0.3.2] - 2026-12-14
 
 ### Added

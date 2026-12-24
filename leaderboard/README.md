@@ -25,34 +25,26 @@ The default website is at `http://localhost:3000`. The Godot game publishes over
 
 ## Production
 
-### Cloudflare Pages
+The [live leaderboard](https://littlelastlight.com/leaderboard) and
+[community achievements](https://littlelastlight.com/achievements) are part
+of the main website. Deploy the website and Convex backend from
+[`website/` on `feat/1.x`](https://github.com/pelletiermaxime/little-last-light/blob/feat/1.x/website/README.md).
+This branch contains the standalone client for local development and tests.
+Publishing it would overwrite the permanent redirect used by older game builds.
 
-Published at **https://little-last-light-leaderboard.pages.dev/**. The public page was verified in a browser and successfully loaded the current version and published score from Convex. It retains the live subscriptions implemented by `better-convex-nuxt`.
+### Game configuration
 
-This site uses a static Nuxt export on Cloudflare Pages, with live browser subscriptions to Convex. `wrangler.toml` points Pages at `.output/public`; it does not need a Worker server or `nodejs_compat` bindings.
+Set the public GitHub Actions variable `LEADERBOARD_SITE_URL` to
+`https://littlelastlight.com/leaderboard` and `LEADERBOARD_API_URL` to
+`https://judicious-meerkat-207.convex.site`. The game and website share the
+same production deployment, `judicious-meerkat-207`. The website uses
+`https://judicious-meerkat-207.convex.cloud` for subscriptions.
+`scripts/build-release.sh` embeds the game URLs in all three release exports.
+Local exports accept the same variables and otherwise use `project.godot`.
 
-First-time CLI setup:
+There is no version registration step. Each score retains the game's exact release version, while the website discovers and displays minor-version boards (`v0.0.x`, `v0.1.x`, etc.). All existing patch records participate without migration or deletion; only each device's best run across the minor version appears. Direct links such as `/leaderboard?version=0.0` and older `/leaderboard?version=0.0.1` links open the same board, even before it has scores. Both HTTP and realtime reads accept minor or exact patch versions; submissions still carry an exact release version. `0.1.0` automatically starts the `0.1.x` board.
 
-```sh
-pnpm exec wrangler login
-pnpm exec wrangler pages project create little-last-light-leaderboard --production-branch main
-pnpm run deploy
-```
-
-After setup, `pnpm run deploy` deploys the Convex backend and generates the website with that deployment's URL injected as `NUXT_PUBLIC_CONVEX_URL`, then uploads the site to the Pages production branch. With the local development selection in `.env.local`, `convex deploy` targets the project's production deployment. In CI, any `CONVEX_DEPLOY_KEY` must belong to production. The injected URL overrides the development URL in `.env` during generation. Changing a Pages runtime variable cannot change a URL already embedded in a static export. Use `pnpm run deploy` explicitly: `pnpm deploy` is pnpm's unrelated built-in workspace command.
-
-The first deployment uses Wrangler Direct Upload. Subsequent publication is through the same command or Wrangler in CI; this does not create Cloudflare's native Git integration. The game itself continues to be hosted by the existing GitHub Pages workflow.
-
-### Production backend and game configuration
-
-1. Run `pnpm run deploy` to deploy the production backend and website together.
-2. The production backend is `judicious-meerkat-207`: website subscriptions use `https://judicious-meerkat-207.convex.cloud`, and published games use `https://judicious-meerkat-207.convex.site`. Production scores are separate from development scores; test records are not copied.
-3. Set the game repository's public Actions variables `LEADERBOARD_API_URL` (the `.convex.site` API) and `LEADERBOARD_SITE_URL` (the hosted website). `scripts/build-release.sh` embeds them in all three game exports. These are public addresses, not secrets. Local exports accept the same environment variables. Release stamping already supplies the exact version used by the game.
-4. Build and play an exported game; beat a record, publish a username, then verify that exact release on the website. Desktop and Pages clients use the same JSON API with browser CORS preflight support.
-
-There is no version registration step. Each score retains the game's exact release version, while the website discovers and displays minor-version boards (`v0.0.x`, `v0.1.x`, etc.). All existing patch records participate without migration or deletion; only each device's best run across the minor version appears. Direct links such as `/?version=0.0` and older `/?version=0.0.1` links open the same board, even before it has scores. Both HTTP and realtime reads accept minor or exact patch versions; submissions still carry an exact release version. `0.1.0` automatically starts the `0.1.x` board.
-
-The exact version `dev` is also accepted for editor playtests. It supports the same opt-in uploads and rankings as releases, with its own best score per device. The public website lists only release boards. Old `/?version=dev` links open the newest release board with scores. Editor play uses `leaderboard/dev_api_url` (the development Convex deployment). Exports use `leaderboard/api_url` (production). Both scores and achievements share that endpoint selection.
+The exact version `dev` is also accepted for editor playtests. It supports the same opt-in uploads and rankings as releases, with its own best score per device. The public website lists only release boards. Old `/leaderboard?version=dev` links open the newest release board with scores. Editor play uses `leaderboard/dev_api_url` (the development Convex deployment). Exports use `leaderboard/api_url` (production). Both scores and achievements share that endpoint selection.
 
 The existing Pages game deployment stays in place; the website has a separate hosting lifecycle. CI validates the website and backend without needing a Convex account.
 
@@ -70,7 +62,7 @@ Created with the Convex CLI on 2026-09-05:
 
 The CLI selection is saved in ignored `.env.local`. The website's ignored `.env` points to the development cloud subscription URL. Run `pnpm dev` in this folder to open the leaderboard website locally. Run `pnpm dev:convex` when editing backend functions, or `pnpm exec convex dev --once` for a single push. After installing the module or changing the environment, restart an already-running Nuxt server and reload the browser once to load the updated application.
 
-The game in `project.godot` uses the production API and public Cloudflare website, including when launched locally for testing. For isolated development testing, change its API to `https://notable-giraffe-170.convex.site` and website to `http://localhost:3000` together. GitHub Actions variables `LEADERBOARD_API_URL` and `LEADERBOARD_SITE_URL` point future game exports to the production API and public website. Existing exported games need to be rebuilt to pick up these settings; restart a running local game after changing its URLs.
+Editor runs use the development API. To test the local standalone client, temporarily set `leaderboard/site_url` to `http://localhost:3000`. GitHub Actions variables `LEADERBOARD_API_URL` and `LEADERBOARD_SITE_URL` point future game exports to the production API and public website. Existing exported games need to be rebuilt to pick up these settings; restart a running local game after changing its URLs.
 
 ## Behavior and data
 
